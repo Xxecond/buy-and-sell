@@ -37,8 +37,7 @@ export default function useEmailVerification() {
     setLoading(true);
 
     try {
-      const deviceId = crypto.randomUUID();
-      await signup(name, email, password, deviceId);
+      await signup(name, email, password,);
 
       setMessage("Account created. Check your email to verify your account.");
 

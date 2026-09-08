@@ -5,6 +5,7 @@ import { Button } from "@/components/ui";
 import useCountdown from "@/components/hooks/useCountdown";
 import { resendVerificationEmail } from "@/lib/auth";
 import Spinner from "../ui/Spinner";
+import {useAuth} from "@/contexts/authContext";
 import { Polling } from "@/components/hooks/pollingSession";
 import { Mail, MessageSquare, TriangleAlert } from "lucide-react";
 
@@ -12,7 +13,7 @@ export default function ResendForm() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
+  const {loading, resendEmail} = useAuth();
   const { startPolling, polling } = Polling();
   
   const handleSubmit = async (e: React.FormEvent) => {
@@ -23,20 +24,16 @@ export default function ResendForm() {
     setError("");
     setMessage("");
 
-    setLoading(true);
-
     try {
-      const deviceId = crypto.randomUUID();
-      const data = await resendVerificationEmail(email, deviceId);
-      setMessage(data.message);
-      startPolling(deviceId);
+      const response = await resendEmail(email);
+      setMessage(response.message);
+      const poll = startPolling(response.data.verificationCheckId);
+      console.error("polling", poll)
     } catch (err: unknown) {
       setError(
-        typeof err === "string" ? err : "Failed to send verification email",
+        typeof err === "string" ? err : "Failed to send resendForm",
       );
-    } finally {
-      setLoading(false);
-    }
+    } 
   };
 
   return (

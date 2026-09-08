@@ -1,6 +1,6 @@
 export type User = {
   id: number;
-  email: string;
+    email: string;
   name: string;
   role: string;
 };
@@ -11,21 +11,23 @@ export type LoginRequest = {
 };
 export type LoginResponse = {
   message: string;
-  user: User;
+  data:{user: User};
 };
 
 export type SignupResponse = {
   message: string;
+  data:{
+  verificationCheckId: string};
 };
 
 export type CheckVerificationResponse = {
   verified: boolean;
-  token?: string;
   user?: User;
 };
 
 export type ResendVerificationResponse = {
   message: string;
+  verificationCheckId: string;
 };
 
 export type ApiError = {
@@ -47,5 +49,4 @@ export type CartItem = {
   image: string;
 };
 
-export type Size = 
-    "sm"| "md"| "lg";
+export type Size = "sm" | "md" | "lg";

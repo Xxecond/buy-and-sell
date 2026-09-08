@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAuth } from "@/contexts/authContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { getSellerRequest } from "@/lib/auth";
+import { Button } from "@/components/ui";
 import api from "@/lib/api";
 
 type Order = { _id: string; createdAt: string; status: string; totalAmount: number; items: { quantity: number }[] };
@@ -101,7 +102,7 @@ function DashboardContent() {
               <div className="text-center py-8">
                 <Package size={48} className="text-gray-300 mx-auto mb-3" />
                 <p className="text-gray-500 text-sm">No orders yet</p>
-                <Link href="/products" className="text-emerald-700 text-sm font-medium hover:underline">Start Shopping</Link>
+                <Link href="/products"><Button variant="special">Start Shopping</Button></Link>
               </div>
             ) : (
               <div className="space-y-3">
@@ -141,8 +142,9 @@ function DashboardContent() {
                   <p className="text-sm text-gray-500">{user?.email}</p>
                 </div>
               </div>
-              <Link href="/profile" className="block w-full text-center py-2 border border-emerald-700 text-emerald-700 rounded-xl text-sm font-medium hover:bg-emerald-50 transition">
-                Edit Profile
+              <Link href="/profile">
+                <Button variant="special" className="w-full">Edit Profile
+                  </Button>
               </Link>
             </div>
           </div>
@@ -222,9 +224,12 @@ function DashboardContent() {
               <Store size={22} className="text-gray-600 mb-2" />
               <h3 className="font-bold text-gray-800 mb-1">Become a Seller</h3>
               <p className="text-gray-600 text-sm mb-4">Start selling on Shoply and reach thousands of customers.</p>
-              <Link href="/seller-request" className="block w-full text-center py-2 bg-emerald-700 text-white rounded-xl text-sm font-semibold hover:bg-emerald-800 transition">
+              <Link href="/seller-request">
+              <Button variant="special" className="w-full">
                 Apply Now
+                </Button>
               </Link>
+              
             </div>
           )}
         </div>

@@ -35,18 +35,16 @@ export default function SignupForm() {
       return;
     }
 
-    const deviceId = crypto.randomUUID();
-
     try {
-      const data = await signup(name, email, password, deviceId);
+      const response = await signup(name, email, password);
       setMessage(
-        data.message || "An email has been sent! click to verify account.",
+        response.message || "An email has been sent! click to verify account.",
       );
       setName("");
       setPassword("");
       setConfirmPassword("");
-      startPolling(deviceId);
-    } catch (err: unknown) {
+      startPolling(response.data.verificationCheckId);
+      } catch (err: unknown) {
       setError(typeof err === "string" ? err : "Signup failed");
     }
   };
@@ -184,3 +182,10 @@ export default function SignupForm() {
     </form>
   );
 }
+
+
+
+
+
+
+

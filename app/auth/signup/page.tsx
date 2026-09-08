@@ -11,25 +11,26 @@ import { SignupForm } from "@/components/auth";
 
 export default function signUpPage() {
   return (
-    <div className="bg-emerald-600 h-dvh flex items-center justify-center p-4">
-      <main className="flex relative rounded-lg overflow-hidden h-[86dvh] max-h-[100%] min-w-5/6 w-full  bg-yellow-900">
+    <div className="w-full">
+      <main className="flex relative rounded-lg overflow-hidden h-[90dvh] max-h-[100%] min-w-5/6 w-full bg-white">
         <section className="relative w-1/2 hidden lg:block">
           <Image
             alt="bnc-pic"
             src="/assets/bncPic.JPG"
             fill
+            sizes="50vw"
             loading="eager"
-            className="object-cover"
+            className="object-contain"
           />
         </section>
-        <section className=" overflow-auto lg:w-1/2 w-full bg-white flex flex-col justify-center items-center">
+        <section className=" overflow-auto lg:w-1/2 w-full bg-white flex flex-col justify-center items-center ">
           <header className=" flex items-center justify-center w-full relative min-h-[40px]">
-          <Link href="/" >
-            <ArrowLeftSquareIcon className="absolute left-1 top-2 w-6 h-6 md:w-8 md:h-8 " />
-          </Link>
-          <h1 className="font-bold text-lg md:text-xl ">
-            SETUP YOUR ACCOUNT
-          </h1>
+            <Link href="/">
+              <ArrowLeftSquareIcon className="absolute left-1 top-2 w-6 h-6 md:w-8 md:h-8 " />
+            </Link>
+            <h1 className="font-bold text-lg md:text-xl ">
+              SETUP YOUR ACCOUNT
+            </h1>
           </header>
           <div className="w-full mx-auto flex flex-col items-center space-y-4 pt-2  ">
             <SignupForm />
@@ -44,34 +45,34 @@ export default function signUpPage() {
             </div>
             <nav className=" w-full py-2 flex items-center justify-evenly ">
               <a href="">
-              <div
-                arial-label="gg-section"
-                className=" cursor-pointer flex flex-col items-center justify-center"
-              >
-                <div className=" w-15 h-10 md:w-18 md:h-12 bg-white border border-gray-400 text-white rounded-lg flex justify-center items-center">
-                  <FcGoogle className="w-6 h-6 md:w-8 md:h-8 " />
+                <div
+                  arial-label="gg-section"
+                  className=" cursor-pointer flex flex-col items-center justify-center"
+                >
+                  <div className=" w-15 h-10 md:w-18 md:h-12 bg-white border border-gray-400 text-white rounded-lg flex justify-center items-center">
+                    <FcGoogle className="w-6 h-6 md:w-8 md:h-8 " />
+                  </div>
+                  <p className="text-sm md:text-base">GOOGLE</p>
                 </div>
-                <p className="text-sm md:text-base">GOOGLE</p>
-              </div>
               </a>
               <a href="/api/auth/google">
-              <div className="cursor-pointer flex flex-col items-center justify-center">
-                <div className=" w-15 h-10 md:w-18 md:h-12  bg-black text-white  rounded-lg flex justify-center items-center">
-                  <FaXTwitter className="w-6 h-6 md:w-8 md:h-8" />
+                <div className="cursor-pointer flex flex-col items-center justify-center">
+                  <div className=" w-15 h-10 md:w-18 md:h-12  bg-black text-white  rounded-lg flex justify-center items-center">
+                    <FaXTwitter className="w-6 h-6 md:w-8 md:h-8" />
+                  </div>
+                  <p className="text-sm md:text-base ">X</p>
                 </div>
-                <p className="text-sm md:text-base ">X</p>
-              </div>
               </a>
               <a href="">
-              <div
-                arial-label="fb-section"
-                className="cursor-pointer flex flex-col items-center justify-center"
-              >
-                <div className=" w-15 h-10 md:w-18 md:h-12  bg-blue-600 text-white rounded-lg flex justify-center items-center">
-                  <FaFacebook className="w-6 h-6 md:w-8 md:h-8 " />
+                <div
+                  arial-label="fb-section"
+                  className="cursor-pointer flex flex-col items-center justify-center"
+                >
+                  <div className=" w-15 h-10 md:w-18 md:h-12  bg-blue-600 text-white rounded-lg flex justify-center items-center">
+                    <FaFacebook className="w-6 h-6 md:w-8 md:h-8 " />
+                  </div>
+                  <p className="text-sm md:text-base">FACEBOOK</p>
                 </div>
-                <p className="text-sm md:text-base">FACEBOOK</p>
-              </div>
               </a>
             </nav>
           </div>

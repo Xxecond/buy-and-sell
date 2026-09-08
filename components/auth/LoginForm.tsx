@@ -13,19 +13,21 @@ type LoginFormProps = {
 
 export default function LoginForm({ className }: LoginFormProps) {
   const router = useRouter();
-  const { login, loading } = useAuth();
+  
+  const { login, loading, refreshUser } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+    e.preventDefault(); 
     setError("");
 
     try {
       await login(email, password);
-      router.push("/dashboard");
+      await refreshUser();
+      router.push("/");
     } catch (err: unknown) {
       setError(typeof err === "string" ? err : "Login failed");
     }

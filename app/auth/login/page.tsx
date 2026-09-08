@@ -11,15 +11,16 @@ import Image from "next/image";
 
 export default function loginPage() {
   return (
-    <div className="bg-emerald-600 h-dvh flex items-center justify-center p-4">
-      <main className="flex relative rounded-lg overflow-hidden h-[86dvh] max-h-[100%] min-w-5/6 w-full  bg-yellow-900">
+    <div className="w-full">
+      <main className="flex relative rounded-lg overflow-hidden h-[90dvh] max-h-[100%] min-w-5/6 w-full  bg-white">
         <section className="relative w-1/2 hidden lg:block">
           <Image
             alt="bnc-pic"
             src="/assets/bncPic.JPG"
             fill
+            sizes="50vw"
             loading="eager"
-            className="object-cover"
+            className="object-contain"
           />
         </section>
         <section className=" overflow-auto lg:w-1/2 w-full bg-white flex flex-col justify-center items-center">
