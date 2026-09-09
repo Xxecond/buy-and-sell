@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import useCountdown from "@/components/hooks/useCountdown";
-import { resendVerificationEmail } from "@/lib/auth";
 import Spinner from "../ui/Spinner";
 import {useAuth} from "@/contexts/authContext";
 import { Polling } from "@/components/hooks/pollingSession";
@@ -25,7 +24,8 @@ export default function ResendForm() {
     setMessage("");
 
     try {
-      const response = await resendEmail(email);
+      const response = await 
+      resendEmail(email);
       setMessage(response.message);
       const poll = startPolling(response.data.verificationCheckId);
       console.error("polling", poll)

@@ -44,7 +44,7 @@ export default function SignupForm() {
       setPassword("");
       setConfirmPassword("");
       startPolling(response.data.verificationCheckId);
-      } catch (err: unknown) {
+    } catch (err: unknown) {
       setError(typeof err === "string" ? err : "Signup failed");
     }
   };
@@ -168,9 +168,9 @@ export default function SignupForm() {
         disabled={loading || polling}
         className="w-full"
       >
-        {loading ? (<>
-          Creating account...
-        </>) : polling ? (
+        {loading ? (
+          <>Creating account...</>
+        ) : polling ? (
           <>
             Waiting for verification...
             <Spinner size="sm" color="text-white" />
@@ -182,10 +182,3 @@ export default function SignupForm() {
     </form>
   );
 }
-
-
-
-
-
-
-

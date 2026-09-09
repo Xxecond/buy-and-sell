@@ -1,6 +1,6 @@
 export type User = {
   id: number;
-    email: string;
+  email: string;
   name: string;
   role: string;
 };
@@ -11,13 +11,14 @@ export type LoginRequest = {
 };
 export type LoginResponse = {
   message: string;
-  data:{user: User};
+  data: { user: User };
 };
 
 export type SignupResponse = {
   message: string;
-  data:{
-  verificationCheckId: string};
+  data: {
+    verificationCheckId: string;
+  };
 };
 
 export type CheckVerificationResponse = {
@@ -25,9 +26,9 @@ export type CheckVerificationResponse = {
   user?: User;
 };
 
-export type ResendVerificationResponse = {
+export type ResendEmailResponse = {
   message: string;
-  verificationCheckId: string;
+  data: { verificationCheckId: string };
 };
 
 export type ApiError = {

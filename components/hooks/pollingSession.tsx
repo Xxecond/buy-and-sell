@@ -18,6 +18,7 @@ export const Polling = () => {
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const stopPolling = () => {
+
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
     }
@@ -37,6 +38,7 @@ export const Polling = () => {
   }, []);
 
   const startPolling = (verificationCheckId: string) => {
+    console.log("StartPolling_called");
     if (!verificationCheckId) return;
     stopPolling();
     setError("");
@@ -58,12 +60,11 @@ export const Polling = () => {
           await refreshUser();
           router.push("/");
         }
-      } catch (error) {
+      } catch (error:unknown) {
         console.error("Polling error:", error);
       }
-    }, 2000);
+    }, 4000);
 
-    // Stop polling after 5 minutes.
     timeoutRef.current = setTimeout(() => {
       stopPolling();
 

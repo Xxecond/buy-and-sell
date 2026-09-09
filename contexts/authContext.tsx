@@ -11,7 +11,7 @@ import {
 import {
   User,
   SignupResponse,
-  ResendVerificationResponse,
+  ResendEmailResponse,
 } from "@/lib/type";
 
 import {
@@ -36,7 +36,7 @@ type AuthContextType = {
     password: string,
   ) => Promise<SignupResponse>;
 
-  resendEmail: (email: string) => Promise<ResendVerificationResponse>;
+  resendEmail: (email: string) => Promise<ResendEmailResponse>;
 
   logout: () => Promise<void>;
 };

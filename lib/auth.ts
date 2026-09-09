@@ -2,7 +2,7 @@ import api from "./api";
 import {
   User,
   LoginResponse,
-  ResendVerificationResponse,
+  ResendEmailResponse,
   CheckVerificationResponse,
   SignupResponse,
 } from "./type";
@@ -94,8 +94,9 @@ export const checkVerification = async (verificationCheckId: string) => {
 // =========================
 
 export const resendVerificationEmail = async (email: string) => {
+  console.log("resendEmail_called");
   try {
-    const response = await api.post<ResendVerificationResponse>(
+    const response = await api.post<ResendEmailResponse>(
       "/api/users/resend-verification",
       { email },
     );
