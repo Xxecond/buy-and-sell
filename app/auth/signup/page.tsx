@@ -28,28 +28,28 @@ export default function signUpPage() {
             <Link href="/">
               <ArrowLeftSquareIcon className="absolute left-1 top-2 w-6 h-6 md:w-8 md:h-8 " />
             </Link>
-            <h1 className="font-bold text-lg md:text-xl ">
+            <h1 className="font-bold text-lg md:text-xl max-[350px]:text-sm">
               SETUP YOUR ACCOUNT
             </h1>
           </header>
           <div className="w-full mx-auto flex flex-col items-center space-y-4 pt-2  ">
             <SignupForm />
           </div>
-          <div className="px-10 pt-2  flex flex-col space-y-6 items-center w-xl max-w-full">
-            <div className="flex items-center justify-end w-full ">
+          <div className="pt-2  flex flex-col space-y-6 items-center w-full">
+            <div className="flex items-center justify-end w-5/6 max-[350px]:w-[78%] ">
               <span className="flex-1 bg-emerald-600 h-[2px]  "></span>
               <span className=" px-4  whitespace-nowrap text-xs md:text-sm">
                 OR LOGIN WITH
               </span>
               <span className="flex-1 bg-emerald-600 h-[2px] "></span>
             </div>
-            <nav className=" w-full py-2 flex items-center justify-evenly ">
+            <nav className="py-2 flex items-center justify-evenly w-5/6 max-[350px]:w-[78%]">
               <a href="">
                 <div
                   arial-label="gg-section"
                   className=" cursor-pointer flex flex-col items-center justify-center"
                 >
-                  <div className=" w-15 h-10 md:w-18 md:h-12 bg-white border border-gray-400 text-white rounded-lg flex justify-center items-center">
+                  <div className=" w-15 h-10 md:w-18 md:h-12 bg-white border border-gray-400 text-white rounded-lg flex justify-center items-center max-[350px]:h-8 max-[350px]:w-12">
                     <FcGoogle className="w-6 h-6 md:w-8 md:h-8 " />
                   </div>
                   <p className="text-sm md:text-base">GOOGLE</p>
@@ -57,7 +57,7 @@ export default function signUpPage() {
               </a>
               <a href="/api/auth/google">
                 <div className="cursor-pointer flex flex-col items-center justify-center">
-                  <div className=" w-15 h-10 md:w-18 md:h-12  bg-black text-white  rounded-lg flex justify-center items-center">
+                  <div className=" w-15 h-10 md:w-18 md:h-12  bg-black text-white  rounded-lg flex justify-center items-center max-[350px]:h-8 max-[350px]:w-12">
                     <FaXTwitter className="w-6 h-6 md:w-8 md:h-8" />
                   </div>
                   <p className="text-sm md:text-base ">X</p>
@@ -68,7 +68,7 @@ export default function signUpPage() {
                   arial-label="fb-section"
                   className="cursor-pointer flex flex-col items-center justify-center"
                 >
-                  <div className=" w-15 h-10 md:w-18 md:h-12  bg-blue-600 text-white rounded-lg flex justify-center items-center">
+                  <div className=" w-15 h-10 md:w-18 md:h-12  bg-blue-600 text-white rounded-lg flex justify-center items-center max-[350px]:h-8 max-[350px]:w-12">
                     <FaFacebook className="w-6 h-6 md:w-8 md:h-8 " />
                   </div>
                   <p className="text-sm md:text-base">FACEBOOK</p>

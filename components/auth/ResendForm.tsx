@@ -35,6 +35,8 @@ export default function ResendForm() {
       );
     } 
   };
+  
+
 
   return (
     <div className="w-5/6 flex flex-col space-y-5">

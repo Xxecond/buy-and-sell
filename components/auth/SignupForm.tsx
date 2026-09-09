@@ -50,7 +50,7 @@ export default function SignupForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="w-5/6 flex flex-col space-y-5">
+    <form onSubmit={handleSubmit} className="w-5/6 max-[350px]:w-[78%] flex flex-col space-y-5">
       <label className="m-0">Name</label>
       <input
         type="text"

@@ -34,24 +34,24 @@ export default function LoginForm({ className }: LoginFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className={`w-5/6 flex flex-col space-y-5 ${className}`}>
+    <form onSubmit={handleSubmit} className={`w-5/6 flex flex-col space-y-5 max-[350px]:space-y-3 max-[350px]:w-[78%] ${className}`}>
       <label className="text-sm md:text-base">Email</label>
       <input
         type="email"
         placeholder="andrewsampadu9@gmail.com"
         value={email}
         onChange={(e) => setEmail(e.target.value.toLowerCase())}
-        className="block focus:outline-none ring-black ring focus:ring-2 p-2 rounded-lg w-full"
+        className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
         required
       />
-      <label className="text-sm md:text-base">Password</label>
+      <label className=" text-sm md:text-base">Password</label>
       <div aria-label="pd-section" className="relative">
         <input
           type={showPassword ? "text" : "password"}
           placeholder="•••••••••••••"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="block focus:outline-none ring-black ring focus:ring-2 p-2 rounded-lg w-full"
+          className="block focus:outline-none ring-black ring focus:ring-2 p-2  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
           required
         />
         <button
