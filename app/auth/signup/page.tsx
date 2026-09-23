@@ -7,7 +7,7 @@ import { FcGoogle } from "react-icons/fc";
 
 import Image from "next/image";
 
-import { SignupForm } from "@/components/auth";
+import { SignupForm } from "@/features/auth/components";
 
 export default function signUpPage() {
   return (
@@ -23,12 +23,12 @@ export default function signUpPage() {
             className="object-contain"
           />
         </section>
-        <section className=" overflow-auto lg:w-1/2 w-full bg-white flex flex-col justify-center items-center ">
+        <section className=" overflow-auto lg:w-1/2 w-full bg-white flex flex-col justify-center items-center">
           <header className=" flex items-center justify-center w-full relative min-h-[40px]">
             <Link href="/">
               <ArrowLeftSquareIcon className="absolute left-1 top-2 w-6 h-6 md:w-8 md:h-8 " />
             </Link>
-            <h1 className="font-bold text-lg md:text-xl max-[350px]:text-sm">
+            <h1 className="font-semibold text-lg md:text-xl max-[350px]:text-sm">
               SETUP YOUR ACCOUNT
             </h1>
           </header>

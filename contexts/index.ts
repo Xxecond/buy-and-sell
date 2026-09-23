@@ -1,1 +1,1 @@
-export  { AuthProvider} from "./authContext";
+export  { AuthProvider} from "./auth/authContext";

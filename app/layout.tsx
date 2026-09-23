@@ -1,10 +1,10 @@
 "use client";
 
 import "../styles/globals.css";
-import { AuthProvider } from "@/contexts/authContext";
-import { CartProvider } from "@/contexts/cartContext";
-import { WishlistProvider } from "@/contexts/wishlistContext";
-import { useCart } from "@/contexts/cartContext";
+import { AuthProvider } from "@/contexts/auth/authContext";
+import { CartProvider } from "@/contexts/cart/cartContext";
+import { WishlistProvider } from "@/contexts/wishlist/wishlistContext";
+import { useCart } from "@/contexts/cart/cartContext";
 import Header from "@/components/layout/Header";
 import HamburgerMenu from "@/components/layout/HamburgerMenu";
 import SearchOverlay from "@/components/layout/SearchOverlay";

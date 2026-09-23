@@ -16,8 +16,8 @@ import {
   Youtube,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useWishlist } from "@/contexts/wishlistContext";
-import { useCart } from "@/contexts/cartContext";
+import { useWishlist } from "@/contexts/wishlist/wishlistContext";
+import { useCart } from "@/contexts/cart/cartContext";
 
 // --- Hero Slider ---
 const heroSlides = [
@@ -505,11 +505,11 @@ function Newsletter() {
 // --- Footer ---
 function Footer() {
   return (
-    <footer className="bg-gray-900 text-gray-400 px-6 lg:px-20 py-10 mt-auto">
+    <footer className="bg-black text-gray-400 px-6 lg:px-20 py-10 mt-auto">
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 mb-8">
-        <div>
-          <div className="flex max-w-xl h-1/3 items-center gap-2 text-white font-bold text-lg mb-2">
-            <div className="bg-pink-900 flex  justify-start w-[10%] h-full rounded-lg">
+        <div className="">
+          <div className="flex max-w-[12rem] h-1/3 items-center gap-2  md:pr-10 font-semibold text-lg  md:text-xl mb-2">
+            <div className="flex lg:flex-1 justify-start  h-full rounded-lg">
               <Image
                 src="/assets/logo.JPG"
                 alt="Shoply Logo"
@@ -518,7 +518,7 @@ function Footer() {
                 className=" object-fill"
               />
             </div>
-            <p className="w-[85%]  flex items-center h-full">Shoply</p>
+            <p className="lg:flex-1 flex items-center h-full text-emerald-600 ">Shoply</p>
           </div>
           <p className="text-xs lg:text-sm mb-4 leading-relaxed">
             Your destination for premium clothing and the latest fashion trends.
@@ -528,13 +528,13 @@ function Footer() {
               <Icon
                 key={i}
                 size={18}
-                className="text-gray-400 hover:text-white transition cursor-pointer"
+                className="text-emerald-600 hover:text-emerald-500 transition cursor-pointer"
               />
             ))}
           </div>
         </div>
-        <div>
-          <p className="text-white font-semibold mb-3">Categories</p>
+        <div >
+          <p className="text-emerald-600 font-semibold mb-3">Categories</p>
           {["T-Shirts", "Hoodies", "Jeans", "Sneakers", "Accessories"].map(
             (l) => (
               <p
@@ -547,7 +547,7 @@ function Footer() {
           )}
         </div>
         <div>
-          <p className="text-white font-semibold mb-3">Customer Care</p>
+          <p className="text-emerald-600 font-semibold mb-3">Customer Care</p>
           {[
             "Size Guide",
             "Returns",
@@ -564,7 +564,7 @@ function Footer() {
           ))}
         </div>
         <div>
-          <p className="text-white font-semibold mb-3">Contact</p>
+          <p className="text-emerald-600 font-semibold mb-3">Contact</p>
           <p className="text-xs lg:text-sm mb-2">📞 +233 531 467 213</p>
           <p className="text-xs lg:text-sm mb-2">✉️ support@shoply.com</p>
           <p className="text-xs lg:text-sm mb-2">📍 Accra, Ghana</p>

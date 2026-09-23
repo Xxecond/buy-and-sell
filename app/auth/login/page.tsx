@@ -1,6 +1,6 @@
 "use client";
 
-import { LoginForm } from "@/components/auth";
+import { LoginForm } from "@/features/auth/components";
 import { ArrowLeftSquareIcon } from "lucide-react";
 import { FaFacebook } from "react-icons/fa6";
 import { FaXTwitter } from "react-icons/fa6";
@@ -28,7 +28,7 @@ export default function loginPage() {
             <Link href="/">
             <ArrowLeftSquareIcon className="absolute left-1 top-2 w-6 h-6 md:w-8 md:h-8 " />
           </Link>
-          <h1 className=" font-bold text-lg md:text-xl max-[350px]:text-sm ">
+          <h1 className=" font-semibold text-lg md:text-xl max-[350px]:text-sm ">
             GOOD TO SEE YOU AGAIN
           </h1>
           </header>

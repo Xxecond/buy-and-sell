@@ -6,4 +6,4 @@ export {
   loginUser,
   signupUser,
   logoutUser,
-} from './auth'
+} from '../features/auth/services/auth'

@@ -3,7 +3,7 @@
 import { Home, Search, ShoppingCart, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAuth } from "@/contexts/authContext";
+import { useAuth } from "@/contexts/auth/authContext";
 
 export default function BottomNav() {
   const pathname = usePathname();
@@ -21,7 +21,7 @@ export default function BottomNav() {
   ];
 
   return (
-    <nav className="sticky bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-100 flex items-center justify-around py-2 pb-4 lg:hidden">
+    <nav className="sticky bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-100 flex items-center justify-between px-4 max-[320px]:px-2 py-2 pb-4 lg:hidden">
       {navItems.map(({ label, href, icon: Icon }) => {
         const active = pathname === href;
         return (

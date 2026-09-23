@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeftSquareIcon } from "lucide-react";
-import ResendForm from "@/components/auth/ResendForm";
+import ResendForm from "@/features/auth/components/ResendForm";
 
 export default function ResendVerificationPage() {
   return (

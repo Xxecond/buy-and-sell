@@ -13,7 +13,7 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useAuth } from "@/contexts/authContext";
+import { useAuth } from "@/contexts/auth/authContext";
 import { useState, useEffect } from "react";
 
 interface HeaderProps {
@@ -43,7 +43,7 @@ export default function Header({
   useEffect(() => setMounted(true), []);
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-gray-100 px-4 lg:px-12 py-3 flex items-center justify-between">
+    <header className="sticky top-0 z-50 bg-white border-b border-gray-100 px-4 max-[320px]:px-2 lg:px-12 py-3 flex items-center justify-between">
       {/* Mobile hamburger */}
       <button onClick={onMenuClick} className="p-1 lg:hidden">
         <Menu size={24} className="text-gray-700 " />
@@ -52,7 +52,7 @@ export default function Header({
       {/* Logo */}
       <Link
         href="/"
-        className="flex items-center gap-2 font-bold text-xl text-emerald-700"
+        className="flex items-center gap-2 font-semibold text-lg md:text-xl text-emerald-700"
       >
         <Image
           src="/assets/logo.JPG"
@@ -137,7 +137,9 @@ export default function Header({
                 {user.role === "seller" && (
                   <>
                     <hr className="my-1" />
-                    <p className="px-4 py-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">Seller Center</p>
+                    <p className="px-4 py-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                      Seller Center
+                    </p>
                     <Link
                       href="/seller/dashboard"
                       className="flex items-center gap-2 px-4 py-2 text-sm text-emerald-700 font-medium hover:bg-emerald-50"

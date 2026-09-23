@@ -2,8 +2,8 @@
 import Image from "next/image"
 import { Button } from "./ui";
 import { useState } from "react";
-import {  } from "@/lib/auth";
-import { useAuth } from "@/contexts/authContext";
+import {  } from "@/features/auth/services/auth";
+import { useAuth } from "@/contexts/auth/authContext";
 
 function HeroSection (){ const [showImage, setShowImage] = useState(false);
 
