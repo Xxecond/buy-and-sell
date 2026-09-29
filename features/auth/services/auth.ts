@@ -21,6 +21,7 @@ export const loginUser = async (email: string, password: string) => {
 
     return response.data;
   } catch (error: unknown) {
+    //PHONE_DEBUGGING
     alert(
       `touched: ${
         error instanceof AxiosError
