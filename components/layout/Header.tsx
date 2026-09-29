@@ -87,7 +87,7 @@ export default function Header({
         </button>
 
         {/* Cart - always visible but behavior changes */}
-        <Link href="/cart" className="relative p-1">
+        <Link href="/shop/cart" className="relative p-1">
           <ShoppingCart
             size={22}
             className={`text-gray-700 hover:text-emerald-700 transition ${!user ? "opacity-50" : ""}`}
@@ -134,14 +134,14 @@ export default function Header({
                   <Package size={16} />
                   My Orders
                 </Link>
-                {user.role === "seller" && (
+                {user.role === "SELLER" && (
                   <>
                     <hr className="my-1" />
                     <p className="px-4 py-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">
                       Seller Center
                     </p>
                     <Link
-                      href="/seller/dashboard"
+                      href="/dashboard/seller"
                       className="flex items-center gap-2 px-4 py-2 text-sm text-emerald-700 font-medium hover:bg-emerald-50"
                     >
                       <Store size={16} />
@@ -149,7 +149,7 @@ export default function Header({
                     </Link>
                   </>
                 )}
-                {user.role === "admin" && (
+                {user.role === "ADMIN" && (
                   <>
                     <hr className="my-1" />
                     <Link

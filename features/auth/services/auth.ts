@@ -21,6 +21,15 @@ export const loginUser = async (email: string, password: string) => {
 
     return response.data;
   } catch (error: unknown) {
+    alert(
+      `touched: ${
+        error instanceof AxiosError
+          ? error.response?.status ||
+            error.response?.data?.message ||
+            "login Failed"
+          : "unknown error"
+      }`,
+    );
     console.error("Login error:", error);
 
     if (error instanceof AxiosError) {

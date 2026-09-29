@@ -1,65 +1,169 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
-import { CartContextType, CartItem } from "./type";
+import {
+  getCart,
+  addToCart,
+  updateCartItem,
+  removeFromCart,
+  clearCart,
+  type Cart,
+  type CartItem,
+} from "@/features/cart/services/cart";
+
+import { useAuth } from "@/contexts/auth/authContext";
+
+type CartContextType = {
+  cart: Cart | null;
+  items: CartItem[];
+  cartCount: number;
+  loading: boolean;
+
+  addItem: (productId: number, quantity?: number) => Promise<void>;
+
+  updateItem: (itemId: number, quantity: number) => Promise<void>;
+
+  removeItem: (itemId: number) => Promise<void>;
+
+  clear: () => Promise<void>;
+
+  refreshCart: () => Promise<void>;
+};
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const [cart, setCart] = useState<CartItem[]>([]);
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { user, loading: authLoading } = useAuth();
 
-  useEffect(() => {
-    const stored = localStorage.getItem("shoply-cart");
-    if (stored) setCart(JSON.parse(stored));
-  }, []);
+  const [cart, setCart] = useState<Cart | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    localStorage.setItem("shoply-cart", JSON.stringify(cart));
-  }, [cart]);
+  // =========================
+  // LOAD CART
+  // =========================
 
-  const addToCart = (item: CartItem) => {
-    setCart((prev) => {
-      const existing = prev.find((i) => i.id === item.id);
-      if (existing) {
-        return prev.map((i) =>
-          i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i,
-        );
-      }
-      return [...prev, { ...item, quantity: 1 }];
-    });
+  const refreshCart = async () => {
+    // User is not logged in
+    if (!user) {
+      setCart(null);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const data = await getCart();
+
+      setCart(data);
+    } catch (error) {
+      console.error("Failed to load cart:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const removeFromCart = (id: number) =>
-    setCart((prev) => prev.filter((i) => i.id !== id));
+  // =========================
+  // INITIAL CART LOAD
+  // =========================
 
-  const updateQty = (id: number, delta: number) => {
-    setCart((prev) =>
-      prev.map((i) =>
-        i.id === id ? { ...i, quantity: Math.max(1, i.quantity + delta) } : i,
-      ),
-    );
+  useEffect(() => {
+    // Wait until authentication
+    // has finished restoring the session.
+    if (authLoading) {
+      return;
+    }
+
+    if (user) {
+      refreshCart();
+    } else {
+      setCart(null);
+      setLoading(false);
+    }
+  }, [user, authLoading]);
+
+  // =========================
+  // ADD ITEM
+  // =========================
+
+  const addItem = async (productId: number, quantity = 1) => {
+    await addToCart(productId, quantity);
+
+    await refreshCart();
   };
 
-  const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
+  // =========================
+  // UPDATE ITEM
+  // =========================
+
+  const updateItem = async (itemId: number, quantity: number) => {
+    await updateCartItem(itemId, quantity);
+
+    await refreshCart();
+  };
+
+  // =========================
+  // REMOVE ITEM
+  // =========================
+
+  const removeItem = async (itemId: number) => {
+    await removeFromCart(itemId);
+
+    await refreshCart();
+  };
+
+  // =========================
+  // CLEAR CART
+  // =========================
+
+  const clear = async () => {
+    await clearCart();
+
+    await refreshCart();
+  };
+
+  // =========================
+  // CART ITEMS
+  // =========================
+
+  const items = cart?.items ?? [];
+
+  // =========================
+  // CART COUNT
+  // =========================
+
+  const cartCount = items.reduce((total, item) => total + item.quantity, 0);
 
   return (
     <CartContext.Provider
-      value={{ cart, addToCart, removeFromCart, updateQty, cartCount }}
+      value={{
+        cart,
+        items,
+        cartCount,
+        loading,
+        addItem,
+        updateItem,
+        removeItem,
+        clear,
+        refreshCart,
+      }}
     >
       {children}
     </CartContext.Provider>
   );
-};
+}
+
+// =========================
+// USE CART
+// =========================
 
 export const useCart = () => {
-  const ctx = useContext(CartContext);
-  if (!ctx) throw new Error("useCart must be used inside CartProvider");
-  return ctx;
+  const context = useContext(CartContext);
+
+  if (!context) {
+    throw new Error("useCart must be used inside CartProvider");
+  }
+
+  return context;
 };

@@ -58,17 +58,19 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
             <div className="absolute w-[80%] bottom-23 flex flex-col gap-3">
               {user ? (
                 <>
-                  <Link
-                    href="/dashboard"
-                    onClick={onClose}
-                    className="w-full flex items-center justify-center gap-2 py-3 border border-gray-200 text-gray-700 rounded-xl font-semibold"
-                  >
-                    <User size={16} />
-                    My Account
-                  </Link>
-                  {user.role === "seller" && (
+                  {user.role === "Buyer" && (
                     <Link
-                      href="/seller/dashboard"
+                      href="/dashboard"
+                      onClick={onClose}
+                      className="w-full flex items-center justify-center gap-2 py-3 border border-gray-200 text-gray-700 rounded-xl font-semibold"
+                    >
+                      <User size={16} />
+                      My Account
+                    </Link>
+                  )}
+                  {user.role === "SELLER" && (
+                    <Link
+                      href="/dashboard/seller"
                       onClick={onClose}
                       className="w-full flex items-center justify-center gap-2 py-3 border border-emerald-700 text-emerald-700 rounded-xl font-semibold"
                     >
@@ -76,7 +78,7 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
                       Seller Dashboard
                     </Link>
                   )}
-                  {user.role === "admin" && (
+                  {user.role === "ADMIN" && (
                     <Link
                       href="/admin"
                       onClick={onClose}

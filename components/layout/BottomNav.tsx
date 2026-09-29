@@ -12,7 +12,7 @@ export default function BottomNav() {
   const navItems = [
     { label: "Home", href: "/", icon: Home },
     { label: "Search", href: "/search", icon: Search },
-    { label: "Cart", href: "/cart", icon: ShoppingCart },
+    { label: "Cart", href: "/shop/cart", icon: ShoppingCart },
     {
       label: user ? (user.name ? user.name.split(" ")[0] : "Profile") : "Login",
       href: user ? "/dashboard" : "/auth/login",

@@ -1,23 +1,54 @@
+import { OrderData,  } from "../type";
+
 import api from "@/lib/api";
-import { OrderData } from "../types";
-import { AxiosError } from "axios";
 
 export const createOrder = async (orderData: OrderData) => {
-  try {
-    const response = await api.post("/api/orders", orderData);
-    console.log("response", response);
+  console.log("hey", orderData);
+  const response = await api.post("/api/orders", orderData);
 
-    return response.data;
-  } catch (error: unknown) {
-    console.log("CreateOrder error", error);
-    if (error instanceof AxiosError) {
-      throw (
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        "Failed to place order"
-      );
+  return response.data;
+};
+
+export const getMyOrders = async () => {
+  const response = await api.get("/api/orders");
+
+  return response.data;
+};
+
+export const getOrderById = async (id: number) => {
+  const response = await api.get(`/api/orders/${id}`);
+
+  return response.data;
+};
+
+export const getSellerOrders = async () => {
+  const response = await api.get("/api/orders/sales");
+  return response.data;
+};
+
+export const updateSellerOrderItemStatus = async (
+  itemId: number,
+  status:
+    | "PENDING"
+    | "PROCESSING"
+    | "SHIPPED"
+    | "DELIVERED"
+    | "CANCELLED"
+) => {
+  const response = await api.patch(
+    `/api/orders/items/${itemId}/status`,
+    {
+      status,
     }
+  );
 
-    throw "Failed to place order";
-  }
+  return response.data;
+};
+
+export const cancelOrder = async (id: number) => {
+  const response = await api.patch(
+    `/api/orders/${id}/cancel`
+  );
+
+  return response.data;
 };

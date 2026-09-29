@@ -185,7 +185,7 @@ export default function AboutPage() {
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Link
-            href="/products"
+            href="/shop/products"
             className="px-8 py-3 bg-emerald-700 text-white rounded-xl font-medium hover:bg-emerald-800 transition"
           >
             Start Shopping
