@@ -3,7 +3,6 @@ import { OrderData,  } from "../type";
 import api from "@/lib/api";
 
 export const createOrder = async (orderData: OrderData) => {
-  console.log("hey", orderData);
   const response = await api.post("/api/orders", orderData);
 
   return response.data;
