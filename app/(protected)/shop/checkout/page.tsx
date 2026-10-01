@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/cart/cartContext";
 import { createOrder } from "@/features/order/services/order";
-import { initializePayment } from "@/features/payment/services/payment";
+import { initializeMockPayment } from "@/features/payment/services/payment";
 import { PaymentMethod } from "@/features/order/type";
 
 type Address = {
@@ -152,7 +152,7 @@ export default function CheckoutPage() {
        *
        * Now initialize the Paystack transaction.
        */
-      const payment = await initializePayment(order.id);
+      const payment = await initializeMockPayment(order.id);
 
       /*
        * Send the buyer to Paystack.

@@ -3,6 +3,7 @@ import { Products } from "../type";
 import { ProductData } from "../type";
 
 export const createProduct = async (productData: ProductData) => {
+  console.log("PRODUCTDATA:", productData)
   const response = await api.post("/api/products", productData);
   return response.data;
 };
