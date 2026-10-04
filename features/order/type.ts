@@ -1,3 +1,15 @@
+export type PaymentMethod =
+  | "MOBILE_MONEY"
+  | "CARD"
+  | "BANK_TRANSFER";
+
+export type OrderItemStatus =
+  | "PENDING"
+  | "PROCESSING"
+  | "SHIPPED"
+  | "DELIVERED"
+  | "CANCELLED";
+
 export type CreateOrderData = {
   items: {
     productId: number;
@@ -8,6 +20,7 @@ export type CreateOrderData = {
     color?: string;
     image?: string;
   }[];
+
   deliveryAddress: {
     fullName: string;
     phone: string;
@@ -15,7 +28,9 @@ export type CreateOrderData = {
     city: string;
     state: string;
   };
-  PaymentMethod: PaymentMethod;
+
+  paymentMethod: PaymentMethod;
+
   totalAmount: number;
   shippingFee: number;
 };
@@ -29,4 +44,43 @@ export type OrderData = {
   paymentMethod: PaymentMethod;
 };
 
-export type PaymentMethod = "MOBILE_MONEY" | "CARD" | "BANK_TRANSFER";
+export type OrderProduct = {
+  id: number;
+  title: string;
+  imageUrl: string;
+};
+
+export type OrderItem = {
+  id: number;
+  productId: number;
+  quantity: number;
+  price: number | string;
+  status: OrderItemStatus;
+  product: OrderProduct;
+};
+
+export type Order = {
+  id: number;
+
+  buyerId: number;
+
+  recipientName: string;
+  phone: string;
+  address: string;
+  city: string;
+  region: string;
+
+  totalPrice: number | string;
+  shippingFee: number | string;
+
+  paymentMethod: PaymentMethod;
+  paymentStatus: "PENDING" | "PAID" | "FAILED";
+
+  status:OrderItemStatus;
+
+
+  createdAt: string;
+  updatedAt: string;
+
+  items: OrderItem[];
+};

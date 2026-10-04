@@ -13,8 +13,10 @@ import {
 
 import {
   getAllProducts,
-  ProductFilters,
 } from "@/features/product/services/prod";
+import {
+  ProductFilters,
+} from "@/features/product/type";
 
 import { useWishlist } from "@/contexts/wishlist/wishlistContext";
 import { useCart } from "@/contexts/cart/cartContext";

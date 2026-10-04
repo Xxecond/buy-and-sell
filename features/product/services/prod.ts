@@ -6,7 +6,6 @@ import {
   ProductFilters,
 } from "../type";
 
-
 export const getAllProducts = async (filters: ProductFilters = {}) => {
   const params = new URLSearchParams();
 
@@ -47,11 +46,7 @@ export const createProduct = async (data: CreateProductData) => {
   return response.data;
 };
 
-
-export const uploadProductImages = async (
-  productId: number,
-  files: File[]
-) => {
+export const uploadProductImages = async (productId: number, files: File[]) => {
   const formData = new FormData();
 
   files.forEach((file) => {
@@ -60,7 +55,7 @@ export const uploadProductImages = async (
 
   const response = await api.post(
     `/api/product-images/product/${productId}`,
-    formData
+    formData,
   );
 
   return response.data;
@@ -87,8 +82,6 @@ export const deleteProductImage = async (imageId: number) => {
   return response.data;
 };
 
-
-
 // Upload images BEFORE creating a product
 export const uploadProductImagesForCreation = async (files: File[]) => {
   const formData = new FormData();
@@ -97,11 +90,7 @@ export const uploadProductImagesForCreation = async (files: File[]) => {
     formData.append("images", file);
   });
 
-  const response = await api.post(
-    "/api/uploads/products",
-    formData
-  );
+  const response = await api.post("/api/uploads/products", formData);
 
   return response.data;
 };
-
