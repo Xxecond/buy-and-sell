@@ -18,16 +18,7 @@ import { useAuth } from "@/contexts/auth/authContext";
 import { getSellerRequest } from "@/features/auth/services/auth";
 import { getMyOrders } from "@/features/order/services/order";
 import { Button } from "@/components/ui";
-import api from "@/lib/api";
-type Order = {
-  id: number;
-  createdAt: string;
-  status: string;
-  totalPrice: number | string;
-  items: {
-    quantity: number;
-  }[];
-};
+import { Order } from "@/features/order/type";
 
 type SellerRequestStatus = "PENDING" | "APPROVED" | "REJECTED" | null;
 const quickActions = [
@@ -69,7 +60,7 @@ const quickActions = [
   },
 ];
 
-export default function DashboardPage(){
+export default function DashboardPage() {
   const { user } = useAuth();
   const firstName = user?.name?.split(" ")[0] || "User";
   const [orders, setOrders] = useState<Order[]>([]);
@@ -79,8 +70,7 @@ export default function DashboardPage(){
   useEffect(() => {
     const fetchOrders = async () => {
       try {
-        const response = await getMyOrders()
-        const data = response.data?.orders ?? response.data ?? [];
+        const data = await getMyOrders();
         setOrders(data.slice(0, 3));
       } catch (error) {
         console.error("Failed to fetch orders:", error);
@@ -308,7 +298,7 @@ export default function DashboardPage(){
                 Manage users, sellers, products, and platform activity.
               </p>
               <Link
-                href="/admin"
+                href="/dashboard/admin"
                 className="block w-full rounded-xl bg-emerald-600 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-emerald-700"
               >
                 Go to Admin Panel

@@ -13,43 +13,10 @@ import {
   XCircle,
 } from "lucide-react";
 
-import {
-  getOrderById,
-  cancelOrder,
-} from "@/features/order/services/order";
+import { getOrderById, cancelOrder } from "@/features/order/services/order";
+import { getImageUrl } from "@/lib/imageUrl";
 
-type OrderItemStatus =
-  | "PENDING"
-  | "PROCESSING"
-  | "SHIPPED"
-  | "DELIVERED"
-  | "CANCELLED";
-
-type OrderItem = {
-  id: number;
-  quantity: number;
-  price: string | number;
-  status?: OrderItemStatus;
-  product: {
-    id: number;
-    title: string;
-    imageUrl: string;
-  };
-};
-
-type Order = {
-  id: number;
-  totalPrice: string | number;
-  shippingFee: string | number;
-  status: string;
-  createdAt: string;
-  recipientName: string;
-  phone: string;
-  address: string;
-  city?: string | null;
-  region?: string | null;
-  items: OrderItem[];
-};
+import { Order, OrderItemStatus } from "@/features/order/type";
 
 const orderStatusLabels: Record<string, string> = {
   PENDING: "Pending",
@@ -89,10 +56,7 @@ export default function OrderDetailPage() {
 
         setOrder(data);
       } catch (error: any) {
-        setError(
-          error?.response?.data?.message ||
-            "Failed to load order."
-        );
+        setError(error?.response?.data?.message || "Failed to load order.");
       } finally {
         setLoading(false);
       }
@@ -105,7 +69,7 @@ export default function OrderDetailPage() {
 
   const handleCancelOrder = async () => {
     const confirmed = window.confirm(
-      "Are you sure you want to cancel this order?"
+      "Are you sure you want to cancel this order?",
     );
 
     if (!confirmed) return;
@@ -121,8 +85,7 @@ export default function OrderDetailPage() {
       setOrder(updatedOrder);
     } catch (error: any) {
       setCancelError(
-        error?.response?.data?.message ||
-          "Failed to cancel order."
+        error?.response?.data?.message || "Failed to cancel order.",
       );
     } finally {
       setCancelling(false);
@@ -156,9 +119,7 @@ export default function OrderDetailPage() {
           </Link>
 
           <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-6">
-            <h1 className="font-semibold text-red-700">
-              Unable to load order
-            </h1>
+            <h1 className="font-semibold text-red-700">Unable to load order</h1>
 
             <p className="mt-2 text-sm text-red-600">
               {error || "Order not found."}
@@ -169,15 +130,11 @@ export default function OrderDetailPage() {
     );
   }
 
-  const status =
-    orderStatusLabels[order.status] ||
-    order.status;
+  const status = orderStatusLabels[order.status] || order.status;
 
   const canCancel = order.status === "PENDING";
 
-  const subtotal =
-    Number(order.totalPrice) -
-    Number(order.shippingFee);
+  const subtotal = Number(order.totalPrice) - Number(order.shippingFee);
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
@@ -197,16 +154,11 @@ export default function OrderDetailPage() {
             <div>
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100">
-                  <Package
-                    size={22}
-                    className="text-slate-700"
-                  />
+                  <Package size={22} className="text-slate-700" />
                 </div>
 
                 <div>
-                  <p className="text-sm text-slate-500">
-                    Order
-                  </p>
+                  <p className="text-sm text-slate-500">Order</p>
 
                   <h1 className="text-2xl font-bold text-slate-900">
                     #{order.id}
@@ -218,9 +170,7 @@ export default function OrderDetailPage() {
                 <span className="inline-flex items-center gap-2">
                   <Calendar size={15} />
 
-                  {new Date(
-                    order.createdAt
-                  ).toLocaleDateString("en-GH", {
+                  {new Date(order.createdAt).toLocaleDateString("en-GH", {
                     year: "numeric",
                     month: "long",
                     day: "numeric",
@@ -231,9 +181,7 @@ export default function OrderDetailPage() {
 
                 <span>
                   {order.items.length}{" "}
-                  {order.items.length === 1
-                    ? "item"
-                    : "items"}
+                  {order.items.length === 1 ? "item" : "items"}
                 </span>
               </div>
             </div>
@@ -243,14 +191,14 @@ export default function OrderDetailPage() {
                 order.status === "PENDING"
                   ? "bg-amber-100 text-amber-700"
                   : order.status === "PROCESSING"
-                  ? "bg-blue-100 text-blue-700"
-                  : order.status === "SHIPPED"
-                  ? "bg-purple-100 text-purple-700"
-                  : order.status === "DELIVERED"
-                  ? "bg-emerald-100 text-emerald-700"
-                  : order.status === "CANCELLED"
-                  ? "bg-red-100 text-red-700"
-                  : "bg-slate-100 text-slate-700"
+                    ? "bg-blue-100 text-blue-700"
+                    : order.status === "SHIPPED"
+                      ? "bg-purple-100 text-purple-700"
+                      : order.status === "DELIVERED"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : order.status === "CANCELLED"
+                          ? "bg-red-100 text-red-700"
+                          : "bg-slate-100 text-slate-700"
               }`}
             >
               {status}
@@ -268,15 +216,11 @@ export default function OrderDetailPage() {
               >
                 <XCircle size={17} />
 
-                {cancelling
-                  ? "Cancelling..."
-                  : "Cancel Order"}
+                {cancelling ? "Cancelling..." : "Cancel Order"}
               </button>
 
               {cancelError && (
-                <p className="mt-2 text-sm text-red-600">
-                  {cancelError}
-                </p>
+                <p className="mt-2 text-sm text-red-600">{cancelError}</p>
               )}
             </div>
           )}
@@ -288,24 +232,18 @@ export default function OrderDetailPage() {
             {/* Items */}
             <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="border-b border-slate-100 p-5">
-                <h2 className="font-semibold text-slate-900">
-                  Order Items
-                </h2>
+                <h2 className="font-semibold text-slate-900">Order Items</h2>
               </div>
 
               <div className="divide-y divide-slate-100">
                 {order.items.map((item) => {
-                  const itemStatus =
-                    item.status || "PENDING";
+                  const itemStatus = item.status || "PENDING";
 
                   return (
-                    <div
-                      key={item.id}
-                      className="p-5"
-                    >
+                    <div key={item.id} className="p-5">
                       <div className="flex gap-4">
                         <img
-                          src={item.product.imageUrl}
+                          src={getImageUrl(item.product.imageUrl)}
                           alt={item.product.title}
                           className="h-24 w-24 shrink-0 rounded-xl object-cover"
                         />
@@ -318,22 +256,17 @@ export default function OrderDetailPage() {
                               </h3>
 
                               <p className="mt-1 text-sm text-slate-500">
-                                Quantity:{" "}
-                                {item.quantity}
+                                Quantity: {item.quantity}
                               </p>
                             </div>
 
                             <p className="font-semibold text-slate-900">
                               ₵
                               {(
-                                Number(item.price) *
-                                Number(item.quantity)
-                              ).toLocaleString(
-                                "en-GH",
-                                {
-                                  minimumFractionDigits: 2,
-                                }
-                              )}
+                                Number(item.price) * Number(item.quantity)
+                              ).toLocaleString("en-GH", {
+                                minimumFractionDigits: 2,
+                              })}
                             </p>
                           </div>
 
@@ -341,24 +274,18 @@ export default function OrderDetailPage() {
                           <div className="mt-4">
                             <span
                               className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
-                                itemStatus ===
-                                "PENDING"
+                                itemStatus === "PENDING"
                                   ? "bg-amber-100 text-amber-700"
-                                  : itemStatus ===
-                                    "PROCESSING"
-                                  ? "bg-blue-100 text-blue-700"
-                                  : itemStatus ===
-                                    "SHIPPED"
-                                  ? "bg-purple-100 text-purple-700"
-                                  : itemStatus ===
-                                    "DELIVERED"
-                                  ? "bg-emerald-100 text-emerald-700"
-                                  : "bg-red-100 text-red-700"
+                                  : itemStatus === "PROCESSING"
+                                    ? "bg-blue-100 text-blue-700"
+                                    : itemStatus === "SHIPPED"
+                                      ? "bg-purple-100 text-purple-700"
+                                      : itemStatus === "DELIVERED"
+                                        ? "bg-emerald-100 text-emerald-700"
+                                        : "bg-red-100 text-red-700"
                               }`}
                             >
-                              {itemStatusLabels[
-                                itemStatus
-                              ]}
+                              {itemStatusLabels[itemStatus]}
                             </span>
                           </div>
                         </div>
@@ -379,10 +306,7 @@ export default function OrderDetailPage() {
 
               <div className="grid gap-5 p-5 sm:grid-cols-2">
                 <div className="flex gap-3">
-                  <User
-                    size={18}
-                    className="mt-0.5 shrink-0 text-slate-400"
-                  />
+                  <User size={18} className="mt-0.5 shrink-0 text-slate-400" />
 
                   <div>
                     <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
@@ -396,10 +320,7 @@ export default function OrderDetailPage() {
                 </div>
 
                 <div className="flex gap-3">
-                  <Phone
-                    size={18}
-                    className="mt-0.5 shrink-0 text-slate-400"
-                  />
+                  <Phone size={18} className="mt-0.5 shrink-0 text-slate-400" />
 
                   <div>
                     <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
@@ -427,15 +348,9 @@ export default function OrderDetailPage() {
                       {order.address}
                     </p>
 
-                    {(order.city ||
-                      order.region) && (
+                    {(order.city || order.region) && (
                       <p className="mt-1 text-sm text-slate-500">
-                        {[
-                          order.city,
-                          order.region,
-                        ]
-                          .filter(Boolean)
-                          .join(", ")}
+                        {[order.city, order.region].filter(Boolean).join(", ")}
                       </p>
                     )}
                   </div>
@@ -447,62 +362,43 @@ export default function OrderDetailPage() {
           {/* Summary */}
           <aside className="h-fit rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-100 p-5">
-              <h2 className="font-semibold text-slate-900">
-                Order Summary
-              </h2>
+              <h2 className="font-semibold text-slate-900">Order Summary</h2>
             </div>
 
             <div className="space-y-4 p-5">
               {/* Subtotal */}
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-500">
-                  Subtotal
-                </span>
+                <span className="text-slate-500">Subtotal</span>
 
                 <span className="font-medium text-slate-900">
                   ₵
-                  {subtotal.toLocaleString(
-                    "en-GH",
-                    {
-                      minimumFractionDigits: 2,
-                    }
-                  )}
+                  {subtotal.toLocaleString("en-GH", {
+                    minimumFractionDigits: 2,
+                  })}
                 </span>
               </div>
 
               {/* Shipping */}
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-500">
-                  Shipping
-                </span>
+                <span className="text-slate-500">Shipping</span>
 
                 <span className="font-medium text-slate-900">
-                  {Number(order.shippingFee) ===
-                  0
+                  {Number(order.shippingFee) === 0
                     ? "Free"
-                    : `₵${Number(
-                        order.shippingFee
-                      ).toLocaleString(
-                        "en-GH",
-                        {
-                          minimumFractionDigits: 2,
-                        }
-                      )}`}
+                    : `₵${Number(order.shippingFee).toLocaleString("en-GH", {
+                        minimumFractionDigits: 2,
+                      })}`}
                 </span>
               </div>
 
               {/* Total */}
               <div className="border-t border-slate-100 pt-4">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-900">
-                    Total
-                  </span>
+                  <span className="font-semibold text-slate-900">Total</span>
 
                   <span className="text-xl font-bold text-slate-900">
                     ₵
-                    {Number(
-                      order.totalPrice
-                    ).toLocaleString("en-GH", {
+                    {Number(order.totalPrice).toLocaleString("en-GH", {
                       minimumFractionDigits: 2,
                     })}
                   </span>
@@ -510,6 +406,33 @@ export default function OrderDetailPage() {
               </div>
             </div>
           </aside>
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-slate-500">Payment Method</span>
+
+            <span className="font-medium text-slate-900">
+              {order.paymentMethod === "MOBILE_MONEY"
+                ? "Mobile Money"
+                : order.paymentMethod === "BANK_TRANSFER"
+                  ? "Bank Transfer"
+                  : "Card"}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-slate-500">Payment Status</span>
+
+            <span
+              className={`font-semibold ${
+                order.paymentStatus === "PAID"
+                  ? "text-emerald-600"
+                  : order.paymentStatus === "FAILED"
+                    ? "text-red-600"
+                    : "text-amber-600"
+              }`}
+            >
+              {order.paymentStatus}
+            </span>
+          </div>
         </div>
 
         {/* Continue shopping */}

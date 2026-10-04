@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth/authContext";
 import { deleteProduct, getMyProducts } from "@/features/product/services/prod";
+import { getImageUrl } from "@/lib/imageUrl";
+
 type Product = {
   id: number;
   title: string;
@@ -270,7 +272,7 @@ export default function SellerDashboardPage() {
                           <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-xl bg-gray-100">
                             {product.imageUrl ? (
                               <img
-                                src={product.imageUrl}
+                                src={getImageUrl(product.imageUrl)}
                                 alt={product.title}
                                 className="h-full w-full object-cover"
                               />

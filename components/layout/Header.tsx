@@ -153,7 +153,7 @@ export default function Header({
                   <>
                     <hr className="my-1" />
                     <Link
-                      href="/admin"
+                      href="/dashboard/admin"
                       className="flex items-center gap-2 px-4 py-2 text-sm text-purple-700 font-semibold hover:bg-purple-50"
                     >
                       <Shield size={16} />

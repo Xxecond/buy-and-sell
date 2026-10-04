@@ -14,29 +14,9 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getMyOrders } from "@/features/order/services/order";
-type OrderItem = {
-  id: number;
-  productId: number;
-  quantity: number;
-  price: number | string;
-  product?: {
-    id: number;
-    title: string;
-    imageUrl: string;
-  };
-};
-type Order = {
-  id: number;
-  totalPrice: number | string;
-  status: string;
-  recipientName: string;
-  phone: string;
-  address: string;
-  city?: string;
-  region?: string;
-  createdAt: string;
-  items: OrderItem[];
-};
+import { getImageUrl } from "@/lib/imageUrl";
+import { Order } from "@/features/order/type";
+
 const getStatusDetails = (status: string) => {
   switch (status.toUpperCase()) {
     case "PENDING":
@@ -252,7 +232,7 @@ export default function OrdersPage() {
                           <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-slate-100">
                             {item.product?.imageUrl ? (
                               <img
-                                src={item.product.imageUrl}
+                                src={getImageUrl(item.product.imageUrl)}
                                 alt={item.product.title}
                                 className="h-full w-full object-cover"
                               />

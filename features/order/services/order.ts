@@ -1,4 +1,4 @@
-import { OrderData,  } from "../type";
+import { OrderData,Order } from "../type";
 
 import api from "@/lib/api";
 
@@ -8,14 +8,14 @@ export const createOrder = async (orderData: OrderData) => {
   return response.data;
 };
 
-export const getMyOrders = async () => {
-  const response = await api.get("/api/orders");
+export const getMyOrders = async (): Promise<Order[]> => {
+  const response = await api.get<Order[]>("/api/orders");
 
   return response.data;
 };
 
-export const getOrderById = async (id: number) => {
-  const response = await api.get(`/api/orders/${id}`);
+export const getOrderById = async (id: number): Promise<Order> => {
+  const response = await api.get<Order>(`/api/orders/${id}`);
 
   return response.data;
 };
@@ -27,27 +27,17 @@ export const getSellerOrders = async () => {
 
 export const updateSellerOrderItemStatus = async (
   itemId: number,
-  status:
-    | "PENDING"
-    | "PROCESSING"
-    | "SHIPPED"
-    | "DELIVERED"
-    | "CANCELLED"
+  status: "PENDING" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED",
 ) => {
-  const response = await api.patch(
-    `/api/orders/items/${itemId}/status`,
-    {
-      status,
-    }
-  );
+  const response = await api.patch(`/api/orders/items/${itemId}/status`, {
+    status,
+  });
 
   return response.data;
 };
 
 export const cancelOrder = async (id: number) => {
-  const response = await api.patch(
-    `/api/orders/${id}/cancel`
-  );
+  const response = await api.patch(`/api/orders/${id}/cancel`);
 
   return response.data;
 };

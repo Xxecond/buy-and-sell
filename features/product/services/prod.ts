@@ -1,15 +1,27 @@
 import api from "@/lib/api";
-import { Products } from "../type";
-import { ProductData } from "../type";
+import {
+  CreateProductData,
+  Product,
+  ProductData,
+  ProductFilters,
+} from "../type";
 
-export const createProduct = async (productData: ProductData) => {
-  console.log("PRODUCTDATA:", productData)
-  const response = await api.post("/api/products", productData);
-  return response.data;
-};
 
-export const getAllProducts = async () => {
-  const response = await api.get("/api/products");
+export const getAllProducts = async (filters: ProductFilters = {}) => {
+  const params = new URLSearchParams();
+
+  if (filters.search) params.set("search", filters.search);
+  if (filters.category) params.set("category", filters.category);
+  if (filters.minPrice !== undefined)
+    params.set("minPrice", String(filters.minPrice));
+  if (filters.maxPrice !== undefined)
+    params.set("maxPrice", String(filters.maxPrice));
+  if (filters.sort) params.set("sort", filters.sort);
+
+  const query = params.toString();
+
+  const response = await api.get(`/api/products${query ? `?${query}` : ""}`);
+
   return response.data;
 };
 
@@ -19,7 +31,38 @@ export const getProductById = async (id: number) => {
 };
 
 export const getMyProducts = async () => {
-  const response = await api.get<Products[]>("/api/products/my-products");
+  const response = await api.get<Product[]>("/api/products/my-products");
+
+  return response.data;
+};
+
+export const setPrimaryProductImage = async (imageId: number) => {
+  const response = await api.patch(`/api/product-images/${imageId}/primary`);
+
+  return response.data;
+};
+
+export const createProduct = async (data: CreateProductData) => {
+  const response = await api.post("/api/products", data);
+  return response.data;
+};
+
+
+export const uploadProductImages = async (
+  productId: number,
+  files: File[]
+) => {
+  const formData = new FormData();
+
+  files.forEach((file) => {
+    formData.append("images", file);
+  });
+
+  const response = await api.post(
+    `/api/product-images/product/${productId}`,
+    formData
+  );
+
   return response.data;
 };
 
@@ -32,3 +75,33 @@ export const deleteProduct = async (id: number) => {
   const response = await api.delete(`/api/products/${id}`);
   return response.data;
 };
+
+export const deleteProductData = async (imageId: number) => {
+  const response = await api.delete(`/api/product-images/${imageId}`);
+  return response.data;
+};
+
+export const deleteProductImage = async (imageId: number) => {
+  const response = await api.delete(`/api/product-images/${imageId}`);
+
+  return response.data;
+};
+
+
+
+// Upload images BEFORE creating a product
+export const uploadProductImagesForCreation = async (files: File[]) => {
+  const formData = new FormData();
+
+  files.forEach((file) => {
+    formData.append("images", file);
+  });
+
+  const response = await api.post(
+    "/api/uploads/products",
+    formData
+  );
+
+  return response.data;
+};
+

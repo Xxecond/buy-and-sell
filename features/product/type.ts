@@ -1,15 +1,54 @@
-export type Products ={
- id:number;
- title:string;
- description: string;
- price:string;
- available:boolean;
- sellerid:boolean;
- imageUrl: string;
- stock: number;   
-}
+export type ProductImage = {
+  id: number;
+  url: string;
+  publicId?: string | null;
+  sortOrder: number;
+  isPrimary: boolean;
+};
 
-export type ProductData ={
+export type ProductCategory = {
+  id: number;
+  name: string;
+};
+
+export type Product = {
+  id: number;
+  title: string;
+  description: string;
+  price: number | string;
+  available: boolean;
+  stock: number;
+  imageUrl: string;
+
+  status: "PENDING" | "APPROVED" | "REJECTED";
+
+  sellerId: number;
+  storeId?: number | null;
+  categoryId: number;
+
+  images?: ProductImage[];
+
+  category?: ProductCategory;
+  sizes?: string[];
+  colors?: string[];
+
+  createdAt?: string;
+};
+
+export type CreateProductData = {
+  title: string;
+  description: string;
+  price: number;
+  categoryId: number;
+  images?: {
+    url: string;
+    publicId?: string | null;
+  }[];
+  imageUrl: string;
+  stock: number;
+};
+
+export type ProductData = {
   title: string;
   description: string;
   price: number;
@@ -17,5 +56,12 @@ export type ProductData ={
   categoryId: number;
   imageUrl: string;
   stock: number;
+};
 
-}
+export type ProductFilters = {
+  search?: string;
+  category?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: "price_asc" | "price_desc" | "newest" | "oldest";
+};

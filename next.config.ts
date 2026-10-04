@@ -5,13 +5,18 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       {
-        protocol: "https",
-        hostname: "example.com",
+        protocol: "http",
+        hostname: "loacalhost",
+        port: "5000",
+        pathname: "/uploads/**",
       },
-
       {
         protocol: "https",
         hostname: "waptrick.com",
+      },
+      {
+        protocol: "https",
+        hostname: "example.com",
       },
     ],
   },

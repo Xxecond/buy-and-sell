@@ -80,7 +80,7 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
                   )}
                   {user.role === "ADMIN" && (
                     <Link
-                      href="/admin"
+                      href="/dashboard/admin"
                       onClick={onClose}
                       className="w-full flex items-center justify-center gap-2 py-3 border border-purple-300 text-purple-700 rounded-xl font-semibold"
                     >

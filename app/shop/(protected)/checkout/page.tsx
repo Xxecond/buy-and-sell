@@ -18,6 +18,7 @@ import { useCart } from "@/contexts/cart/cartContext";
 import { createOrder } from "@/features/order/services/order";
 import { initializeMockPayment } from "@/features/payment/services/payment";
 import { PaymentMethod } from "@/features/order/type";
+import { getImageUrl } from "@/lib/imageUrl";
 
 type Address = {
   fullName: string;
@@ -492,7 +493,7 @@ export default function CheckoutPage() {
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100">
                     {item.product.imageUrl ? (
                       <img
-                        src={item.product.imageUrl}
+                        src={getImageUrl(item.product.imageUrl)}
                         alt={item.product.title}
                         className="h-full w-full object-cover"
                       />

@@ -7,6 +7,7 @@ import {
   updateSellerOrderItemStatus,
 } from "@/features/order/services/order";
 
+import { getImageUrl } from "@/lib/imageUrl";
 type OrderItemStatus =
   | "PENDING"
   | "PROCESSING"
@@ -60,8 +61,7 @@ export default function SellerOrdersPage() {
       setOrders(data);
     } catch (error: any) {
       setError(
-        error?.response?.data?.message ||
-          "Failed to load seller orders."
+        error?.response?.data?.message || "Failed to load seller orders.",
       );
     } finally {
       setLoading(false);
@@ -74,7 +74,7 @@ export default function SellerOrdersPage() {
 
   const handleStatusChange = async (
     itemId: number,
-    status: OrderItemStatus
+    status: OrderItemStatus,
   ) => {
     try {
       setUpdatingItem(itemId);
@@ -83,10 +83,7 @@ export default function SellerOrdersPage() {
 
       await fetchOrders();
     } catch (error: any) {
-      alert(
-        error?.response?.data?.message ||
-          "Failed to update order status."
-      );
+      alert(error?.response?.data?.message || "Failed to update order status.");
     } finally {
       setUpdatingItem(null);
     }
@@ -115,13 +112,9 @@ export default function SellerOrdersPage() {
       <main className="min-h-screen bg-slate-50 p-6">
         <div className="mx-auto max-w-6xl">
           <div className="rounded-2xl border border-red-200 bg-red-50 p-6">
-            <h2 className="font-semibold text-red-700">
-              Something went wrong
-            </h2>
+            <h2 className="font-semibold text-red-700">Something went wrong</h2>
 
-            <p className="mt-2 text-sm text-red-600">
-              {error}
-            </p>
+            <p className="mt-2 text-sm text-red-600">{error}</p>
 
             <button
               onClick={fetchOrders}
@@ -148,9 +141,7 @@ export default function SellerOrdersPage() {
               ← Seller Dashboard
             </Link>
 
-            <h1 className="mt-2 text-3xl font-bold text-slate-900">
-              Orders
-            </h1>
+            <h1 className="mt-2 text-3xl font-bold text-slate-900">Orders</h1>
 
             <p className="mt-1 text-sm text-slate-500">
               Manage orders containing your products.
@@ -158,13 +149,9 @@ export default function SellerOrdersPage() {
           </div>
 
           <div className="rounded-xl bg-white px-4 py-3 shadow-sm">
-            <p className="text-xs text-slate-500">
-              Orders
-            </p>
+            <p className="text-xs text-slate-500">Orders</p>
 
-            <p className="text-xl font-bold text-slate-900">
-              {orders.length}
-            </p>
+            <p className="text-xl font-bold text-slate-900">{orders.length}</p>
           </div>
         </div>
 
@@ -199,9 +186,7 @@ export default function SellerOrdersPage() {
                       </h2>
 
                       <p className="mt-1 text-sm text-slate-500">
-                        {new Date(
-                          order.createdAt
-                        ).toLocaleDateString("en-GH", {
+                        {new Date(order.createdAt).toLocaleDateString("en-GH", {
                           year: "numeric",
                           month: "long",
                           day: "numeric",
@@ -212,9 +197,7 @@ export default function SellerOrdersPage() {
                     <div className="text-sm text-slate-600">
                       <p>{order.phone}</p>
 
-                      <p className="mt-1">
-                        {order.address}
-                      </p>
+                      <p className="mt-1">{order.address}</p>
 
                       {(order.city || order.region) && (
                         <p className="mt-1">
@@ -236,7 +219,7 @@ export default function SellerOrdersPage() {
                     >
                       <div className="flex items-center gap-4">
                         <img
-                          src={item.product.imageUrl}
+                          src={getImageUrl(item.product.imageUrl)}
                           alt={item.product.title}
                           className="h-20 w-20 rounded-xl object-cover"
                         />
@@ -253,8 +236,7 @@ export default function SellerOrdersPage() {
                           <p className="mt-1 text-sm font-medium text-slate-700">
                             ₵
                             {(
-                              Number(item.price) *
-                              item.quantity
+                              Number(item.price) * item.quantity
                             ).toLocaleString("en-GH", {
                               minimumFractionDigits: 2,
                             })}
@@ -264,9 +246,7 @@ export default function SellerOrdersPage() {
 
                       {/* Status */}
                       <div className="flex items-center gap-3">
-                        <span className="text-sm text-slate-500">
-                          Status
-                        </span>
+                        <span className="text-sm text-slate-500">Status</span>
 
                         <select
                           value={item.status}
@@ -274,23 +254,18 @@ export default function SellerOrdersPage() {
                           onChange={(e) =>
                             handleStatusChange(
                               item.id,
-                              e.target.value as OrderItemStatus
+                              e.target.value as OrderItemStatus,
                             )
                           }
                           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 outline-none focus:border-slate-500"
                         >
-                          {(
-                            Object.keys(
-                              statusLabels
-                            ) as OrderItemStatus[]
-                          ).map((status) => (
-                            <option
-                              key={status}
-                              value={status}
-                            >
-                              {statusLabels[status]}
-                            </option>
-                          ))}
+                          {(Object.keys(statusLabels) as OrderItemStatus[]).map(
+                            (status) => (
+                              <option key={status} value={status}>
+                                {statusLabels[status]}
+                              </option>
+                            ),
+                          )}
                         </select>
                       </div>
                     </div>

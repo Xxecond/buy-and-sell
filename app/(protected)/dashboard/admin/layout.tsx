@@ -13,15 +13,15 @@ import {
 const navItems = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
   { label: "Users", href: "/admin/users", icon: Users },
-  { label: "Seller Requests", href: "/admin/seller-requests", icon: ClipboardList },
-  { label: "Sellers", href: "/admin/sellers", icon: Store },
-  { label: "Products", href: "/admin/products", icon: Package },
-  { label: "Categories", href: "/admin/categories", icon: Tag },
-  { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
-  { label: "Payments", href: "/admin/payments", icon: CreditCard },
-  { label: "Reviews", href: "/admin/reviews", icon: Star },
-  { label: "Reports", href: "/admin/reports", icon: Flag },
-  { label: "Settings", href: "/admin/settings", icon: Settings },
+  { label: "Seller Requests", href: "/dashboard/admin/seller-requests", icon: ClipboardList },
+  { label: "Sellers", href: "/dashboard/admin/sellers", icon: Store },
+  { label: "Products", href: "/dashboard/admin/products", icon: Package },
+  { label: "Categories", href: "/dashboard/admin/categories", icon: Tag },
+  { label: "Orders", href: "/dashboard/admin/orders", icon: ShoppingBag },
+  { label: "Payments", href: "/dashboard/admin/payments", icon: CreditCard },
+  { label: "Reviews", href: "/dashboard/admin/reviews", icon: Star },
+  { label: "Reports", href: "/dashboard/admin/reports", icon: Flag },
+  { label: "Settings", href: "/dashboard/admin/settings", icon: Settings },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

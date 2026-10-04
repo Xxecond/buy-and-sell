@@ -31,25 +31,27 @@ function LayoutShell({ children }: { children: React.ReactNode }) {
       )}
       <HamburgerMenu isOpen={showMenu} onClose={() => setShowMenu(false)} />
       <SearchOverlay isOpen={showSearch} onClose={() => setShowSearch(false)} />
-      
+
       {/* Main content area */}
-      <main className={`flex-1`}>
-        {children}
-      </main>
-      
+      <main className={`flex-1`}>{children}</main>
+
       {!isAuthPage && <BottomNav />}
     </div>
   );
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en">
       <body className="bg-gray-50">
         <AuthProvider>
           <CartProvider>
             <WishlistProvider>
-              <LayoutShell >{children}</LayoutShell>
+              <LayoutShell>{children}</LayoutShell>
             </WishlistProvider>
           </CartProvider>
         </AuthProvider>

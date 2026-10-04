@@ -7,6 +7,8 @@ import {
   updateProductStatus,
 } from "@/features/product/services/adminProd";
 
+import { getImageUrl } from "@/lib/imageUrl";
+
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,7 +64,7 @@ export default function AdminProductsPage() {
             <div key={product.id} className="rounded-xl border p-5">
               <div className="flex gap-5">
                 <img
-                  src={product.imageUrl}
+                  src={getImageUrl(product.imageUrl)}
                   alt={product.title}
                   className="h-24 w-24 rounded-lg object-cover"
                 />
