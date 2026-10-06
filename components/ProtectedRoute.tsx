@@ -26,20 +26,10 @@ export default function ProtectedRoute({
       return;
     }
 
-    if (
-      requiredRole &&
-      user.role !== requiredRole &&
-      user.role !== "ADMIIN"
-    ) {
+    if (requiredRole && user.role !== requiredRole && user.role !== "ADMIIN") {
       router.replace("/");
     }
-  }, [
-    user,
-    loading,
-    requiredRole,
-    redirectTo,
-    router,
-  ]);
+  }, [user, loading, requiredRole, redirectTo, router]);
 
   if (loading) {
     return (
@@ -53,11 +43,7 @@ export default function ProtectedRoute({
     return null;
   }
 
-  if (
-    requiredRole &&
-    user.role !== requiredRole &&
-    user.role !== "ADMIN"
-  ) {
+  if (requiredRole && user.role !== requiredRole && user.role !== "ADMIN") {
     return null;
   }
 

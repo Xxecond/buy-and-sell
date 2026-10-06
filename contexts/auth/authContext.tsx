@@ -12,7 +12,7 @@ import {
   User,
   SignupResponse,
   ResendEmailResponse,
-  AuthContextType
+  AuthContextType,
 } from "./type";
 
 import {
@@ -23,11 +23,11 @@ import {
   resendVerificationEmail,
 } from "@/features/auth/services/auth";
 
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
+
   const [loading, setLoading] = useState(true);
 
   // =========================
@@ -40,6 +40,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const currentUser = await getCurrentUser();
 
         setUser(currentUser);
+      } catch (error) {
+        // No valid session means the visitor
+        // is simply a guest.
+        setUser(null);
       } finally {
         setLoading(false);
       }
@@ -57,7 +61,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     try {
       await loginUser(email, password);
-  await refreshUser();
+
+      await refreshUser();
     } finally {
       setLoading(false);
     }
@@ -67,11 +72,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // SIGNUP
   // =========================
 
-  const signup = async (
-    name: string,
-    email: string,
-    password: string,
-  ) => {
+  const signup = async (name: string, email: string, password: string) => {
     setLoading(true);
 
     try {
@@ -112,11 +113,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // =========================
 
   const refreshUser = async () => {
-    const currentUser = await getCurrentUser();
+    try {
+      const currentUser = await getCurrentUser();
 
-    setUser(currentUser);
+      setUser(currentUser);
 
-    return currentUser;
+      return currentUser;
+    } catch (error) {
+      setUser(null);
+      return null;
+    }
   };
 
   return (

@@ -1,9 +1,7 @@
 "use client";
 
 import "../styles/globals.css";
-import { AuthProvider } from "@/contexts/auth/authContext";
-import { CartProvider } from "@/contexts/cart/cartContext";
-import { WishlistProvider } from "@/contexts/wishlist/wishlistContext";
+import Providers from "./providers";
 import { useCart } from "@/contexts/cart/cartContext";
 import Header from "@/components/layout/Header";
 import HamburgerMenu from "@/components/layout/HamburgerMenu";
@@ -48,13 +46,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="bg-gray-50">
-        <AuthProvider>
-          <CartProvider>
-            <WishlistProvider>
-              <LayoutShell>{children}</LayoutShell>
-            </WishlistProvider>
-          </CartProvider>
-        </AuthProvider>
+        <Providers>
+          <LayoutShell>{children}</LayoutShell>
+        </Providers>
       </body>
     </html>
   );

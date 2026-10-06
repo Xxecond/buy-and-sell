@@ -1,58 +1,445 @@
 "use client";
 
-import { useState } from "react";
-import { Search, Star } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import {
+  Search,
+  Star,
+  Loader2,
+  X,
+  ArrowRight,
+  ShoppingBag,
+} from "lucide-react";
 
-const allProducts = [
-  { name: "Modern Sofa Chair", price: "₦150,000", rating: 4.6, category: "Furniture" },
-  { name: "Bluetooth Speaker", price: "₦45,000", rating: 4.7, category: "Speakers" },
-  { name: "Double Door Fridge", price: "₦320,000", rating: 4.8, category: "Fridges" },
-  { name: "iPhone 15", price: "₦850,000", rating: 4.9, category: "Phones" },
-  { name: "Gaming Laptop", price: "₦480,000", rating: 4.7, category: "Laptops" },
-  { name: "Fashion Hoodie", price: "₦25,000", rating: 4.5, category: "Fashion" },
-];
+import api from "@/lib/api";
+import { getImageUrl } from "@/lib/imageUrl";
+
+interface ProductImage {
+  id: number;
+  url: string;
+  isPrimary: boolean;
+  sortOrder: number;
+}
+
+interface ProductCategory {
+  id: number;
+  name: string;
+}
+
+interface Product {
+  id: number;
+  title: string;
+  description: string;
+  price: number | string;
+  imageUrl: string;
+  available: boolean;
+  stock: number;
+  createdAt: string;
+  category?: ProductCategory;
+  images?: ProductImage[];
+  rating?: number;
+  reviews?: number;
+}
+
+const getProductImage = (product: Product) => {
+  const primaryImage = product.images?.find((image) => image.isPrimary);
+
+  return primaryImage?.url || product.images?.[0]?.url || product.imageUrl;
+};
+
+const formatPrice = (price: number | string) => {
+  return Number(price).toLocaleString("en-GH");
+};
 
 export default function SearchPage() {
   const [query, setQuery] = useState("");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const results = query.length > 1
-    ? allProducts.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()) || p.category.toLowerCase().includes(query.toLowerCase()))
-    : [];
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await api.get("/api/products");
+
+        const data = response.data;
+
+        const productData = Array.isArray(data)
+          ? data
+          : Array.isArray(data.products)
+            ? data.products
+            : [];
+
+        setProducts(productData);
+      } catch (error) {
+        console.error("Failed to load products:", error);
+        setError("Unable to load products. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, []);
+
+  const results = useMemo(() => {
+    const searchTerm = query.trim().toLowerCase();
+
+    if (searchTerm.length < 2) {
+      return [];
+    }
+
+    return products.filter((product) => {
+      const title = product.title?.toLowerCase() || "";
+      const description = product.description?.toLowerCase() || "";
+      const category = product.category?.name?.toLowerCase() || "";
+
+      return (
+        title.includes(searchTerm) ||
+        description.includes(searchTerm) ||
+        category.includes(searchTerm)
+      );
+    });
+  }, [products, query]);
+
+  const hasQuery = query.trim().length > 0;
 
   return (
-    <div className="px-4 py-6">
-      <div className="flex items-center gap-3 bg-white border border-gray-200 rounded-2xl px-4 py-3 mb-6 shadow-sm">
-        <Search size={18} className="text-gray-400" />
-        <input
-          autoFocus
-          type="search"
-          placeholder="Search products..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="flex-1 outline-none text-gray-800 text-sm"
-        />
-      </div>
+    <main className="min-h-screen bg-slate-50">
+      <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+        {/* Header */}
+        <section className="mb-7 sm:mb-9">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50">
+              <Search className="h-5 w-5 text-emerald-700" />
+            </div>
 
-      {query.length > 1 && results.length === 0 && (
-        <p className="text-center text-gray-400 text-sm mt-10">No results for "{query}"</p>
-      )}
-
-      <div className="flex flex-col gap-3">
-        {results.map((p, i) => (
-          <div key={i} className="bg-white rounded-2xl p-4 flex items-center gap-4 shadow-sm">
-            <div className="w-16 h-16 bg-indigo-50 rounded-xl flex items-center justify-center text-2xl">🛍️</div>
             <div>
-              <p className="font-semibold text-gray-800 text-sm">{p.name}</p>
-              <p className="text-xs text-gray-400 mb-1">{p.category}</p>
-              <p className="font-bold text-gray-900 text-sm">{p.price}</p>
-              <div className="flex items-center gap-1 mt-0.5">
-                <Star size={11} className="fill-yellow-400 text-yellow-400" />
-                <span className="text-xs text-gray-400">{p.rating}</span>
-              </div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
+                Marketplace
+              </p>
+
+              <h1 className="mt-0.5 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+                Search Products
+              </h1>
             </div>
           </div>
-        ))}
+
+          <p className="max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">
+            Find clothing, shoes, watches, and other products by name,
+            description, or category.
+          </p>
+        </section>
+
+        {/* Search box */}
+        <section className="mb-7 sm:mb-9">
+          <div className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm transition focus-within:border-emerald-300 focus-within:ring-4 focus-within:ring-emerald-50 sm:px-5 sm:py-4">
+            <Search className="h-5 w-5 shrink-0 text-slate-400 transition group-focus-within:text-emerald-600" />
+
+            <input
+              autoFocus
+              type="search"
+              placeholder="Search products, categories..."
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="min-w-0 flex-1 bg-transparent text-sm font-medium text-slate-800 outline-none placeholder:text-slate-400 sm:text-base"
+            />
+
+            {hasQuery && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          {!hasQuery && !loading && (
+            <p className="mt-3 px-1 text-xs text-slate-400">
+              Try searching for products such as &quot;shirt&quot;,
+              &quot;watch&quot;, or &quot;shoes&quot;.
+            </p>
+          )}
+        </section>
+
+        {/* Initial state */}
+        {!hasQuery && !loading && (
+          <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white px-6 py-16 text-center shadow-sm sm:py-20">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-50 to-teal-50">
+              <ShoppingBag className="h-8 w-8 text-emerald-700" />
+            </div>
+
+            <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
+              Find what you need
+            </p>
+
+            <h2 className="mt-2 text-xl font-black text-slate-900 sm:text-2xl">
+              Search the marketplace
+            </h2>
+
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+              Enter a product name, description, or category above to discover
+              products available on the marketplace.
+            </p>
+          </section>
+        )}
+
+        {/* Loading */}
+        {loading && (
+          <section className="space-y-3">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <div
+                key={index}
+                className="animate-pulse rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="h-20 w-20 shrink-0 rounded-xl bg-slate-100" />
+
+                  <div className="flex-1 space-y-3">
+                    <div className="h-4 w-2/3 rounded bg-slate-100" />
+                    <div className="h-3 w-1/3 rounded bg-slate-100" />
+                    <div className="h-4 w-24 rounded bg-slate-100" />
+                  </div>
+
+                  <div className="hidden h-6 w-20 rounded-full bg-slate-100 sm:block" />
+                </div>
+              </div>
+            ))}
+
+            <div className="flex items-center justify-center gap-2 pt-3 text-xs font-medium text-slate-400">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Loading marketplace...
+            </div>
+          </section>
+        )}
+
+        {/* Error */}
+        {!loading && error && (
+          <section className="rounded-3xl border border-red-100 bg-white px-6 py-12 text-center shadow-sm sm:py-16">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50">
+              <X className="h-7 w-7 text-red-500" />
+            </div>
+
+            <h2 className="mt-5 text-lg font-bold text-slate-900">
+              Something went wrong
+            </h2>
+
+            <p className="mt-2 text-sm text-slate-500">{error}</p>
+
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-6 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-700"
+            >
+              Try Again
+            </button>
+          </section>
+        )}
+
+        {/* Too short */}
+        {!loading && !error && query.trim().length === 1 && (
+          <section className="rounded-3xl border border-slate-100 bg-white px-6 py-12 text-center shadow-sm">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50">
+              <Search className="h-6 w-6 text-slate-400" />
+            </div>
+
+            <h2 className="mt-4 font-bold text-slate-900">
+              Keep typing
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              Type at least 2 characters to search the marketplace.
+            </p>
+          </section>
+        )}
+
+        {/* No results */}
+        {!loading &&
+          !error &&
+          query.trim().length > 1 &&
+          results.length === 0 && (
+            <section className="rounded-3xl border border-slate-100 bg-white px-6 py-14 text-center shadow-sm sm:py-16">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-50">
+                <Search className="h-7 w-7 text-slate-300" />
+              </div>
+
+              <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
+                No matches
+              </p>
+
+              <h2 className="mt-1 text-xl font-black text-slate-900">
+                No results found
+              </h2>
+
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+                We couldn&apos;t find any products matching{" "}
+                <span className="font-semibold text-slate-700">
+                  &quot;{query}&quot;
+                </span>
+                .
+              </p>
+
+              <p className="mt-3 text-xs text-slate-400">
+                Try a different product name, description, or category.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                className="mt-6 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+              >
+                Clear Search
+              </button>
+            </section>
+          )}
+
+        {/* Results */}
+        {!loading && !error && results.length > 0 && (
+          <section>
+            {/* Results heading */}
+            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">
+                  Search results
+                </p>
+
+                <p className="mt-1 text-sm text-slate-500">
+                  Found{" "}
+                  <span className="font-bold text-slate-800">
+                    {results.length}
+                  </span>{" "}
+                  {results.length === 1 ? "result" : "results"} for{" "}
+                  <span className="font-semibold text-slate-800">
+                    &quot;{query}&quot;
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            {/* Result list */}
+            <div className="space-y-3">
+              {results.map((product) => {
+                const productImage = getProductImage(product);
+
+                const isAvailable = product.available && product.stock > 0;
+
+                return (
+                  <Link
+                    key={product.id}
+                    href={`/product/${product.id}`}
+                    className="group block overflow-hidden rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-100 hover:shadow-md sm:p-4"
+                  >
+                    <div className="flex items-center gap-3.5 sm:gap-5">
+                      {/* Product image */}
+                      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:h-24 sm:w-24">
+                        {productImage ? (
+                          <Image
+                            src={getImageUrl(productImage)}
+                            alt={product.title}
+                            fill
+                            sizes="(max-width: 640px) 80px, 96px"
+                            className="object-cover transition duration-500 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center">
+                            <ShoppingBag className="h-7 w-7 text-slate-300" />
+                          </div>
+                        )}
+
+                        {isAvailable && (
+                          <div className="absolute left-1.5 top-1.5">
+                            <span className="block h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Product information */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h2 className="truncate text-sm font-bold text-slate-800 transition group-hover:text-emerald-700 sm:text-base">
+                              {product.title}
+                            </h2>
+
+                            {product.category?.name && (
+                              <p className="mt-1 truncate text-xs font-medium text-slate-400">
+                                {product.category.name}
+                              </p>
+                            )}
+                          </div>
+
+                          <ArrowRight className="hidden h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-1 group-hover:text-emerald-600 sm:block" />
+                        </div>
+
+                        <p className="mt-2 text-base font-black text-slate-900 sm:text-lg">
+                          GH₵{formatPrice(product.price)}
+                        </p>
+
+                        <div className="mt-1.5 flex items-center gap-1.5">
+                          <Star
+                            size={13}
+                            className="fill-current text-amber-400"
+                          />
+
+                          <span className="text-xs font-semibold text-slate-600">
+                            {product.rating
+                              ? product.rating.toFixed(1)
+                              : "New"}
+                          </span>
+
+                          {product.reviews !== undefined && (
+                            <span className="text-xs text-slate-400">
+                              ({product.reviews})
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Availability */}
+                      <div className="hidden shrink-0 sm:block">
+                        <span
+                          className={`inline-flex rounded-full px-3 py-1.5 text-[11px] font-bold ${
+                            isAvailable
+                              ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100"
+                              : "bg-slate-100 text-slate-500 ring-1 ring-slate-200"
+                          }`}
+                        >
+                          {isAvailable ? "Available" : "Unavailable"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Mobile availability */}
+                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 sm:hidden">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                          isAvailable
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {isAvailable ? "Available" : "Unavailable"}
+                      </span>
+
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                        View product
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </div>
-    </div>
+    </main>
   );
 }

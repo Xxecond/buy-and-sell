@@ -1,8 +1,20 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Store, Clock, XCircle, CheckCircle, ArrowLeft } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  Store,
+  Clock3,
+  XCircle,
+  CheckCircle,
+  ArrowLeft,
+  ShieldCheck,
+  Package,
+  CircleDollarSign,
+  Users,
+  ArrowRight,
+} from "lucide-react";
 import Link from "next/link";
+
 import {
   submitSellerRequest,
   getSellerRequest,
@@ -19,12 +31,32 @@ type SellerRequest = {
   createdAt: string;
 };
 
+const benefits = [
+  {
+    icon: Store,
+    title: "Your storefront",
+    description: "Build your presence",
+  },
+  {
+    icon: Package,
+    title: "Manage products",
+    description: "List and manage items",
+  },
+  {
+    icon: CircleDollarSign,
+    title: "Track earnings",
+    description: "Monitor your sales",
+  },
+];
+
 export default function SellerRequestPage() {
   const { user } = useAuth();
+
   const [request, setRequest] = useState<SellerRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
   const [form, setForm] = useState({
     businessName: "",
     businessType: "",
@@ -33,306 +65,572 @@ export default function SellerRequestPage() {
   });
 
   useEffect(() => {
-    getSellerRequest().then((data) => {
-      setRequest(data);
-      setLoading(false);
-    });
+    getSellerRequest()
+      .then((data) => {
+        setRequest(data);
+      })
+      .catch((error) => {
+        console.error("Failed to load seller request:", error);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   // Already a seller
   if (user?.role === "SELLER") {
     return (
-      <div className="px-4 lg:px-20 py-6 max-w-2xl mx-auto">
-        <div className="bg-white rounded-2xl p-8 shadow-sm text-center">
-          <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <CheckCircle size={32} className="text-emerald-700" />
-          </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">
-            Your Seller Account is Active
-          </h2>
-          <p className="text-gray-600 mb-6">
-            You have full access to the Seller Center. Start listing products
-            and managing your store.
-          </p>
-          <Link
-            href="/dashboard/seller"
-            className="inline-block px-8 py-3 bg-emerald-700 text-white rounded-xl font-semibold hover:bg-emerald-800 transition"
-          >
-            Go to Seller Dashboard
-          </Link>
+      <main className="min-h-screen bg-slate-50">
+        <div className="mx-auto flex min-h-[70vh] max-w-3xl items-center px-5 py-10 lg:px-8">
+          <section className="w-full overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
+            <div className="bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-6 py-10 text-center sm:px-10 sm:py-14">
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100">
+                <CheckCircle
+                  size={38}
+                  strokeWidth={2}
+                  className="text-emerald-700"
+                />
+              </div>
+
+              <p className="mt-6 text-xs font-bold uppercase tracking-widest text-emerald-700">
+                Seller Center
+              </p>
+
+              <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+                Your Seller Account is Active
+              </h1>
+
+              <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600 sm:text-base">
+                You have full access to the Seller Center. Start listing your
+                products, managing your store, and growing your business.
+              </p>
+
+              <Link
+                href="/dashboard/seller"
+                className="mt-7 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
+              >
+                Go to Seller Dashboard
+                <ArrowRight size={17} />
+              </Link>
+            </div>
+          </section>
         </div>
-      </div>
+      </main>
     );
   }
 
+  // Loading
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="w-8 h-8 border-2 border-emerald-700 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <main className="min-h-screen bg-slate-50">
+        <div className="mx-auto max-w-3xl px-5 py-10 lg:px-8 lg:py-14">
+          <div className="mb-6 h-4 w-32 animate-pulse rounded bg-slate-200" />
+
+          <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
+            <div className="space-y-4 p-6 sm:p-8">
+              <div className="h-14 w-14 animate-pulse rounded-2xl bg-slate-100" />
+              <div className="h-8 w-56 animate-pulse rounded-lg bg-slate-100" />
+              <div className="h-4 w-80 max-w-full animate-pulse rounded bg-slate-100" />
+
+              <div className="grid grid-cols-3 gap-3 pt-4">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="h-24 animate-pulse rounded-xl bg-slate-100"
+                  />
+                ))}
+              </div>
+
+              <div className="space-y-4 pt-4">
+                <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
+                <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
+                <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
     );
   }
 
-  // Show status if request already exists
+  // Existing request
   if (request) {
     return (
-      <div className="px-4 lg:px-20 py-6 max-w-2xl mx-auto">
-        <Link
-          href="/dashboard"
-          className="flex items-center gap-2 text-gray-500 hover:text-gray-700 text-sm mb-6"
-        >
-          <ArrowLeft size={16} /> Back to Dashboard
-        </Link>
+      <main className="min-h-screen bg-slate-50">
+        <div className="mx-auto max-w-3xl px-5 py-7 sm:py-10 lg:px-8 lg:py-12">
+          <Link
+            href="/dashboard"
+            className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
+          >
+            <ArrowLeft size={16} />
+            Back to Dashboard
+          </Link>
 
-        {request.status === "PENDING" && (
-          <div className="bg-white rounded-2xl p-8 shadow-sm">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-14 h-14 bg-yellow-100 rounded-full flex items-center justify-center">
-                <Clock size={28} className="text-yellow-600" />
+          {/* Pending */}
+          {request.status === "PENDING" && (
+            <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
+              <div className="bg-gradient-to-br from-amber-50 via-white to-yellow-50 p-6 sm:p-8">
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-amber-100">
+                    <Clock3 size={28} className="text-amber-600" />
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-amber-700">
+                      Seller Application
+                    </p>
+
+                    <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900">
+                      Application Under Review
+                    </h1>
+
+                    <p className="mt-1 text-sm text-slate-500">
+                      Submitted on{" "}
+                      {new Date(request.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <h2 className="text-xl font-bold text-gray-900">
-                  Application Under Review
-                </h2>
-                <p className="text-gray-500 text-sm">
-                  Submitted on{" "}
+
+              <div className="p-6 sm:p-8">
+                <div className="mb-7 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
+                  <div className="flex gap-3">
+                    <Clock3
+                      size={19}
+                      className="mt-0.5 shrink-0 text-amber-600"
+                    />
+
+                    <p className="text-sm leading-6 text-amber-800">
+                      Your seller application is being reviewed by our team.
+                      This usually takes 1–3 business days. We&apos;ll notify
+                      you once a decision has been made.
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <h2 className="mb-4 text-lg font-bold text-slate-900">
+                    Application Details
+                  </h2>
+
+                  <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100">
+                    <div className="flex flex-col gap-1 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                      <span className="text-sm text-slate-500">
+                        Business Name
+                      </span>
+
+                      <span className="text-sm font-semibold text-slate-900">
+                        {request.businessName}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col gap-1 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                      <span className="text-sm text-slate-500">
+                        Business Type
+                      </span>
+
+                      <span className="text-sm font-semibold text-slate-900">
+                        {request.businessType}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                      <span className="text-sm text-slate-500">Status</span>
+
+                      <span className="w-fit rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-700">
+                        Pending Review
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Rejected */}
+          {request.status === "REJECTED" && (
+            <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
+              <div className="bg-gradient-to-br from-red-50 via-white to-rose-50 p-6 text-center sm:p-10">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-red-100">
+                  <XCircle size={38} className="text-red-500" />
+                </div>
+
+                <p className="mt-6 text-xs font-bold uppercase tracking-widest text-red-600">
+                  Seller Application
+                </p>
+
+                <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+                  Application Not Approved
+                </h1>
+
+                <p className="mt-2 text-sm text-slate-500">
+                  Reviewed on{" "}
                   {new Date(request.createdAt).toLocaleDateString()}
                 </p>
               </div>
-            </div>
-            <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mb-6">
-              <p className="text-yellow-800 text-sm font-medium">
-                Your seller application is being reviewed by our team. This
-                usually takes 1–3 business days. We'll notify you by email once
-                a decision has been made.
-              </p>
-            </div>
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between py-2 border-b border-gray-100">
-                <span className="text-gray-500">Business Name</span>
-                <span className="font-medium text-gray-900">
-                  {request.businessName}
-                </span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-gray-100">
-                <span className="text-gray-500">Business Type</span>
-                <span className="font-medium text-gray-900">
-                  {request.businessType}
-                </span>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-gray-500">Status</span>
-                <span className="px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded-full text-xs font-semibold">
-                  Pending
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
 
-        {request.status === "REJECTED" && (
-          <div className="bg-white rounded-2xl p-8 shadow-sm">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center">
-                <XCircle size={28} className="text-red-500" />
+              <div className="p-6 sm:p-8">
+                <div className="rounded-2xl border border-red-200 bg-red-50 p-4 sm:p-5">
+                  <p className="text-sm leading-6 text-red-700">
+                    Unfortunately, your application was not approved at this
+                    time. You can apply again with updated information.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setRequest(null)}
+                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 py-3 text-sm font-bold text-white transition hover:bg-emerald-800"
+                >
+                  Apply Again
+                  <ArrowRight size={17} />
+                </button>
               </div>
-              <div>
-                <h2 className="text-xl font-bold text-gray-900">
-                  Application Not Approved
-                </h2>
-                <p className="text-gray-500 text-sm">
-                  Reviewed on {new Date(request.createdAt).toLocaleDateString()}
+            </section>
+          )}
+
+          {/* Approved */}
+          {request.status === "APPROVED" && (
+            <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
+              <div className="bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 text-center sm:p-10">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100">
+                  <CheckCircle size={38} className="text-emerald-700" />
+                </div>
+
+                <p className="mt-6 text-xs font-bold uppercase tracking-widest text-emerald-700">
+                  Seller Application
                 </p>
-              </div>
-            </div>
-            <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6">
-              <p className="text-red-700 text-sm">
-                Unfortunately your application was not approved at this time.
-                You may apply again with updated information.
-              </p>
-            </div>
-            <button
-              onClick={() => setRequest(null)}
-              className="w-full py-3 bg-emerald-700 text-white rounded-xl font-semibold hover:bg-emerald-800 transition"
-            >
-              Apply Again
-            </button>
-          </div>
-        )}
 
-        {request.status === "APPROVED" && (
-          <div className="bg-white rounded-2xl p-8 shadow-sm text-center">
-            <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <CheckCircle size={32} className="text-emerald-700" />
-            </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">
-              Application Approved!
-            </h2>
-            <p className="text-gray-600 mb-6">
-              Your seller account is now active. Head to your Seller Dashboard
-              to start selling.
-            </p>
-            <Link
-              href="/dashboard/seller"
-              className="inline-block px-8 py-3 bg-emerald-700 text-white rounded-xl font-semibold hover:bg-emerald-800 transition"
-            >
-              Go to Seller Dashboard
-            </Link>
-          </div>
-        )}
-      </div>
+                <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+                  Application Approved!
+                </h1>
+
+                <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600">
+                  Your seller account is now active. You can start listing
+                  products and managing your store.
+                </p>
+
+                <Link
+                  href="/dashboard/seller"
+                  className="mt-7 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
+                >
+                  Go to Seller Dashboard
+                  <ArrowRight size={17} />
+                </Link>
+              </div>
+            </section>
+          )}
+        </div>
+      </main>
     );
   }
 
   // Application form
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     setError("");
     setSubmitting(true);
+
     try {
       await submitSellerRequest(form);
+
       const updated = await getSellerRequest();
       setRequest(updated);
     } catch (err: unknown) {
-      setError(typeof err === "string" ? err : "Failed to submit application.");
+      setError(
+        typeof err === "string"
+          ? err
+          : "Failed to submit application. Please try again.",
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="px-4 lg:px-20 py-6 max-w-2xl mx-auto">
-      <Link
-        href="/dashboard"
-        className="flex items-center gap-2 text-gray-500 hover:text-gray-700 text-sm mb-6"
-      >
-        <ArrowLeft size={16} /> Back to Dashboard
-      </Link>
+    <main className="min-h-screen bg-slate-50">
+      <div className="mx-auto max-w-3xl px-5 py-7 sm:py-10 lg:px-8 lg:py-12">
+        <Link
+          href="/dashboard"
+          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
+        >
+          <ArrowLeft size={16} />
+          Back to Dashboard
+        </Link>
 
-      <div className="bg-white rounded-2xl p-6 lg:p-8 shadow-sm">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-6">
-          <div className="w-14 h-14 bg-emerald-100 rounded-full flex items-center justify-center">
-            <Store size={28} className="text-emerald-700" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              Become a Seller
-            </h1>
-            <p className="text-gray-500 text-sm">
-              Fill in your business details to apply
-            </p>
-          </div>
-        </div>
+        <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
+          {/* Form Header */}
+          <div className="relative overflow-hidden bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 sm:p-8 lg:p-10">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-emerald-100/60 blur-3xl" />
 
-        {/* Benefits */}
-        <div className="grid grid-cols-3 gap-3 mb-8">
-          {[
-            { emoji: "🏪", text: "Your own storefront" },
-            { emoji: "📦", text: "Manage products" },
-            { emoji: "💰", text: "Track earnings" },
-          ].map(({ emoji, text }) => (
-            <div
-              key={text}
-              className="bg-emerald-50 rounded-xl p-3 text-center"
-            >
-              <p className="text-xl mb-1">{emoji}</p>
-              <p className="text-xs text-emerald-800 font-medium">{text}</p>
+            <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-emerald-100">
+                <Store size={30} className="text-emerald-700" />
+              </div>
+
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
+                  Seller Program
+                </p>
+
+                <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+                  Become a Seller
+                </h1>
+
+                <p className="mt-1 max-w-xl text-sm leading-6 text-slate-600">
+                  Join our marketplace and start selling your products to
+                  customers.
+                </p>
+              </div>
             </div>
-          ))}
+          </div>
+
+          <div className="p-6 sm:p-8 lg:p-10">
+            {/* Benefits */}
+            <div className="mb-8">
+              <h2 className="mb-4 text-lg font-bold text-slate-900">
+                What you&apos;ll get
+              </h2>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {benefits.map((benefit) => {
+                  const Icon = benefit.icon;
+
+                  return (
+                    <div
+                      key={benefit.title}
+                      className="rounded-2xl border border-slate-100 bg-slate-50 p-4 transition hover:border-emerald-100 hover:bg-emerald-50/50"
+                    >
+                      <div className="flex items-center gap-3 sm:block">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100">
+                          <Icon size={19} className="text-emerald-700" />
+                        </div>
+
+                        <div className="sm:mt-3">
+                          <p className="text-sm font-bold text-slate-800">
+                            {benefit.title}
+                          </p>
+
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            {benefit.description}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Application Form */}
+            <div className="border-t border-slate-100 pt-8">
+              <div className="mb-6">
+                <h2 className="text-lg font-bold text-slate-900">
+                  Business Information
+                </h2>
+
+                <p className="mt-1 text-sm text-slate-500">
+                  Tell us a little about your business so we can review your
+                  application.
+                </p>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-5">
+                {/* Business Name */}
+                <div>
+                  <label
+                    htmlFor="businessName"
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+                    Business Name
+                  </label>
+
+                  <input
+                    id="businessName"
+                    type="text"
+                    required
+                    placeholder="e.g. Andrews Fashion Store"
+                    value={form.businessName}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        businessName: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                  />
+                </div>
+
+                {/* Business Type */}
+                <div>
+                  <label
+                    htmlFor="businessType"
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+                    Business Type
+                  </label>
+
+                  <select
+                    id="businessType"
+                    required
+                    value={form.businessType}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        businessType: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                  >
+                    <option value="">Select a category</option>
+
+                    {[
+                      "Clothing & Fashion",
+                      "Electronics",
+                      "Accessories",
+                      "Shoes & Footwear",
+                      "Home & Living",
+                      "Beauty & Health",
+                      "Sports & Fitness",
+                      "Other",
+                    ].map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Phone */}
+                <div>
+                  <label
+                    htmlFor="phone"
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+                    Phone Number
+                  </label>
+
+                  <input
+                    id="phone"
+                    type="tel"
+                    required
+                    placeholder="+233 24 000 0000"
+                    value={form.phone}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        phone: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                  />
+
+                  <p className="mt-1.5 text-xs text-slate-400">
+                    Use a phone number where our team can reach you if needed.
+                  </p>
+                </div>
+
+                {/* Description */}
+                <div>
+                  <label
+                    htmlFor="description"
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+                    Business Description
+                  </label>
+
+                  <textarea
+                    id="description"
+                    required
+                    rows={5}
+                    placeholder="Tell us about your business, what you sell, and why you want to join the marketplace..."
+                    value={form.description}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        description: e.target.value,
+                      }))
+                    }
+                    className="w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                  />
+
+                  <p className="mt-1.5 text-xs text-slate-400">
+                    Give us enough information to understand what your
+                    business offers.
+                  </p>
+                </div>
+
+                {/* Error */}
+                {error && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-4">
+                    <div className="flex gap-3">
+                      <XCircle
+                        size={18}
+                        className="mt-0.5 shrink-0 text-red-500"
+                      />
+
+                      <p className="text-sm leading-5 text-red-700">
+                        {error}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Trust message */}
+                <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                  <div className="flex gap-3">
+                    <ShieldCheck
+                      size={19}
+                      className="mt-0.5 shrink-0 text-emerald-600"
+                    />
+
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">
+                        Your information is secure
+                      </p>
+
+                      <p className="mt-1 text-xs leading-5 text-slate-500">
+                        Your application details are only used for reviewing
+                        your seller application.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Submit */}
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {submitting ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                      Submitting Application...
+                    </>
+                  ) : (
+                    <>
+                      Submit Application
+                      <ArrowRight size={17} />
+                    </>
+                  )}
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        {/* Bottom note */}
+        <div className="mt-5 flex items-start justify-center gap-2 px-3 text-center">
+          <Users size={15} className="mt-0.5 shrink-0 text-slate-400" />
+
+          <p className="text-xs leading-5 text-slate-400">
+            Applications are reviewed individually. Approval gives you access
+            to the Seller Center and product management tools.
+          </p>
         </div>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Business Name
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Andrews Fashion Store"
-              value={form.businessName}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, businessName: e.target.value }))
-              }
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Business Type
-            </label>
-            <select
-              required
-              value={form.businessType}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, businessType: e.target.value }))
-              }
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            >
-              <option value="">Select a category</option>
-              {[
-                "Clothing & Fashion",
-                "Electronics",
-                "Accessories",
-                "Shoes & Footwear",
-                "Home & Living",
-                "Beauty & Health",
-                "Sports & Fitness",
-                "Other",
-              ].map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Phone Number
-            </label>
-            <input
-              type="tel"
-              required
-              placeholder="+234 800 000 0000"
-              value={form.phone}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, phone: e.target.value }))
-              }
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Business Description
-            </label>
-            <textarea
-              required
-              rows={4}
-              placeholder="Tell us about your business, what you sell, and why you want to join Shoply..."
-              value={form.description}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, description: e.target.value }))
-              }
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
-            />
-          </div>
-
-          {error && <p className="text-red-500 text-sm">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-3 bg-emerald-700 text-white rounded-xl font-semibold hover:bg-emerald-800 transition disabled:opacity-60"
-          >
-            {submitting ? "Submitting..." : "Submit Application"}
-          </button>
-        </form>
       </div>
-    </div>
+    </main>
   );
 }
