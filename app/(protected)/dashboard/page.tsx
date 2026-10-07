@@ -565,7 +565,7 @@ export default function DashboardPage() {
                         more customers.
                       </p>
 
-                      <Link href="/seller-request" className="mt-5 block">
+                      <Link href="/dashboard/seller/seller-request" className="mt-5 block">
                         <Button variant="special" className="w-full">
                           Apply to Become a Seller
                         </Button>
