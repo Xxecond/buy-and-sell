@@ -14,44 +14,40 @@ import {
 } from "lucide-react";
 
 import {
-  getAdminSellerRequests,
+  getSellerRequests,
   approveSellerRequest,
   rejectSellerRequest,
-} from "@/features/auth/services/auth";
-
-type SellerRequest = {
-  _id: string;
-  businessName: string;
-  businessType: string;
-  phone: string;
-  description: string;
-  status: "PENDING" | "APPROVED" | "REJECTED";
-  createdAt: string;
-  user?: {
-    _id: string;
-    name: string;
-    email: string;
-  };
-};
+  type SellerRequest,
+} from "@/features/seller/services/seller";
 
 type Filter = "ALL" | "PENDING" | "APPROVED" | "REJECTED";
 
 export default function AdminSellerRequestsPage() {
   const [requests, setRequests] = useState<SellerRequest[]>([]);
+
   const [loading, setLoading] = useState(true);
-  const [actionId, setActionId] = useState<string | null>(null);
+
+  const [actionId, setActionId] = useState<number | null>(null);
+
   const [filter, setFilter] = useState<Filter>("PENDING");
 
   useEffect(() => {
-    getAdminSellerRequests()
-      .then((data) => setRequests(data ?? []))
-      .catch((error) => {
+    const loadRequests = async () => {
+      try {
+        const data = await getSellerRequests();
+
+        setRequests(data ?? []);
+      } catch (error) {
         console.error("Failed to load seller requests:", error);
-      })
-      .finally(() => setLoading(false));
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadRequests();
   }, []);
 
-  const handle = async (id: string, action: "approve" | "reject") => {
+  const handle = async (id: number, action: "approve" | "reject") => {
     setActionId(id);
 
     try {
@@ -63,7 +59,7 @@ export default function AdminSellerRequestsPage() {
 
       setRequests((prev) =>
         prev.map((request) =>
-          request._id === id
+          request.id === id
             ? {
                 ...request,
                 status: action === "approve" ? "APPROVED" : "REJECTED",
@@ -81,10 +77,13 @@ export default function AdminSellerRequestsPage() {
   const stats = useMemo(() => {
     return {
       total: requests.length,
+
       pending: requests.filter((request) => request.status === "PENDING")
         .length,
+
       approved: requests.filter((request) => request.status === "APPROVED")
         .length,
+
       rejected: requests.filter((request) => request.status === "REJECTED")
         .length,
     };
@@ -149,6 +148,7 @@ export default function AdminSellerRequestsPage() {
         {/* Header */}
         <section className="relative mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 shadow-sm sm:p-8">
           <div className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-emerald-100/60 blur-3xl" />
+
           <div className="pointer-events-none absolute -bottom-16 right-28 h-32 w-32 rounded-full bg-teal-100/50 blur-3xl" />
 
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -175,6 +175,7 @@ export default function AdminSellerRequestsPage() {
 
             <div className="flex w-fit items-center gap-2 rounded-full border border-emerald-100 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm">
               <Users size={16} className="text-emerald-600" />
+
               <span>
                 {stats.total}{" "}
                 {stats.total === 1 ? "application" : "applications"}
@@ -305,7 +306,9 @@ export default function AdminSellerRequestsPage() {
 
                   <div className="flex-1 space-y-3">
                     <div className="h-5 w-2/5 animate-pulse rounded bg-slate-100" />
+
                     <div className="h-4 w-3/5 animate-pulse rounded bg-slate-100" />
+
                     <div className="h-3 w-4/5 animate-pulse rounded bg-slate-100" />
                   </div>
                 </div>
@@ -314,6 +317,7 @@ export default function AdminSellerRequestsPage() {
 
                 <div className="mt-5 flex gap-3">
                   <div className="h-10 flex-1 animate-pulse rounded-xl bg-slate-100" />
+
                   <div className="h-10 flex-1 animate-pulse rounded-xl bg-slate-100" />
                 </div>
               </div>
@@ -344,11 +348,11 @@ export default function AdminSellerRequestsPage() {
             {filtered.map((request) => {
               const statusStyles = getStatusStyles(request.status);
 
-              const isProcessing = actionId === request._id;
+              const isProcessing = actionId === request.id;
 
               return (
                 <article
-                  key={request._id}
+                  key={request.id}
                   className="group overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition hover:border-emerald-100 hover:shadow-md"
                 >
                   <div className="p-5 sm:p-6">
@@ -409,6 +413,7 @@ export default function AdminSellerRequestsPage() {
 
                           <div className="min-w-0">
                             <p className="text-[11px] text-slate-400">Name</p>
+
                             <p className="truncate text-sm font-semibold text-slate-700">
                               {request.user?.name || "Unknown user"}
                             </p>
@@ -422,6 +427,7 @@ export default function AdminSellerRequestsPage() {
 
                           <div className="min-w-0">
                             <p className="text-[11px] text-slate-400">Email</p>
+
                             <p className="truncate text-sm font-semibold text-slate-700">
                               {request.user?.email || "No email"}
                             </p>
@@ -501,7 +507,7 @@ export default function AdminSellerRequestsPage() {
                       <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5">
                         <button
                           type="button"
-                          onClick={() => handle(request._id, "approve")}
+                          onClick={() => handle(request.id, "approve")}
                           disabled={isProcessing}
                           className="flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
                         >
@@ -518,11 +524,12 @@ export default function AdminSellerRequestsPage() {
 
                         <button
                           type="button"
-                          onClick={() => handle(request._id, "reject")}
+                          onClick={() => handle(request.id, "reject")}
                           disabled={isProcessing}
                           className="flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <XCircle size={17} />
+
                           <span>Reject</span>
                         </button>
                       </div>

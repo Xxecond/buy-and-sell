@@ -1,0 +1,29 @@
+    await createProduct({
+            title: form.title,
+            description: form.description,
+            price: Number(form.price),
+            categoryId: Number(form.categoryId),
+            imageUrl: uploadResult.imageUrl,
+            stock: Number(form.stock),
+        });
+        
+
+
+        export type Product = {
+    id: number;
+    title: string;
+    description: string;
+    price: number | string;
+    available: boolean;
+    status: "PENDING" | "APPROVED" | "REJECTED";
+    categoryId: number;
+    imageUrl: string;
+    stock: number;
+    };
+
+
+    export const createProduct = async (data: Product) => {
+    const response = await api.post("/api/products", data);
+
+    return response.data;
+    };

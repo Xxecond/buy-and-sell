@@ -18,18 +18,10 @@ import Link from "next/link";
 import {
   submitSellerRequest,
   getSellerRequest,
-} from "@/features/auth/services/auth";
+  SellerRequest,
+} from "@/features/seller/services/seller";
 import { useAuth } from "@/contexts/auth/authContext";
 
-type RequestStatus = "PENDING" | "APPROVED" | "REJECTED";
-
-type SellerRequest = {
-  status: RequestStatus;
-  businessName: string;
-  businessType: string;
-  description: string;
-  createdAt: string;
-};
 
 const benefits = [
   {
@@ -264,8 +256,7 @@ export default function SellerRequestPage() {
                 </h1>
 
                 <p className="mt-2 text-sm text-slate-500">
-                  Reviewed on{" "}
-                  {new Date(request.createdAt).toLocaleDateString()}
+                  Reviewed on {new Date(request.createdAt).toLocaleDateString()}
                 </p>
               </div>
 
@@ -556,8 +547,8 @@ export default function SellerRequestPage() {
                   />
 
                   <p className="mt-1.5 text-xs text-slate-400">
-                    Give us enough information to understand what your
-                    business offers.
+                    Give us enough information to understand what your business
+                    offers.
                   </p>
                 </div>
 
@@ -570,9 +561,7 @@ export default function SellerRequestPage() {
                         className="mt-0.5 shrink-0 text-red-500"
                       />
 
-                      <p className="text-sm leading-5 text-red-700">
-                        {error}
-                      </p>
+                      <p className="text-sm leading-5 text-red-700">{error}</p>
                     </div>
                   </div>
                 )}
@@ -626,8 +615,8 @@ export default function SellerRequestPage() {
           <Users size={15} className="mt-0.5 shrink-0 text-slate-400" />
 
           <p className="text-xs leading-5 text-slate-400">
-            Applications are reviewed individually. Approval gives you access
-            to the Seller Center and product management tools.
+            Applications are reviewed individually. Approval gives you access to
+            the Seller Center and product management tools.
           </p>
         </div>
       </div>

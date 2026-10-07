@@ -176,7 +176,7 @@ export const submitSellerRequest = async (data: {
   phone: string;
 }) => {
   try {
-    const response = await api.post("/api/seller-requests", data);
+    const response = await api.post("/api/sellers/request", data);
 
     return response.data;
   } catch (error: unknown) {

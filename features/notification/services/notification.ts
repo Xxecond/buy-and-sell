@@ -2,7 +2,7 @@ import api from "@/lib/api";
 
 export interface Notification {
   id: number;
-  userId: number;
+    rId: number;
   type:
     | "ORDER_PLACED"
     | "PAYMENT_CONFIRMED"

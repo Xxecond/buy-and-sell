@@ -250,9 +250,7 @@ export default function SearchPage() {
               <Search className="h-6 w-6 text-slate-400" />
             </div>
 
-            <h2 className="mt-4 font-bold text-slate-900">
-              Keep typing
-            </h2>
+            <h2 className="mt-4 font-bold text-slate-900">Keep typing</h2>
 
             <p className="mt-1 text-sm text-slate-500">
               Type at least 2 characters to search the marketplace.
@@ -389,9 +387,7 @@ export default function SearchPage() {
                           />
 
                           <span className="text-xs font-semibold text-slate-600">
-                            {product.rating
-                              ? product.rating.toFixed(1)
-                              : "New"}
+                            {product.rating ? product.rating.toFixed(1) : "New"}
                           </span>
 
                           {product.reviews !== undefined && (
