@@ -1,21 +1,27 @@
 import api from "@/lib/api";
-
-export const createCategory = async (name: string) => {
-  const response = await api.post("/api/categories", {
-    name,
-  });
-
+export const createCategory = async (name: string, image?: File | null) => {
+  const formData = new FormData();
+  formData.append("name", name);
+  if (image) {
+    formData.append("image", image);
+  }
+  const response = await api.post("/api/categories", formData);
   return response.data;
 };
-
-export const updateCategory = async (id: number, name: string) => {
-  const response = await api.patch(`/api/categories/${id}`, { name });
-
+export const updateCategory = async (
+  id: number,
+  name: string,
+  image?: File | null,
+) => {
+  const formData = new FormData();
+  formData.append("name", name);
+  if (image) {
+    formData.append("image", image);
+  }
+  const response = await api.patch(`/api/categories/${id}`, formData);
   return response.data;
 };
-
 export const deleteCategory = async (id: number) => {
   const response = await api.delete(`/api/categories/${id}`);
-
   return response.data;
 };

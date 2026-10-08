@@ -26,6 +26,7 @@ import { useCart } from "@/contexts/cart/cartContext";
 import { getAllProducts } from "@/features/product/services/prod";
 import { getAllCategories } from "@/features/category/services/category";
 import { getImageUrl } from "@/lib/imageUrl";
+
 /* =========================================================
    TYPES
 ========================================================= */
@@ -47,6 +48,7 @@ type Product = {
 type Category = {
   id: number;
   name: string;
+  imageUrl?: string | null;
 };
 
 /* =========================================================
@@ -280,6 +282,14 @@ function Categories() {
             />
           ))}
         </div>
+      ) : categories.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-200 bg-white py-12 text-center">
+          <Package className="mx-auto h-8 w-8 text-slate-300" />
+
+          <p className="mt-3 text-sm font-semibold text-slate-600">
+            No categories available yet.
+          </p>
+        </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           {categories.slice(0, 8).map((category) => (
@@ -288,23 +298,27 @@ function Categories() {
               href={`/categories/${category.name
                 .toLowerCase()
                 .replace(/[^a-z0-9]/g, "-")}`}
-              className="group rounded-2xl border border-slate-100 bg-white p-4 text-center shadow-sm transition hover:-translate-y-1 hover:border-emerald-100 hover:shadow-md"
+              className="group overflow-hidden rounded-2xl border border-slate-100 bg-white text-center shadow-sm transition hover:-translate-y-1 hover:border-emerald-100 hover:shadow-md"
             >
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-2xl transition group-hover:bg-emerald-100">
-                {category.name.toLowerCase().includes("shoe")
-                  ? "👟"
-                  : category.name.toLowerCase().includes("watch")
-                    ? "⌚"
-                    : category.name.toLowerCase().includes("jean")
-                      ? "👖"
-                      : category.name.toLowerCase().includes("hoodie")
-                        ? "🧥"
-                        : "👕"}
+              <div className="relative h-28 w-full overflow-hidden bg-emerald-50">
+                {category.imageUrl ? (
+                  <img
+                    src={getImageUrl(category.imageUrl)}
+                    alt={category.name}
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-3xl">
+                    🛍️
+                  </div>
+                )}
               </div>
 
-              <p className="mt-3 line-clamp-2 text-xs font-semibold text-slate-700">
-                {category.name}
-              </p>
+              <div className="px-3 py-3">
+                <p className="line-clamp-2 text-xs font-semibold text-slate-700">
+                  {category.name}
+                </p>
+              </div>
             </Link>
           ))}
         </div>
@@ -341,10 +355,6 @@ function FeaturedProducts() {
   }, []);
 
   const handleAddToCart = async (product: Product) => {
-    /*
-     * Guests cannot add products to the cart.
-     * Send them to login instead.
-     */
     if (!user) {
       window.location.href = `/auth/login?redirect=/`;
       return;
