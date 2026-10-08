@@ -10,6 +10,7 @@ export interface SellerRequest {
   businessType: string;
   description: string;
   phone: string;
+  address: String;
   status: SellerRequestStatus;
   createdAt: string;
   updatedAt?: string;
@@ -30,6 +31,7 @@ export const submitSellerRequest = async (data: {
   businessType: string;
   description: string;
   phone: string;
+  address: string;
 }) => {
   try {
     const response = await api.post("/api/sellers/request", data);

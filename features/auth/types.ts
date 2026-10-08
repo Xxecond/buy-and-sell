@@ -3,6 +3,8 @@ export type User = {
   email: string;
   name: string;
   role: string;
+  status?: string;
+  createdAt: string;
 };
 
 export type LoginResponse = {

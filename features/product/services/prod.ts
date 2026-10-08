@@ -3,6 +3,7 @@ import {
   CreateProductData,
   Product,
   ProductData,
+  UpdateroductData,
   ProductFilters,
 } from "../type";
 
@@ -61,7 +62,7 @@ export const uploadProductImages = async (productId: number, files: File[]) => {
   return response.data;
 };
 
-export const updateProduct = async (id: number, product: ProductData) => {
+export const updateProduct = async (id: number, product: UpdateroductData) => {
   const response = await api.put(`/api/products/${id}`, product);
 
   return response.data;

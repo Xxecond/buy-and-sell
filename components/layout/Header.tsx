@@ -27,7 +27,6 @@ const navLinks = [
   { label: "Home", href: "/" },
   { label: "Categories", href: "/categories" },
   { label: "New Arrivals", href: "/new-arrivals" },
-  { label: "Sale", href: "/sale" },
   { label: "About", href: "/about" },
 ];
 

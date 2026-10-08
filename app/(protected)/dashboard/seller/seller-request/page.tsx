@@ -1,5 +1,4 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import {
   Store,
@@ -12,17 +11,15 @@ import {
   CircleDollarSign,
   Users,
   ArrowRight,
+  MapPin,
 } from "lucide-react";
 import Link from "next/link";
-
 import {
   submitSellerRequest,
   getSellerRequest,
   SellerRequest,
 } from "@/features/seller/services/seller";
 import { useAuth } from "@/contexts/auth/authContext";
-
-
 const benefits = [
   {
     icon: Store,
@@ -40,36 +37,35 @@ const benefits = [
     description: "Monitor your sales",
   },
 ];
-
 export default function SellerRequestPage() {
   const { user } = useAuth();
-
   const [request, setRequest] = useState<SellerRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-
   const [form, setForm] = useState({
     businessName: "",
     businessType: "",
     description: "",
     phone: "",
+    address: "",
   });
-
   useEffect(() => {
-    getSellerRequest()
-      .then((data) => {
+    const loadSellerRequest = async () => {
+      try {
+        const data = await getSellerRequest();
         setRequest(data);
-      })
-      .catch((error) => {
+      } catch (error) {
         console.error("Failed to load seller request:", error);
-      })
-      .finally(() => {
+      } finally {
         setLoading(false);
-      });
+      }
+    };
+    loadSellerRequest();
   }, []);
-
-  // Already a seller
+  // ==========================================
+  // ALREADY A SELLER
+  // ==========================================
   if (user?.role === "SELLER") {
     return (
       <main className="min-h-screen bg-slate-50">
@@ -83,20 +79,16 @@ export default function SellerRequestPage() {
                   className="text-emerald-700"
                 />
               </div>
-
               <p className="mt-6 text-xs font-bold uppercase tracking-widest text-emerald-700">
                 Seller Center
               </p>
-
               <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
                 Your Seller Account is Active
               </h1>
-
               <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600 sm:text-base">
                 You have full access to the Seller Center. Start listing your
                 products, managing your store, and growing your business.
               </p>
-
               <Link
                 href="/dashboard/seller"
                 className="mt-7 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
@@ -110,20 +102,19 @@ export default function SellerRequestPage() {
       </main>
     );
   }
-
-  // Loading
+  // ==========================================
+  // LOADING
+  // ==========================================
   if (loading) {
     return (
       <main className="min-h-screen bg-slate-50">
         <div className="mx-auto max-w-3xl px-5 py-10 lg:px-8 lg:py-14">
           <div className="mb-6 h-4 w-32 animate-pulse rounded bg-slate-200" />
-
           <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
             <div className="space-y-4 p-6 sm:p-8">
               <div className="h-14 w-14 animate-pulse rounded-2xl bg-slate-100" />
               <div className="h-8 w-56 animate-pulse rounded-lg bg-slate-100" />
               <div className="h-4 w-80 max-w-full animate-pulse rounded bg-slate-100" />
-
               <div className="grid grid-cols-3 gap-3 pt-4">
                 {Array.from({ length: 3 }).map((_, index) => (
                   <div
@@ -132,7 +123,6 @@ export default function SellerRequestPage() {
                   />
                 ))}
               </div>
-
               <div className="space-y-4 pt-4">
                 <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
                 <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
@@ -144,8 +134,9 @@ export default function SellerRequestPage() {
       </main>
     );
   }
-
-  // Existing request
+  // ==========================================
+  // EXISTING REQUEST
+  // ==========================================
   if (request) {
     return (
       <main className="min-h-screen bg-slate-50">
@@ -157,8 +148,9 @@ export default function SellerRequestPage() {
             <ArrowLeft size={16} />
             Back to Dashboard
           </Link>
-
-          {/* Pending */}
+          {/* ==========================================
+              PENDING
+          ========================================== */}
           {request.status === "PENDING" && (
             <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
               <div className="bg-gradient-to-br from-amber-50 via-white to-yellow-50 p-6 sm:p-8">
@@ -166,16 +158,13 @@ export default function SellerRequestPage() {
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-amber-100">
                     <Clock3 size={28} className="text-amber-600" />
                   </div>
-
                   <div>
                     <p className="text-xs font-bold uppercase tracking-widest text-amber-700">
                       Seller Application
                     </p>
-
                     <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900">
                       Application Under Review
                     </h1>
-
                     <p className="mt-1 text-sm text-slate-500">
                       Submitted on{" "}
                       {new Date(request.createdAt).toLocaleDateString()}
@@ -183,7 +172,6 @@ export default function SellerRequestPage() {
                   </div>
                 </div>
               </div>
-
               <div className="p-6 sm:p-8">
                 <div className="mb-7 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
                   <div className="flex gap-3">
@@ -191,7 +179,6 @@ export default function SellerRequestPage() {
                       size={19}
                       className="mt-0.5 shrink-0 text-amber-600"
                     />
-
                     <p className="text-sm leading-6 text-amber-800">
                       Your seller application is being reviewed by our team.
                       This usually takes 1–3 business days. We&apos;ll notify
@@ -199,36 +186,46 @@ export default function SellerRequestPage() {
                     </p>
                   </div>
                 </div>
-
                 <div>
                   <h2 className="mb-4 text-lg font-bold text-slate-900">
                     Application Details
                   </h2>
-
                   <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100">
                     <div className="flex flex-col gap-1 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                       <span className="text-sm text-slate-500">
                         Business Name
                       </span>
-
                       <span className="text-sm font-semibold text-slate-900">
                         {request.businessName}
                       </span>
                     </div>
-
                     <div className="flex flex-col gap-1 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                       <span className="text-sm text-slate-500">
                         Business Type
                       </span>
-
                       <span className="text-sm font-semibold text-slate-900">
                         {request.businessType}
                       </span>
                     </div>
-
+                    <div className="flex flex-col gap-1 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                      <span className="text-sm text-slate-500">
+                        Phone Number
+                      </span>
+                      <span className="text-sm font-semibold text-slate-900">
+                        {request.phone}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1 px-4 py-4 sm:flex-row sm:items-start sm:justify-between">
+                      <span className="flex items-center gap-1.5 text-sm text-slate-500">
+                        <MapPin size={15} />
+                        Business Address
+                      </span>
+                      <span className="max-w-md text-sm font-semibold text-slate-900 sm:text-right">
+                        {request.address}
+                      </span>
+                    </div>
                     <div className="flex flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                       <span className="text-sm text-slate-500">Status</span>
-
                       <span className="w-fit rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-700">
                         Pending Review
                       </span>
@@ -238,28 +235,25 @@ export default function SellerRequestPage() {
               </div>
             </section>
           )}
-
-          {/* Rejected */}
+          {/* ==========================================
+              REJECTED
+          ========================================== */}
           {request.status === "REJECTED" && (
             <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
               <div className="bg-gradient-to-br from-red-50 via-white to-rose-50 p-6 text-center sm:p-10">
                 <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-red-100">
                   <XCircle size={38} className="text-red-500" />
                 </div>
-
                 <p className="mt-6 text-xs font-bold uppercase tracking-widest text-red-600">
                   Seller Application
                 </p>
-
                 <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
                   Application Not Approved
                 </h1>
-
                 <p className="mt-2 text-sm text-slate-500">
                   Reviewed on {new Date(request.createdAt).toLocaleDateString()}
                 </p>
               </div>
-
               <div className="p-6 sm:p-8">
                 <div className="rounded-2xl border border-red-200 bg-red-50 p-4 sm:p-5">
                   <p className="text-sm leading-6 text-red-700">
@@ -267,10 +261,18 @@ export default function SellerRequestPage() {
                     time. You can apply again with updated information.
                   </p>
                 </div>
-
                 <button
                   type="button"
-                  onClick={() => setRequest(null)}
+                  onClick={() => {
+                    setRequest(null);
+                    setForm({
+                      businessName: "",
+                      businessType: "",
+                      description: "",
+                      phone: "",
+                      address: "",
+                    });
+                  }}
                   className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 py-3 text-sm font-bold text-white transition hover:bg-emerald-800"
                 >
                   Apply Again
@@ -279,28 +281,25 @@ export default function SellerRequestPage() {
               </div>
             </section>
           )}
-
-          {/* Approved */}
+          {/* ==========================================
+              APPROVED
+          ========================================== */}
           {request.status === "APPROVED" && (
             <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
               <div className="bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 text-center sm:p-10">
                 <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100">
                   <CheckCircle size={38} className="text-emerald-700" />
                 </div>
-
                 <p className="mt-6 text-xs font-bold uppercase tracking-widest text-emerald-700">
                   Seller Application
                 </p>
-
                 <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
                   Application Approved!
                 </h1>
-
                 <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600">
                   Your seller account is now active. You can start listing
                   products and managing your store.
                 </p>
-
                 <Link
                   href="/dashboard/seller"
                   className="mt-7 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
@@ -315,17 +314,15 @@ export default function SellerRequestPage() {
       </main>
     );
   }
-
-  // Application form
+  // ==========================================
+  // SUBMIT APPLICATION
+  // ==========================================
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     setError("");
     setSubmitting(true);
-
     try {
       await submitSellerRequest(form);
-
       const updated = await getSellerRequest();
       setRequest(updated);
     } catch (err: unknown) {
@@ -338,7 +335,9 @@ export default function SellerRequestPage() {
       setSubmitting(false);
     }
   };
-
+  // ==========================================
+  // APPLICATION FORM
+  // ==========================================
   return (
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-3xl px-5 py-7 sm:py-10 lg:px-8 lg:py-12">
@@ -349,26 +348,21 @@ export default function SellerRequestPage() {
           <ArrowLeft size={16} />
           Back to Dashboard
         </Link>
-
         <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
           {/* Form Header */}
           <div className="relative overflow-hidden bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 sm:p-8 lg:p-10">
             <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-emerald-100/60 blur-3xl" />
-
             <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-emerald-100">
                 <Store size={30} className="text-emerald-700" />
               </div>
-
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
                   Seller Program
                 </p>
-
                 <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
                   Become a Seller
                 </h1>
-
                 <p className="mt-1 max-w-xl text-sm leading-6 text-slate-600">
                   Join our marketplace and start selling your products to
                   customers.
@@ -376,18 +370,15 @@ export default function SellerRequestPage() {
               </div>
             </div>
           </div>
-
           <div className="p-6 sm:p-8 lg:p-10">
             {/* Benefits */}
             <div className="mb-8">
               <h2 className="mb-4 text-lg font-bold text-slate-900">
                 What you&apos;ll get
               </h2>
-
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {benefits.map((benefit) => {
                   const Icon = benefit.icon;
-
                   return (
                     <div
                       key={benefit.title}
@@ -397,12 +388,10 @@ export default function SellerRequestPage() {
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100">
                           <Icon size={19} className="text-emerald-700" />
                         </div>
-
                         <div className="sm:mt-3">
                           <p className="text-sm font-bold text-slate-800">
                             {benefit.title}
                           </p>
-
                           <p className="mt-0.5 text-xs text-slate-500">
                             {benefit.description}
                           </p>
@@ -413,20 +402,17 @@ export default function SellerRequestPage() {
                 })}
               </div>
             </div>
-
             {/* Application Form */}
             <div className="border-t border-slate-100 pt-8">
               <div className="mb-6">
                 <h2 className="text-lg font-bold text-slate-900">
                   Business Information
                 </h2>
-
                 <p className="mt-1 text-sm text-slate-500">
                   Tell us a little about your business so we can review your
                   application.
                 </p>
               </div>
-
               <form onSubmit={handleSubmit} className="space-y-5">
                 {/* Business Name */}
                 <div>
@@ -436,7 +422,6 @@ export default function SellerRequestPage() {
                   >
                     Business Name
                   </label>
-
                   <input
                     id="businessName"
                     type="text"
@@ -452,7 +437,6 @@ export default function SellerRequestPage() {
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
                   />
                 </div>
-
                 {/* Business Type */}
                 <div>
                   <label
@@ -461,7 +445,6 @@ export default function SellerRequestPage() {
                   >
                     Business Type
                   </label>
-
                   <select
                     id="businessType"
                     required
@@ -475,7 +458,6 @@ export default function SellerRequestPage() {
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
                   >
                     <option value="">Select a category</option>
-
                     {[
                       "Clothing & Fashion",
                       "Electronics",
@@ -492,7 +474,6 @@ export default function SellerRequestPage() {
                     ))}
                   </select>
                 </div>
-
                 {/* Phone */}
                 <div>
                   <label
@@ -501,7 +482,6 @@ export default function SellerRequestPage() {
                   >
                     Phone Number
                   </label>
-
                   <input
                     id="phone"
                     type="tel"
@@ -516,12 +496,37 @@ export default function SellerRequestPage() {
                     }
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
                   />
-
                   <p className="mt-1.5 text-xs text-slate-400">
                     Use a phone number where our team can reach you if needed.
                   </p>
                 </div>
-
+                {/* Business Address */}
+                <div>
+                  <label
+                    htmlFor="address"
+                    className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-700"
+                  >
+                    <MapPin size={15} className="text-emerald-600" />
+                    Business Address
+                  </label>
+                  <input
+                    id="address"
+                    type="text"
+                    required
+                    placeholder="e.g. McCarthy Hill, Accra"
+                    value={form.address}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        address: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                  />
+                  <p className="mt-1.5 text-xs text-slate-400">
+                    Provide the location where your business operates.
+                  </p>
+                </div>
                 {/* Description */}
                 <div>
                   <label
@@ -530,7 +535,6 @@ export default function SellerRequestPage() {
                   >
                     Business Description
                   </label>
-
                   <textarea
                     id="description"
                     required
@@ -545,13 +549,11 @@ export default function SellerRequestPage() {
                     }
                     className="w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
                   />
-
                   <p className="mt-1.5 text-xs text-slate-400">
                     Give us enough information to understand what your business
                     offers.
                   </p>
                 </div>
-
                 {/* Error */}
                 {error && (
                   <div className="rounded-xl border border-red-200 bg-red-50 p-4">
@@ -560,12 +562,10 @@ export default function SellerRequestPage() {
                         size={18}
                         className="mt-0.5 shrink-0 text-red-500"
                       />
-
                       <p className="text-sm leading-5 text-red-700">{error}</p>
                     </div>
                   </div>
                 )}
-
                 {/* Trust message */}
                 <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
                   <div className="flex gap-3">
@@ -573,12 +573,10 @@ export default function SellerRequestPage() {
                       size={19}
                       className="mt-0.5 shrink-0 text-emerald-600"
                     />
-
                     <div>
                       <p className="text-sm font-semibold text-slate-800">
                         Your information is secure
                       </p>
-
                       <p className="mt-1 text-xs leading-5 text-slate-500">
                         Your application details are only used for reviewing
                         your seller application.
@@ -586,7 +584,6 @@ export default function SellerRequestPage() {
                     </div>
                   </div>
                 </div>
-
                 {/* Submit */}
                 <button
                   type="submit"
@@ -609,11 +606,9 @@ export default function SellerRequestPage() {
             </div>
           </div>
         </section>
-
         {/* Bottom note */}
         <div className="mt-5 flex items-start justify-center gap-2 px-3 text-center">
           <Users size={15} className="mt-0.5 shrink-0 text-slate-400" />
-
           <p className="text-xs leading-5 text-slate-400">
             Applications are reviewed individually. Approval gives you access to
             the Seller Center and product management tools.

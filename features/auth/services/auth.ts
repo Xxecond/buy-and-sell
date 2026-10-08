@@ -21,16 +21,6 @@ export const loginUser = async (email: string, password: string) => {
 
     return response.data;
   } catch (error: unknown) {
-    //PHONE_DEBUGGING
-    alert(
-      `touched: ${
-        error instanceof AxiosError
-          ? error.response?.status ||
-            error.response?.data?.message ||
-            "login Failed"
-          : "unknown error"
-      }`,
-    );
     console.error("Login error:", error);
 
     if (error instanceof AxiosError) {
@@ -81,10 +71,10 @@ export const signupUser = async (
 // CHECK VERIFICATION STATUS
 // =========================
 
-export const checkVerification = async (CheckId: string) => {
+export const checkVerification = async (checkId: string) => {
   try {
     const response = await api.get<CheckVerificationResponse>(
-      `/api/users/check-verification?checkId=${encodeURIComponent(CheckId)}`,
+      `/api/users/check-verification?checkId=${encodeURIComponent(checkId)}`,
     );
 
     return response.data;
@@ -102,7 +92,6 @@ export const checkVerification = async (CheckId: string) => {
 // =========================
 
 export const resendVerificationEmail = async (email: string) => {
-  console.log("resendEmail_called");
   try {
     const response = await api.post<ResendEmailResponse>(
       "/api/users/resend-verification",
@@ -166,142 +155,74 @@ export const getCurrentUser = async () => {
 };
 
 // =========================
-// SUBMIT SELLER REQUEST
-// =========================
-
-export const submitSellerRequest = async (data: {
-  businessName: string;
-  businessType: string;
-  description: string;
-  phone: string;
-}) => {
-  try {
-    const response = await api.post("/api/sellers/request", data);
-
-    return response.data;
-  } catch (error: unknown) {
-    console.error("Submit seller request error:", error);
-
-    if (error instanceof AxiosError) {
-      throw (
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        "Failed to submit request"
-      );
-    }
-
-    throw "Failed to submit request";
-  }
-};
-
-// =========================
-// ADMIN: GET PLATFORM STATS
-// =========================
-
-export const getAdminStats = async () => {
-  try {
-    const response = await api.get("/api/admin/stats");
-
-    return response.data;
-  } catch (error: unknown) {
-    console.error("Get admin stats error:", error);
-    return null;
-  }
-};
-
-// =========================
 // ADMIN: GET ALL USERS
 // =========================
 
 export const getAdminUsers = async () => {
   try {
-    const response = await api.get("/api/admin/users");
+    const response = await api.get<User[]>("/api/users/");
 
     return response.data;
   } catch (error: unknown) {
     console.error("Get admin users error:", error);
-    return [];
-  }
-};
-
-// =========================
-// ADMIN: GET ALL SELLER REQUESTS
-// =========================
-
-export const getAdminSellerRequests = async () => {
-  try {
-    const response = await api.get("/api/admin/seller-requests");
-
-    return response.data;
-  } catch (error: unknown) {
-    console.error("Get admin seller requests error:", error);
-    return [];
-  }
-};
-
-// =========================
-// ADMIN: APPROVE SELLER REQUEST
-// =========================
-
-export const approveSellerRequest = async (requestId: string) => {
-  try {
-    const response = await api.patch(
-      `/api/admin/seller-requests/${requestId}/approve`,
-      {},
-    );
-
-    return response.data;
-  } catch (error: unknown) {
-    console.error("Approve seller request error:", error);
 
     if (error instanceof AxiosError) {
-      throw error.response?.data?.message || "Failed to approve";
+      throw (
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Failed to load users"
+      );
     }
 
-    throw "Failed to approve";
+    throw "Failed to load users";
   }
 };
 
 // =========================
-// ADMIN: REJECT SELLER REQUEST
+// ADMIN: PROMOTE USER
 // =========================
 
-export const rejectSellerRequest = async (requestId: string) => {
+export const promoteUser = async (userId: string) => {
   try {
-    const response = await api.patch(
-      `/api/admin/seller-requests/${requestId}/reject`,
-      {},
-    );
+    const response = await api.put(`/api/users/promote/${userId}`);
 
     return response.data;
   } catch (error: unknown) {
-    console.error("Reject seller request error:", error);
+    console.error("Promote user error:", error);
 
     if (error instanceof AxiosError) {
-      throw error.response?.data?.message || "Failed to reject";
+      throw (
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Failed to promote user"
+      );
     }
 
-    throw "Failed to reject";
+    throw "Failed to promote user";
   }
 };
 
 // =========================
-// ADMIN: SUSPEND / UNSUSPEND USER
+// ADMIN: DEMOTE USER
 // =========================
 
-export const suspendUser = async (userId: string) => {
+export const demoteUser = async (userId: number) => {
   try {
-    const response = await api.patch(`/api/admin/users/${userId}/suspend`, {});
+    const response = await api.put(`/api/users/demote/${userId}`);
 
     return response.data;
   } catch (error: unknown) {
-    console.error("Suspend user error:", error);
+    console.error("Demote user error:", error);
 
     if (error instanceof AxiosError) {
-      throw error.response?.data?.message || "Failed";
+      throw (
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Failed to demote user"
+      );
     }
 
-    throw "Failed";
+    throw "Failed to demote user";
   }
 };
 
@@ -309,38 +230,22 @@ export const suspendUser = async (userId: string) => {
 // ADMIN: DELETE USER
 // =========================
 
-export const deleteUser = async (userId: string) => {
+export const deleteUser = async (userId: number) => {
   try {
-    const response = await api.delete(`/api/admin/users/${userId}`);
+    const response = await api.delete(`/api/users/delete/${userId}`);
 
     return response.data;
   } catch (error: unknown) {
     console.error("Delete user error:", error);
 
     if (error instanceof AxiosError) {
-      throw error.response?.data?.message || "Failed";
+      throw (
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Failed to delete user"
+      );
     }
 
-    throw "Failed";
-  }
-};
-
-// =========================
-// GET SELLER REQUEST STATUS
-// =========================
-
-export const getSellerRequest = async () => {
-  try {
-    const response = await api.get("/api/seller-requests/me");
-
-    return response.data;
-  } catch (error: unknown) {
-    // No seller request is an expected situation.
-    if (error instanceof AxiosError && error.response?.status === 404) {
-      return null;
-    }
-
-    console.error("Get seller request error:", error);
-    return null;
+    throw "Failed to delete user";
   }
 };

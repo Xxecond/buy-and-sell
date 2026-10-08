@@ -58,6 +58,15 @@ export type ProductData = {
   stock: number;
 };
 
+export type UpdateroductData = {
+  title: string;
+  description: string;
+  price: number;
+  categoryId: number;
+  imageUrl: string;
+  stock: number;
+};
+
 export type ProductFilters = {
   search?: string;
   category?: string;

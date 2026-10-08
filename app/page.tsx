@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-
+import { useAuth } from "@/contexts/auth/authContext";
 import { useWishlist } from "@/contexts/wishlist/wishlistContext";
 import { useCart } from "@/contexts/cart/cartContext";
 
@@ -318,6 +318,7 @@ function Categories() {
 ========================================================= */
 
 function FeaturedProducts() {
+  const { user } = useAuth();
   const { toggleWishlist, isWishlisted } = useWishlist();
   const { addItem } = useCart();
 
@@ -340,6 +341,15 @@ function FeaturedProducts() {
   }, []);
 
   const handleAddToCart = async (product: Product) => {
+    /*
+     * Guests cannot add products to the cart.
+     * Send them to login instead.
+     */
+    if (!user) {
+      window.location.href = `/auth/login?redirect=/`;
+      return;
+    }
+
     try {
       await addItem(product.id, 1);
     } catch (error) {
@@ -493,7 +503,7 @@ function FeaturedProducts() {
                     onClick={() => handleAddToCart(product)}
                     className="rounded-lg bg-emerald-700 text-xs hover:bg-emerald-800"
                   >
-                    Add to cart
+                    {user ? "Add to cart" : "Sign in to add"}
                   </Button>
                 </div>
               </div>

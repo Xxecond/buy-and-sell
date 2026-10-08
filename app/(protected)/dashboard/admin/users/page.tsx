@@ -1,67 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  Search,
-  UserX,
-  Trash2,
-  Users,
-  ShieldCheck,
-  UserCheck,
-  UserRound,
-} from "lucide-react";
+import { Search, Trash2, Users, ShieldCheck, UserRound } from "lucide-react";
 
-import {
-  getAdminUsers,
-  suspendUser,
-  deleteUser,
-} from "@/features/auth/services/auth";
-
-type User = {
-  _id: string;
-  name: string;
-  email: string;
-  role: string;
-  status?: string;
-  createdAt: string;
-};
+import { getAdminUsers, deleteUser } from "@/features/auth/services/auth";
+import { User } from "@/features/auth/types";
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const [actionId, setActionId] = useState<string | null>(null);
+  const [actionId, setActionId] = useState<number | null>(null);
 
   useEffect(() => {
     getAdminUsers()
       .then((data) => setUsers(data ?? []))
+      .catch((error) => {
+        console.error("Failed to load users:", error);
+      })
       .finally(() => setLoading(false));
   }, []);
 
-  const handleSuspend = async (id: string) => {
-    setActionId(id);
-
-    try {
-      await suspendUser(id);
-
-      setUsers((prev) =>
-        prev.map((u) =>
-          u._id === id
-            ? {
-                ...u,
-                status: u.status === "suspended" ? "active" : "suspended",
-              }
-            : u,
-        ),
-      );
-    } catch {
-      // Keep existing UI behavior
-    }
-
-    setActionId(null);
-  };
-
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: number) => {
     if (!confirm("Delete this user? This cannot be undone.")) return;
 
     setActionId(id);
@@ -69,12 +29,12 @@ export default function AdminUsersPage() {
     try {
       await deleteUser(id);
 
-      setUsers((prev) => prev.filter((u) => u._id !== id));
-    } catch {
-      // Keep existing UI behavior
+      setUsers((prev) => prev.filter((u) => u.id !== id));
+    } catch (error) {
+      console.error("Failed to delete user:", error);
+    } finally {
+      setActionId(null);
     }
-
-    setActionId(null);
   };
 
   const filtered = users.filter(
@@ -155,7 +115,7 @@ export default function AdminUsersPage() {
             <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
               <div className="flex items-center justify-between">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50">
-                  <UserCheck size={20} className="text-green-600" />
+                  <Users size={20} className="text-green-600" />
                 </div>
 
                 <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -174,7 +134,7 @@ export default function AdminUsersPage() {
             <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
               <div className="flex items-center justify-between">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50">
-                  <UserX size={20} className="text-red-500" />
+                  <Users size={20} className="text-red-500" />
                 </div>
 
                 <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -241,8 +201,8 @@ export default function AdminUsersPage() {
             </div>
           </div>
 
+          {/* Loading */}
           {loading ? (
-            /* Loading */
             <div className="px-5 py-16 sm:px-6">
               <div className="flex flex-col items-center justify-center">
                 <div className="h-9 w-9 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
@@ -300,11 +260,11 @@ export default function AdminUsersPage() {
                     {filtered.map((u) => {
                       const isSuspended = u.status === "suspended";
                       const isAdmin = u.role.toLowerCase() === "admin";
-                      const isActing = actionId === u._id;
+                      const isActing = actionId === u.id;
 
                       return (
                         <tr
-                          key={u._id}
+                          key={u.id}
                           className="transition hover:bg-slate-50/70"
                         >
                           {/* Name */}
@@ -369,32 +329,19 @@ export default function AdminUsersPage() {
                           {/* Actions */}
                           <td className="px-6 py-4">
                             {!isAdmin && (
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handleSuspend(u._id)}
-                                  disabled={isActing}
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-yellow-200 bg-white px-3 py-1.5 text-xs font-semibold text-yellow-700 transition hover:bg-yellow-50 disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  {isActing ? (
-                                    <span className="h-3 w-3 animate-spin rounded-full border border-yellow-400 border-t-transparent" />
-                                  ) : (
-                                    <UserX size={13} />
-                                  )}
-
-                                  {isSuspended ? "Unsuspend" : "Suspend"}
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(u._id)}
-                                  disabled={isActing}
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                                >
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(u.id)}
+                                disabled={isActing}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                {isActing ? (
+                                  <span className="h-3 w-3 animate-spin rounded-full border border-red-400 border-t-transparent" />
+                                ) : (
                                   <Trash2 size={13} />
-                                  Delete
-                                </button>
-                              </div>
+                                )}
+                                Delete
+                              </button>
                             )}
 
                             {isAdmin && (
@@ -415,11 +362,11 @@ export default function AdminUsersPage() {
                 {filtered.map((u) => {
                   const isSuspended = u.status === "suspended";
                   const isAdmin = u.role.toLowerCase() === "admin";
-                  const isActing = actionId === u._id;
+                  const isActing = actionId === u.id;
 
                   return (
                     <div
-                      key={u._id}
+                      key={u.id}
                       className="p-5 transition active:bg-slate-50"
                     >
                       {/* User information */}
@@ -474,32 +421,19 @@ export default function AdminUsersPage() {
 
                       {/* Actions */}
                       {!isAdmin && (
-                        <div className="mt-4 grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleSuspend(u._id)}
-                            disabled={isActing}
-                            className="flex items-center justify-center gap-1.5 rounded-xl border border-yellow-200 bg-white px-3 py-2.5 text-xs font-bold text-yellow-700 transition hover:bg-yellow-50 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {isActing ? (
-                              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-yellow-400 border-t-transparent" />
-                            ) : (
-                              <UserX size={15} />
-                            )}
-
-                            {isSuspended ? "Unsuspend" : "Suspend"}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(u._id)}
-                            disabled={isActing}
-                            className="flex items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 py-2.5 text-xs font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(u.id)}
+                          disabled={isActing}
+                          className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 py-2.5 text-xs font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {isActing ? (
+                            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-red-400 border-t-transparent" />
+                          ) : (
                             <Trash2 size={15} />
-                            Delete
-                          </button>
-                        </div>
+                          )}
+                          Delete User
+                        </button>
                       )}
 
                       {isAdmin && (

@@ -1,12 +1,12 @@
 import type { NextConfig } from "next";
-import { hostname } from "os";
 
 const nextConfig: NextConfig = {
   images: {
+    dangerouslyAllowLocalIP: true,
     remotePatterns: [
       {
         protocol: "http",
-        hostname: "loacalhost",
+        hostname: "localhost",
         port: "5000",
         pathname: "/uploads/**",
       },
