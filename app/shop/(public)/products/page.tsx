@@ -19,6 +19,16 @@ import { ProductFilters } from "@/features/product/type";
 import { useWishlist } from "@/contexts/wishlist/wishlistContext";
 import { useCart } from "@/contexts/cart/cartContext";
 
+import api from "@/lib/api";
+import { getImageUrl } from "@/lib/imageUrl";
+
+type Category = {
+  id: number;
+  name: string;
+  imageUrl?: string | null;
+  imagePublicId?: string | null;
+};
+
 type Product = {
   id: number;
   title: string;
@@ -27,16 +37,29 @@ type Product = {
   available: boolean;
   stock: number;
   imageUrl: string;
+
   category?: {
     id: number;
     name: string;
   };
+
+  images?: {
+    id: number;
+    url: string;
+    publicId?: string | null;
+    sortOrder: number;
+    isPrimary: boolean;
+  }[];
+
   createdAt?: string;
 };
 
-const categories = ["All", "Clothing", "Shoes", "Watches", "Fashion"];
+type SortValue = "price_asc" | "price_desc" | "newest" | undefined;
 
-const sortOptions = [
+const sortOptions: {
+  label: string;
+  value: SortValue;
+}[] = [
   {
     label: "Featured",
     value: undefined,
@@ -58,22 +81,54 @@ const sortOptions = [
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
 
+  const [categories, setCategories] = useState<Category[]>([]);
+
   const [search, setSearch] = useState("");
+
   const [selectedCategory, setSelectedCategory] = useState("All");
 
   const [minPrice, setMinPrice] = useState("");
+
   const [maxPrice, setMaxPrice] = useState("");
 
   const [sortBy, setSortBy] = useState("Featured");
 
   const [loading, setLoading] = useState(true);
+
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+
   const [error, setError] = useState("");
 
   const [addedProduct, setAddedProduct] = useState<number | null>(null);
 
   const { addItem } = useCart();
+
   const { toggleWishlist, isWishlisted } = useWishlist();
 
+  /*
+   * Load categories from the database
+   */
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        setCategoriesLoading(true);
+
+        const response = await api.get("/api/categories");
+
+        setCategories(response.data || []);
+      } catch (error) {
+        console.error("Failed to fetch categories:", error);
+      } finally {
+        setCategoriesLoading(false);
+      }
+    };
+
+    fetchCategories();
+  }, []);
+
+  /*
+   * Load products
+   */
   useEffect(() => {
     const fetchProducts = async () => {
       try {
@@ -93,12 +148,7 @@ export default function ProductsPage() {
 
           maxPrice: maxPrice !== "" ? Number(maxPrice) : undefined,
 
-          sort: selectedSort?.value as
-            | "price_asc"
-            | "price_desc"
-            | "newest"
-            | "oldest"
-            | undefined,
+          sort: selectedSort?.value,
         };
 
         const data = await getAllProducts(filters);
@@ -106,6 +156,7 @@ export default function ProductsPage() {
         setProducts(data);
       } catch (error) {
         console.error("Failed to fetch products:", error);
+
         setError("We couldn't load the products. Please try again.");
       } finally {
         setLoading(false);
@@ -117,8 +168,13 @@ export default function ProductsPage() {
     return () => clearTimeout(timeout);
   }, [search, selectedCategory, minPrice, maxPrice, sortBy]);
 
+  /*
+   * Add product to cart
+   */
   const handleAddToCart = async (product: Product) => {
-    if (!product.available || product.stock <= 0) return;
+    if (!product.available || product.stock <= 0) {
+      return;
+    }
 
     try {
       await addItem(product.id, 1);
@@ -133,6 +189,9 @@ export default function ProductsPage() {
     }
   };
 
+  /*
+   * Clear filters
+   */
   const clearFilters = () => {
     setSearch("");
     setSelectedCategory("All");
@@ -147,6 +206,17 @@ export default function ProductsPage() {
     minPrice !== "" ||
     maxPrice !== "" ||
     sortBy !== "Featured";
+
+  /*
+   * Category buttons
+   */
+  const categoryOptions = [
+    {
+      id: 0,
+      name: "All",
+    },
+    ...categories,
+  ];
 
   if (error) {
     return (
@@ -281,20 +351,29 @@ export default function ProductsPage() {
                 </p>
 
                 <div className="flex min-w-0 gap-2 overflow-x-auto pb-1 scrollbar-hide">
-                  {categories.map((category) => (
-                    <button
-                      key={category}
-                      type="button"
-                      onClick={() => setSelectedCategory(category)}
-                      className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition ${
-                        selectedCategory === category
-                          ? "bg-emerald-700 text-white shadow-sm"
-                          : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
-                      }`}
-                    >
-                      {category}
-                    </button>
-                  ))}
+                  {categoriesLoading ? (
+                    <>
+                      <div className="h-9 w-20 animate-pulse rounded-full bg-slate-100" />
+                      <div className="h-9 w-24 animate-pulse rounded-full bg-slate-100" />
+                      <div className="h-9 w-20 animate-pulse rounded-full bg-slate-100" />
+                      <div className="h-9 w-24 animate-pulse rounded-full bg-slate-100" />
+                    </>
+                  ) : (
+                    categoryOptions.map((category) => (
+                      <button
+                        key={category.id}
+                        type="button"
+                        onClick={() => setSelectedCategory(category.name)}
+                        className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition ${
+                          selectedCategory === category.name
+                            ? "bg-emerald-700 text-white shadow-sm"
+                            : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
+                        }`}
+                      >
+                        {category.name}
+                      </button>
+                    ))
+                  )}
                 </div>
               </div>
 
@@ -457,6 +536,25 @@ export default function ProductsPage() {
 
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
               {products.map((product) => {
+                /*
+                 * Prefer the primary image from
+                 * product.images.
+                 *
+                 * Fall back to imageUrl.
+                 */
+                const productImage =
+                  product.images?.find((image) => image.isPrimary)?.url ||
+                  product.imageUrl;
+
+                /*
+                 * Convert relative local paths
+                 * into the backend URL.
+                 *
+                 * Cloudinary URLs are returned
+                 * unchanged.
+                 */
+                const imageUrl = getImageUrl(productImage);
+
                 const isAdded = addedProduct === product.id;
 
                 const isOutOfStock = !product.available || product.stock <= 0;
@@ -471,18 +569,21 @@ export default function ProductsPage() {
                     {/* Image */}
                     <div className="relative h-44 overflow-hidden bg-slate-100 sm:h-56 lg:h-64">
                       <Link
-                        href={`/product/${product.id}`}
+                        href={`/shop/products/${product.id}`}
                         className="block h-full w-full"
                       >
-                        {product.imageUrl ? (
+                        {imageUrl ? (
                           <img
-                            src={product.imageUrl}
+                            src={imageUrl}
                             alt={product.title}
                             className={`h-full w-full object-cover transition duration-500 ${
                               isOutOfStock
                                 ? "opacity-70 grayscale-[20%]"
                                 : "group-hover:scale-105"
                             }`}
+                            onError={(event) => {
+                              event.currentTarget.style.display = "none";
+                            }}
                           />
                         ) : (
                           <div className="flex h-full items-center justify-center">
@@ -519,7 +620,7 @@ export default function ProductsPage() {
                         />
                       </button>
 
-                      {/* Out of stock overlay */}
+                      {/* Out of stock */}
                       {isOutOfStock && (
                         <div className="absolute inset-0 flex items-center justify-center bg-slate-900/30">
                           <span className="rounded-full bg-white px-3.5 py-2 text-[11px] font-bold text-slate-800 shadow-sm sm:px-4 sm:text-xs">
@@ -531,7 +632,7 @@ export default function ProductsPage() {
 
                     {/* Content */}
                     <div className="p-3.5 sm:p-4">
-                      <Link href={`/product/${product.id}`}>
+                      <Link href={`/shop/product/${product.id}`}>
                         <h2 className="line-clamp-2 min-h-[40px] text-sm font-bold leading-5 text-slate-800 transition group-hover:text-emerald-700 sm:text-base">
                           {product.title}
                         </h2>

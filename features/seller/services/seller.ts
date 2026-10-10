@@ -10,7 +10,7 @@ export interface SellerRequest {
   businessType: string;
   description: string;
   phone: string;
-  address: String;
+  address: string;
   status: SellerRequestStatus;
   createdAt: string;
   updatedAt?: string;

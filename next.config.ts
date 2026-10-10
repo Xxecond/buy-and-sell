@@ -10,6 +10,12 @@ const nextConfig: NextConfig = {
         port: "5000",
         pathname: "/uploads/**",
       },
+
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: "/",
+      },
       {
         protocol: "https",
         hostname: "waptrick.com",

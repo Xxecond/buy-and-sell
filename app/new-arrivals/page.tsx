@@ -16,6 +16,7 @@ import { getImageUrl } from "@/lib/imageUrl";
 interface ProductImage {
   id: number;
   url: string;
+  publicId?: string | null;
   isPrimary: boolean;
   sortOrder: number;
 }

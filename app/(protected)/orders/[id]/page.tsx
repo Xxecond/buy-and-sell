@@ -604,7 +604,7 @@ export default function OrderDetailPage() {
         {/* Continue Shopping */}
         <div className="mt-8 flex justify-center pb-4">
           <Link
-            href="/products"
+            href="/shop/products"
             className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
           >
             Continue Shopping

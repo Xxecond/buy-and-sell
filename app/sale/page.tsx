@@ -242,7 +242,7 @@ export default function SalePage() {
 
               {/* Add to Cart Button */}
               <Link
-                href={`/product/${product.id}`}
+                href={`/shop/product/${product.id}`}
                 className="block w-full text-center py-2 bg-red-500 text-white rounded-xl text-sm font-medium hover:bg-red-600 transition"
               >
                 Buy Now

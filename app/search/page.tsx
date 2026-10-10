@@ -19,6 +19,7 @@ interface ProductImage {
   id: number;
   url: string;
   isPrimary: boolean;
+  publicId?: string | null;
   sortOrder: number;
 }
 
@@ -331,7 +332,7 @@ export default function SearchPage() {
                 return (
                   <Link
                     key={product.id}
-                    href={`/product/${product.id}`}
+                    href={`/shop/product/${product.id}`}
                     className="group block overflow-hidden rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-100 hover:shadow-md sm:p-4"
                   >
                     <div className="flex items-center gap-3.5 sm:gap-5">

@@ -2,7 +2,6 @@ import api from "@/lib/api";
 import {
   CreateProductData,
   Product,
-  ProductData,
   UpdateroductData,
   ProductFilters,
 } from "../type";
@@ -11,12 +10,22 @@ export const getAllProducts = async (filters: ProductFilters = {}) => {
   const params = new URLSearchParams();
 
   if (filters.search) params.set("search", filters.search);
-  if (filters.category) params.set("category", filters.category);
-  if (filters.minPrice !== undefined)
+
+  if (filters.category) {
+    params.set("category", filters.category);
+  }
+
+  if (filters.minPrice !== undefined) {
     params.set("minPrice", String(filters.minPrice));
-  if (filters.maxPrice !== undefined)
+  }
+
+  if (filters.maxPrice !== undefined) {
     params.set("maxPrice", String(filters.maxPrice));
-  if (filters.sort) params.set("sort", filters.sort);
+  }
+
+  if (filters.sort) {
+    params.set("sort", filters.sort);
+  }
 
   const query = params.toString();
 
@@ -25,8 +34,21 @@ export const getAllProducts = async (filters: ProductFilters = {}) => {
   return response.data;
 };
 
+export const getProductsByCategory = async (slug: string) => {
+  const response = await api.get(
+    `/api/products/category/${encodeURIComponent(slug)}`,
+  );
+
+  return response.data;
+};
+
 export const getProductById = async (id: number) => {
   const response = await api.get(`/api/products/${id}`);
+  return response.data;
+};
+
+export const getMyProductById = async (id: number) => {
+  const response = await api.get(`/api/products/my-products/${id}`);
   return response.data;
 };
 
@@ -44,6 +66,7 @@ export const setPrimaryProductImage = async (imageId: number) => {
 
 export const createProduct = async (data: CreateProductData) => {
   const response = await api.post("/api/products", data);
+
   return response.data;
 };
 
@@ -59,7 +82,7 @@ export const uploadProductImages = async (productId: number, files: File[]) => {
     formData,
   );
 
-  return response.data;
+  return response.data.images;
 };
 
 export const updateProduct = async (id: number, product: UpdateroductData) => {
@@ -67,13 +90,16 @@ export const updateProduct = async (id: number, product: UpdateroductData) => {
 
   return response.data;
 };
+
 export const deleteProduct = async (id: number) => {
   const response = await api.delete(`/api/products/${id}`);
+
   return response.data;
 };
 
 export const deleteProductData = async (imageId: number) => {
   const response = await api.delete(`/api/product-images/${imageId}`);
+
   return response.data;
 };
 
@@ -83,7 +109,6 @@ export const deleteProductImage = async (imageId: number) => {
   return response.data;
 };
 
-// Upload images BEFORE creating a product
 export const uploadProductImagesForCreation = async (files: File[]) => {
   const formData = new FormData();
 

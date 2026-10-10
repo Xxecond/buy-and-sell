@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
 import { useRouter } from "next/navigation";
+
 import {
   ArrowLeft,
   Check,
   ImagePlus,
   PackagePlus,
+  Plus,
   Upload,
   X,
 } from "lucide-react";
@@ -15,6 +18,7 @@ import {
   createProduct,
   uploadProductImagesForCreation,
 } from "@/features/product/services/prod";
+
 import { getAllCategories } from "@/features/category/services/category";
 
 export default function CreateProductPage() {
@@ -23,7 +27,13 @@ export default function CreateProductPage() {
   const [categories, setCategories] = useState<any[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [loading, setLoading] = useState(false);
+
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
+
+  // Product colors
+  const [colors, setColors] = useState<string[]>([]);
+  const [colorInput, setColorInput] = useState("");
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
   const [form, setForm] = useState({
     title: "",
@@ -37,6 +47,7 @@ export default function CreateProductPage() {
     const fetchCategories = async () => {
       try {
         const data = await getAllCategories();
+
         setCategories(data);
       } catch (error) {
         console.error("Failed to fetch categories:", error);
@@ -47,6 +58,16 @@ export default function CreateProductPage() {
 
     fetchCategories();
   }, []);
+
+  useEffect(() => {
+    const urls = selectedImages.map((file) => URL.createObjectURL(file));
+
+    setImagePreviews(urls);
+
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [selectedImages]);
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -59,18 +80,51 @@ export default function CreateProductPage() {
     });
   };
 
+  /*
+   * IMAGE HANDLING
+   */
+
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files) return;
+  const input = e.target;
+  const files = Array.from(input.files || []);
 
-    const files = Array.from(e.target.files);
+  if (files.length === 0) return;
 
-    if (files.length > 6) {
-      alert("You can upload a maximum of 6 images.");
-      return;
-    }
+  // Check the total number of selected images.
+  if (selectedImages.length + files.length > 6) {
+    alert("You can upload a maximum of 6 images in total.");
+    input.value = "";
+    return;
+  }
 
-    setSelectedImages(files);
-  };
+  // Validate file types.
+  const invalidFile = files.find(
+    (file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+  );
+
+  if (invalidFile) {
+    alert("Only JPG, PNG, and WebP images are allowed.");
+    input.value = "";
+    return;
+  }
+
+  // Validate file sizes.
+  const oversizedFile = files.find((file) => file.size > 5 * 1024 * 1024);
+
+  if (oversizedFile) {
+    alert("Each image must be 5MB or smaller.");
+    input.value = "";
+    return;
+  }
+
+  // Append new images instead of replacing existing selections.
+  setSelectedImages((current) => [...current, ...files]);
+
+  // Reset the input so the same file can be selected again if needed.
+  input.value = "";
+};
+
 
   const removeSelectedImage = (indexToRemove: number) => {
     setSelectedImages((current) =>
@@ -78,18 +132,84 @@ export default function CreateProductPage() {
     );
   };
 
+  /*
+   * COLOR HANDLING
+   */
+
+  const addColor = () => {
+    const color = colorInput.trim();
+
+    if (!color) {
+      return;
+    }
+
+    /*
+     * Prevent duplicate colors.
+     * "Black" and "black" are treated as
+     * the same color.
+     */
+    const alreadyExists = colors.some(
+      (existingColor) => existingColor.toLowerCase() === color.toLowerCase(),
+    );
+
+    if (alreadyExists) {
+      setColorInput("");
+
+      return;
+    }
+
+    setColors((current) => [...current, color]);
+
+    setColorInput("");
+  };
+
+  const removeColor = (colorToRemove: string) => {
+    setColors((current) => current.filter((color) => color !== colorToRemove));
+  };
+
+  /*
+   * Allow pressing Enter to add a color.
+   */
+  const handleColorKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+
+      addColor();
+    }
+  };
+
+  /*
+   * SUBMIT PRODUCT
+   */
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (selectedImages.length === 0) {
       alert("Please select at least one product image.");
+
+      return;
+    }
+
+    /*
+     * Optional:
+     * Require at least one color.
+     *
+     * Remove this block if you want colors
+     * to be completely optional.
+     */
+    if (colors.length === 0) {
+      alert("Please add at least one product color.");
+
       return;
     }
 
     try {
       setLoading(true);
 
-      // 1. Upload images first
+      /*
+       * 1. Upload images first
+       */
       const uploadResult = await uploadProductImagesForCreation(selectedImages);
 
       const images = uploadResult.images;
@@ -98,10 +218,16 @@ export default function CreateProductPage() {
         throw new Error("Image upload failed.");
       }
 
-      // 2. First image becomes the primary image
+      /*
+       * 2. First image becomes primary image
+       */
       const primaryImage = images[0].imageUrl;
 
-      // 3. Create the product using the uploaded image URLs
+      /*
+       * 3. Create product
+       *
+       * Colors are now sent to the backend.
+       */
       await createProduct({
         title: form.title,
         description: form.description,
@@ -109,6 +235,8 @@ export default function CreateProductPage() {
         categoryId: Number(form.categoryId),
         imageUrl: primaryImage,
         stock: Number(form.stock),
+
+        colors,
 
         images: images.map(
           (image: { imageUrl: string; publicId?: string | null }) => ({
@@ -135,7 +263,8 @@ export default function CreateProductPage() {
   return (
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-5xl px-5 py-7 sm:py-10 lg:px-8 lg:py-12">
-        {/* Page Header */}
+        {/* ================= PAGE HEADER ================= */}
+
         <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-4">
             <button
@@ -168,11 +297,14 @@ export default function CreateProductPage() {
           </div>
         </div>
 
-        {/* Main Layout */}
+        {/* ================= MAIN LAYOUT ================= */}
+
         <div className="grid gap-6 lg:grid-cols-[1fr_320px] lg:items-start">
-          {/* Form */}
+          {/* ================= FORM ================= */}
+
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Basic Information */}
+            {/* ================= BASIC INFORMATION ================= */}
+
             <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
               <div className="mb-6">
                 <h2 className="text-lg font-bold text-slate-900">
@@ -185,7 +317,8 @@ export default function CreateProductPage() {
               </div>
 
               <div className="space-y-5">
-                {/* Title */}
+                {/* TITLE */}
+
                 <div>
                   <label
                     htmlFor="title"
@@ -205,7 +338,8 @@ export default function CreateProductPage() {
                   />
                 </div>
 
-                {/* Description */}
+                {/* DESCRIPTION */}
+
                 <div>
                   <label
                     htmlFor="description"
@@ -231,8 +365,11 @@ export default function CreateProductPage() {
                   </p>
                 </div>
 
-                {/* Price + Stock */}
+                {/* PRICE + STOCK */}
+
                 <div className="grid gap-5 sm:grid-cols-2">
+                  {/* PRICE */}
+
                   <div>
                     <label
                       htmlFor="price"
@@ -261,6 +398,8 @@ export default function CreateProductPage() {
                     </div>
                   </div>
 
+                  {/* STOCK */}
+
                   <div>
                     <label
                       htmlFor="stock"
@@ -283,7 +422,8 @@ export default function CreateProductPage() {
                   </div>
                 </div>
 
-                {/* Category */}
+                {/* CATEGORY */}
+
                 <div>
                   <label
                     htmlFor="categoryId"
@@ -314,10 +454,86 @@ export default function CreateProductPage() {
                     ))}
                   </select>
                 </div>
+
+                {/* ================= COLORS ================= */}
+
+                <div>
+                  <div className="mb-2">
+                    <label
+                      htmlFor="color"
+                      className="block text-sm font-semibold text-slate-700"
+                    >
+                      Product colors
+                    </label>
+
+                    <p className="mt-1 text-xs text-slate-400">
+                      Add every color available for this product.
+                    </p>
+                  </div>
+
+                  {/* COLOR INPUT */}
+
+                  <div className="flex gap-2">
+                    <input
+                      id="color"
+                      type="text"
+                      value={colorInput}
+                      onChange={(e) => setColorInput(e.target.value)}
+                      onKeyDown={handleColorKeyDown}
+                      placeholder="e.g. Black"
+                      className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={addColor}
+                      disabled={!colorInput.trim()}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Plus size={16} />
+                      Add
+                    </button>
+                  </div>
+
+                  {/* COLOR TAGS */}
+
+                  {colors.length > 0 ? (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {colors.map((color) => (
+                        <div
+                          key={color}
+                          className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-700"
+                        >
+                          <span>{color}</span>
+
+                          <button
+                            type="button"
+                            onClick={() => removeColor(color)}
+                            className="flex h-5 w-5 items-center justify-center rounded-full text-emerald-500 transition hover:bg-red-100 hover:text-red-600"
+                            aria-label={`Remove ${color}`}
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="mt-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-3">
+                      <p className="text-xs text-slate-400">
+                        No colors added yet. Type a color above and click Add.
+                      </p>
+                    </div>
+                  )}
+
+                  <p className="mt-3 text-xs text-slate-400">
+                    Example: Black, White, Blue, Red, Gold
+                  </p>
+                </div>
               </div>
             </section>
 
-            {/* Images */}
+            {/* ================= IMAGES ================= */}
+
             <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
               <div className="mb-6">
                 <h2 className="text-lg font-bold text-slate-900">
@@ -330,7 +546,8 @@ export default function CreateProductPage() {
                 </p>
               </div>
 
-              {/* Upload Area */}
+              {/* UPLOAD AREA */}
+
               <label
                 htmlFor="product-images"
                 className="group flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-5 py-9 text-center transition hover:border-emerald-300 hover:bg-emerald-50/40 sm:py-12"
@@ -364,72 +581,65 @@ export default function CreateProductPage() {
                 />
               </label>
 
-              {/* Image Count */}
+              {/* IMAGE PREVIEWS */}
               {selectedImages.length > 0 && (
-                <div className="mt-5 flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-bold text-slate-800">
-                      Selected Images
-                    </p>
-
-                    <p className="text-xs text-slate-500">
-                      {selectedImages.length} of 6 images selected
-                    </p>
+                <div className="mt-5">
+                  <div className="mb-4 flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-800">
+                        Selected Images
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Your first image will be the primary product image.
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                      {selectedImages.length}/6
+                    </span>
                   </div>
-
-                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                    {selectedImages.length}/6
-                  </span>
-                </div>
-              )}
-
-              {/* Image Previews */}
-              {selectedImages.length > 0 && (
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {selectedImages.map((file, index) => {
-                    const previewUrl = URL.createObjectURL(file);
-
-                    return (
-                      <div
-                        key={`${file.name}-${index}`}
-                        className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
-                      >
-                        <img
-                          src={previewUrl}
-                          alt={`Product preview ${index + 1}`}
-                          className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105"
-                        />
-
-                        {/* Primary Badge */}
-                        {index === 0 && (
-                          <div className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-emerald-700 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
-                            <Check size={11} />
-                            Primary
-                          </div>
-                        )}
-
-                        {/* Remove Image */}
-                        <button
-                          type="button"
-                          onClick={() => removeSelectedImage(index)}
-                          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-600 opacity-100 shadow-sm backdrop-blur-sm transition hover:bg-red-50 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100"
-                          aria-label={`Remove image ${index + 1}`}
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {selectedImages.map((file, index) => {
+                      const previewUrl = imagePreviews[index];
+                      if (!previewUrl) return null;
+                      return (
+                        <div
+                          key={`${file.name}-${file.size}-${index}`}
+                          className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
                         >
-                          <X size={15} />
-                        </button>
-
-                        {/* Image Number */}
-                        <span className="absolute left-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-slate-900/75 px-2 text-[10px] font-bold text-white backdrop-blur-sm">
-                          {index + 1}
-                        </span>
-                      </div>
-                    );
-                  })}
+                          <img
+                            src={previewUrl}
+                            alt={`Product preview ${index + 1}`}
+                            className="aspect-square w-full object-cover"
+                          />
+                          {/* PRIMARY IMAGE BADGE */}
+                          {index === 0 && (
+                            <span className="absolute left-2 top-2 rounded-full bg-emerald-700 px-2.5 py-1 text-[10px] font-bold uppercase text-white">
+                              Primary
+                            </span>
+                          )}
+                          {/* REMOVE IMAGE BUTTON */}
+                          <button
+                            type="button"
+                            onClick={() => removeSelectedImage(index)}
+                            aria-label={`Remove image ${index + 1}`}
+                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-700 shadow transition hover:bg-red-50 hover:text-red-600"
+                          >
+                            <X size={16} />
+                          </button>
+                          {/* IMAGE NAME */}
+                          <div className="truncate border-t border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
+                            Image {index + 1}: {file.name}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </section>
 
-            {/* Actions */}
+            {/* ================= ACTIONS ================= */}
+
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <button
                 type="button"
@@ -460,9 +670,11 @@ export default function CreateProductPage() {
             </div>
           </form>
 
-          {/* Sidebar */}
+          {/* ================= SIDEBAR ================= */}
+
           <aside className="space-y-5 lg:sticky lg:top-6">
-            {/* Listing Tips */}
+            {/* LISTING TIPS */}
+
             <section className="rounded-2xl bg-slate-900 p-6 text-white shadow-sm">
               <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600">
                 <PackagePlus size={20} />
@@ -515,10 +727,21 @@ export default function CreateProductPage() {
                     Choose the category that best matches your product.
                   </p>
                 </div>
+
+                <div className="flex gap-3">
+                  <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+                    <Check size={12} />
+                  </div>
+
+                  <p className="text-sm leading-5 text-slate-300">
+                    Add every available product color.
+                  </p>
+                </div>
               </div>
             </section>
 
-            {/* Image Guidelines */}
+            {/* IMAGE GUIDELINES */}
+
             <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">

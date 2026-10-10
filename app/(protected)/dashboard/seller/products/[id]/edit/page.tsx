@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 
 import {
-  getProductById,
+  getMyProductById,
   updateProduct,
   uploadProductImages,
   deleteProductImage,
@@ -53,6 +53,7 @@ type Product = {
   categoryId: number;
   stock: number;
   available: boolean;
+  status: "PENDING" | "APPROVED" | "REJECTED";
   images?: ProductImage[];
   imageUrl?: string | null;
 };
@@ -74,13 +75,9 @@ export default function EditProductPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [deletingImageId, setDeletingImageId] = useState<number | null>(
-    null,
-  );
+  const [deletingImageId, setDeletingImageId] = useState<number | null>(null);
 
-  const [settingPrimaryId, setSettingPrimaryId] = useState<number | null>(
-    null,
-  );
+  const [settingPrimaryId, setSettingPrimaryId] = useState<number | null>(null);
 
   const [form, setForm] = useState({
     title: "",
@@ -94,7 +91,7 @@ export default function EditProductPage() {
     const fetchData = async () => {
       try {
         const [productData, categoriesData] = await Promise.all([
-          getProductById(productId),
+          getMyProductById(productId),
           getAllCategories(),
         ]);
 
@@ -154,15 +151,12 @@ export default function EditProductPage() {
     }));
   };
 
-  const handleImageSelection = (
-    e: React.ChangeEvent<HTMLInputElement>,
-  ) => {
+  const handleImageSelection = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
 
     if (files.length === 0) return;
 
-    const totalImages =
-      images.length + selectedImages.length + files.length;
+    const totalImages = images.length + selectedImages.length + files.length;
 
     if (totalImages > 6) {
       alert("A product can have a maximum of 6 images.");
@@ -171,12 +165,7 @@ export default function EditProductPage() {
     }
 
     const invalidFile = files.find(
-      (file) =>
-        ![
-          "image/jpeg",
-          "image/png",
-          "image/webp",
-        ].includes(file.type),
+      (file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type),
     );
 
     if (invalidFile) {
@@ -185,9 +174,7 @@ export default function EditProductPage() {
       return;
     }
 
-    const oversizedFile = files.find(
-      (file) => file.size > 5 * 1024 * 1024,
-    );
+    const oversizedFile = files.find((file) => file.size > 5 * 1024 * 1024);
 
     if (oversizedFile) {
       alert("Each image must be 5MB or smaller.");
@@ -200,10 +187,7 @@ export default function EditProductPage() {
       preview: URL.createObjectURL(file),
     }));
 
-    setSelectedImages((current) => [
-      ...current,
-      ...newImages,
-    ]);
+    setSelectedImages((current) => [...current, ...newImages]);
 
     e.target.value = "";
   };
@@ -216,9 +200,7 @@ export default function EditProductPage() {
         URL.revokeObjectURL(image.preview);
       }
 
-      return current.filter(
-        (_, imageIndex) => imageIndex !== index,
-      );
+      return current.filter((_, imageIndex) => imageIndex !== index);
     });
   };
 
@@ -239,9 +221,7 @@ export default function EditProductPage() {
 
       await deleteProductImage(imageId);
 
-      const product = (await getProductById(
-        productId,
-      )) as Product;
+      const product = (await getMyProductById(productId)) as Product;
 
       setImages(product.images || []);
     } catch (error) {
@@ -258,9 +238,7 @@ export default function EditProductPage() {
 
       await setPrimaryProductImage(imageId);
 
-      const product = (await getProductById(
-        productId,
-      )) as Product;
+      const product = (await getMyProductById(productId)) as Product;
 
       setImages(product.images || []);
     } catch (error) {
@@ -271,9 +249,7 @@ export default function EditProductPage() {
     }
   };
 
-  const handleSubmit = async (
-    e: React.FormEvent,
-  ) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!form.title.trim()) {
@@ -313,9 +289,7 @@ export default function EditProductPage() {
       if (selectedImages.length > 0) {
         await uploadProductImages(
           productId,
-          selectedImages.map(
-            (image) => image.file,
-          ),
+          selectedImages.map((image) => image.file),
         );
       }
 
@@ -323,17 +297,12 @@ export default function EditProductPage() {
        * Get the latest product images after
        * uploading the new ones.
        */
-      const updatedProduct = (await getProductById(
-        productId,
-      )) as Product;
+      const updatedProduct = (await getMyProductById(productId)) as Product;
 
-      const updatedImages =
-        updatedProduct.images || [];
+      const updatedImages = updatedProduct.images || [];
 
       const primaryImage =
-        updatedImages.find(
-          (image) => image.isPrimary,
-        )?.url ||
+        updatedImages.find((image) => image.isPrimary)?.url ||
         updatedImages[0]?.url ||
         "";
 
@@ -364,18 +333,11 @@ export default function EditProductPage() {
 
       setSelectedImages([]);
 
-      router.push(
-        "/dashboard/seller/products",
-      );
+      router.push("/dashboard/seller/products");
     } catch (error) {
-      console.error(
-        "Failed to update product:",
-        error,
-      );
+      console.error("Failed to update product:", error);
 
-      alert(
-        "Failed to update product. Please try again.",
-      );
+      alert("Failed to update product. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -388,14 +350,10 @@ export default function EditProductPage() {
         title: "Out of stock",
         description:
           "This product is approved, but it currently has no stock available.",
-        container:
-          "border-amber-200 bg-amber-50",
-        iconContainer:
-          "bg-amber-100 text-amber-700",
-        titleColor:
-          "text-amber-900",
-        descriptionColor:
-          "text-amber-700",
+        container: "border-amber-200 bg-amber-50",
+        iconContainer: "bg-amber-100 text-amber-700",
+        titleColor: "text-amber-900",
+        descriptionColor: "text-amber-700",
       };
     }
 
@@ -405,14 +363,10 @@ export default function EditProductPage() {
         title: "Product approved",
         description:
           "Your product has been approved and is currently available to customers.",
-        container:
-          "border-emerald-200 bg-emerald-50",
-        iconContainer:
-          "bg-emerald-100 text-emerald-700",
-        titleColor:
-          "text-emerald-900",
-        descriptionColor:
-          "text-emerald-700",
+        container: "border-emerald-200 bg-emerald-50",
+        iconContainer: "bg-emerald-100 text-emerald-700",
+        titleColor: "text-emerald-900",
+        descriptionColor: "text-emerald-700",
       };
     }
 
@@ -421,14 +375,10 @@ export default function EditProductPage() {
       title: "Pending admin approval",
       description:
         "This product is waiting for admin approval. It will not be visible to customers until it is approved.",
-      container:
-        "border-amber-200 bg-amber-50",
-      iconContainer:
-        "bg-amber-100 text-amber-700",
-      titleColor:
-        "text-amber-900",
-      descriptionColor:
-        "text-amber-700",
+      container: "border-amber-200 bg-amber-50",
+      iconContainer: "bg-amber-100 text-amber-700",
+      titleColor: "text-amber-900",
+      descriptionColor: "text-amber-700",
     };
   };
 
@@ -461,7 +411,6 @@ export default function EditProductPage() {
             className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-emerald-700"
           >
             <ArrowLeft size={17} />
-
             Back to Products
           </button>
         </div>
@@ -470,10 +419,7 @@ export default function EditProductPage() {
         <section className="mb-8 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 shadow-sm sm:p-8">
           <div className="flex items-start gap-4">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-100">
-              <Package
-                size={27}
-                className="text-emerald-700"
-              />
+              <Package size={27} className="text-emerald-700" />
             </div>
 
             <div>
@@ -486,8 +432,7 @@ export default function EditProductPage() {
               </h1>
 
               <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-                Update your product details, pricing,
-                stock and images.
+                Update your product details, pricing, stock and images.
               </p>
             </div>
           </div>
@@ -503,10 +448,7 @@ export default function EditProductPage() {
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-2">
-                        <ImagePlus
-                          size={19}
-                          className="text-emerald-700"
-                        />
+                        <ImagePlus size={19} className="text-emerald-700" />
 
                         <h2 className="font-bold text-slate-900">
                           Product Images
@@ -514,14 +456,12 @@ export default function EditProductPage() {
                       </div>
 
                       <p className="mt-1 text-sm text-slate-500">
-                        Manage your product photos
-                        and choose a primary image.
+                        Manage your product photos and choose a primary image.
                       </p>
                     </div>
 
                     <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
-                      {images.length +
-                        selectedImages.length}
+                      {images.length + selectedImages.length}
                       /6
                     </span>
                   </div>
@@ -537,13 +477,8 @@ export default function EditProductPage() {
                       >
                         <div className="relative aspect-square">
                           <Image
-                            src={getImageUrl(
-                              image.url,
-                            )}
-                            alt={
-                              form.title ||
-                              "Product image"
-                            }
+                            src={getImageUrl(image.url)}
+                            alt={form.title || "Product image"}
                             fill
                             sizes="(max-width: 640px) 50vw, 33vw"
                             className="object-cover transition duration-500 group-hover:scale-105"
@@ -551,11 +486,7 @@ export default function EditProductPage() {
 
                           {image.isPrimary && (
                             <div className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-emerald-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
-                              <Star
-                                size={11}
-                                className="fill-current"
-                              />
-
+                              <Star size={11} className="fill-current" />
                               Primary
                             </div>
                           )}
@@ -563,29 +494,17 @@ export default function EditProductPage() {
                           {!image.isPrimary && (
                             <button
                               type="button"
-                              onClick={() =>
-                                handleSetPrimary(
-                                  image.id,
-                                )
-                              }
-                              disabled={
-                                settingPrimaryId ===
-                                image.id
-                              }
+                              onClick={() => handleSetPrimary(image.id)}
+                              disabled={settingPrimaryId === image.id}
                               className="absolute bottom-2.5 left-2.5 right-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/95 px-2 py-2 text-xs font-bold text-slate-700 opacity-100 shadow-sm backdrop-blur-sm transition hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:opacity-0 sm:group-hover:opacity-100"
                             >
-                              {settingPrimaryId ===
-                              image.id ? (
-                                <Loader2
-                                  size={13}
-                                  className="animate-spin"
-                                />
+                              {settingPrimaryId === image.id ? (
+                                <Loader2 size={13} className="animate-spin" />
                               ) : (
                                 <Star size={13} />
                               )}
 
-                              {settingPrimaryId ===
-                              image.id
+                              {settingPrimaryId === image.id
                                 ? "Setting..."
                                 : "Make Primary"}
                             </button>
@@ -593,24 +512,13 @@ export default function EditProductPage() {
 
                           <button
                             type="button"
-                            onClick={() =>
-                              handleDeleteImage(
-                                image.id,
-                              )
-                            }
-                            disabled={
-                              deletingImageId ===
-                              image.id
-                            }
+                            onClick={() => handleDeleteImage(image.id)}
+                            disabled={deletingImageId === image.id}
                             aria-label="Delete image"
                             className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-500 opacity-100 shadow-sm backdrop-blur-sm transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60 sm:opacity-0 sm:group-hover:opacity-100"
                           >
-                            {deletingImageId ===
-                            image.id ? (
-                              <Loader2
-                                size={14}
-                                className="animate-spin"
-                              />
+                            {deletingImageId === image.id ? (
+                              <Loader2 size={14} className="animate-spin" />
                             ) : (
                               <Trash2 size={14} />
                             )}
@@ -620,49 +528,39 @@ export default function EditProductPage() {
                     ))}
 
                     {/* New image previews */}
-                    {selectedImages.map(
-                      (image, index) => (
-                        <div
-                          key={`${image.file.name}-${index}`}
-                          className="group relative overflow-hidden rounded-2xl border-2 border-dashed border-emerald-200 bg-emerald-50/30"
-                        >
-                          <div className="relative aspect-square">
-                            <Image
-                              src={image.preview}
-                              alt={`New image ${
-                                index + 1
-                              }`}
-                              fill
-                              unoptimized
-                              sizes="(max-width: 640px) 50vw, 33vw"
-                              className="object-cover"
-                            />
+                    {selectedImages.map((image, index) => (
+                      <div
+                        key={`${image.file.name}-${index}`}
+                        className="group relative overflow-hidden rounded-2xl border-2 border-dashed border-emerald-200 bg-emerald-50/30"
+                      >
+                        <div className="relative aspect-square">
+                          <Image
+                            src={image.preview}
+                            alt={`New image ${index + 1}`}
+                            fill
+                            unoptimized
+                            sizes="(max-width: 640px) 50vw, 33vw"
+                            className="object-cover"
+                          />
 
-                            <div className="absolute left-2.5 top-2.5 rounded-full bg-emerald-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
-                              New
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                removeSelectedImage(
-                                  index,
-                                )
-                              }
-                              className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-500 shadow-sm backdrop-blur-sm transition hover:bg-red-50 hover:text-red-600"
-                              aria-label="Remove selected image"
-                            >
-                              <X size={15} />
-                            </button>
+                          <div className="absolute left-2.5 top-2.5 rounded-full bg-emerald-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
+                            New
                           </div>
+
+                          <button
+                            type="button"
+                            onClick={() => removeSelectedImage(index)}
+                            className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-500 shadow-sm backdrop-blur-sm transition hover:bg-red-50 hover:text-red-600"
+                            aria-label="Remove selected image"
+                          >
+                            <X size={15} />
+                          </button>
                         </div>
-                      ),
-                    )}
+                      </div>
+                    ))}
 
                     {/* Add images */}
-                    {images.length +
-                      selectedImages.length <
-                      6 && (
+                    {images.length + selectedImages.length < 6 && (
                       <label className="group flex aspect-square cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 p-4 text-center transition hover:border-emerald-300 hover:bg-emerald-50/50">
                         <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm transition group-hover:bg-emerald-100">
                           <Upload
@@ -683,9 +581,7 @@ export default function EditProductPage() {
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
                           multiple
-                          onChange={
-                            handleImageSelection
-                          }
+                          onChange={handleImageSelection}
                           className="hidden"
                         />
                       </label>
@@ -697,11 +593,8 @@ export default function EditProductPage() {
                       <span className="font-semibold text-slate-700">
                         Image tips:
                       </span>{" "}
-                      You can upload up to 6
-                      images. Your primary image
-                      will be used as the main
-                      product photo throughout the
-                      marketplace.
+                      You can upload up to 6 images. Your primary image will be
+                      used as the main product photo throughout the marketplace.
                     </p>
                   </div>
                 </div>
@@ -715,8 +608,7 @@ export default function EditProductPage() {
                   </h2>
 
                   <p className="mt-1 text-sm text-slate-500">
-                    Give customers the information
-                    they need to understand your
+                    Give customers the information they need to understand your
                     product.
                   </p>
                 </div>
@@ -776,8 +668,7 @@ export default function EditProductPage() {
                   </h2>
 
                   <p className="mt-1 text-sm text-slate-500">
-                    Manage your product price and
-                    available stock.
+                    Manage your product price and available stock.
                   </p>
                 </div>
 
@@ -828,20 +719,13 @@ export default function EditProductPage() {
                       className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
                       required
                     >
-                      <option value="">
-                        Select category
-                      </option>
+                      <option value="">Select category</option>
 
-                      {categories.map(
-                        (category) => (
-                          <option
-                            key={category.id}
-                            value={category.id}
-                          >
-                            {category.name}
-                          </option>
-                        ),
-                      )}
+                      {categories.map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {category.name}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
@@ -881,9 +765,7 @@ export default function EditProductPage() {
                   </div>
 
                   <div className="min-w-0">
-                    <h2
-                      className={`font-bold ${status.titleColor}`}
-                    >
+                    <h2 className={`font-bold ${status.titleColor}`}>
                       {status.title}
                     </h2>
 
@@ -900,10 +782,8 @@ export default function EditProductPage() {
                     <span className="font-semibold text-slate-800">
                       Approval is managed by admins.
                     </span>{" "}
-                    Sellers cannot manually make a
-                    product available. This helps
-                    keep the marketplace safe and
-                    ensures products are reviewed
+                    Sellers cannot manually make a product available. This helps
+                    keep the marketplace safe and ensures products are reviewed
                     before being published.
                   </p>
                 </div>
@@ -917,14 +797,11 @@ export default function EditProductPage() {
                   </div>
 
                   <div>
-                    <h2 className="font-bold">
-                      Ready to save your changes?
-                    </h2>
+                    <h2 className="font-bold">Ready to save your changes?</h2>
 
                     <p className="mt-1 text-sm leading-5 text-slate-400">
-                      Your updated product
-                      information will be saved to
-                      your seller account.
+                      Your updated product information will be saved to your
+                      seller account.
                     </p>
                   </div>
                 </div>
@@ -946,17 +823,12 @@ export default function EditProductPage() {
                   >
                     {saving ? (
                       <>
-                        <Loader2
-                          size={17}
-                          className="animate-spin"
-                        />
-
+                        <Loader2 size={17} className="animate-spin" />
                         Saving...
                       </>
                     ) : (
                       <>
                         <Save size={17} />
-
                         Save Changes
                       </>
                     )}

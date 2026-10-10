@@ -5,15 +5,30 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/auth/authContext";
 import { useEffect } from "react";
 import {
-  LayoutDashboard, Users, Store, Package, ShoppingBag,
-  ClipboardList, Settings, ChevronRight, Shield,
-  CreditCard, Star, Flag, Tag,
+  LayoutDashboard,
+  Users,
+  Store,
+  Package,
+  ShoppingBag,
+  ClipboardList,
+  Settings,
+  ChevronRight,
+  Shield,
+  CreditCard,
+  Star,
+  Flag,
+  Tag,
 } from "lucide-react";
 
 const navItems = [
-  { label: "Overview", href: "/admin", icon: LayoutDashboard },
-  { label: "Users", href: "/admin/users", icon: Users },
-  { label: "Seller Requests", href: "/dashboard/admin/seller-requests", icon: ClipboardList },
+  { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
+   { label: "Hero-Section", href: "/dashboard/admin/hero-section", icon: Store },
+  { label: "Users", href: "/dashboard/admin/users", icon: Users },
+  {
+    label: "Seller Requests",
+    href: "/dashboard/admin/seller-requests",
+    icon: ClipboardList,
+  },
   { label: "Sellers", href: "/dashboard/admin/sellers", icon: Store },
   { label: "Products", href: "/dashboard/admin/products", icon: Package },
   { label: "Categories", href: "/dashboard/admin/categories", icon: Tag },
@@ -24,14 +39,23 @@ const navItems = [
   { label: "Settings", href: "/dashboard/admin/settings", icon: Settings },
 ];
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    if (user === null) { router.push("/auth/login"); return; }
-    if (user && user.role !== "ADMIN") { router.push("/dashboard"); }
+    if (user === null) {
+      router.push("/auth/login");
+      return;
+    }
+    if (user && user.role !== "ADMIN") {
+      router.push("/dashboard");
+    }
   }, [user, router]);
 
   if (!user || user.role !== "ADMIN") return null;
@@ -55,7 +79,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 key={href}
                 href={href}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${
-                  active ? "bg-emerald-600 text-white" : "text-gray-300 hover:bg-gray-800 hover:text-white"
+                  active
+                    ? "bg-emerald-600 text-white"
+                    : "text-gray-300 hover:bg-gray-800 hover:text-white"
                 }`}
               >
                 <Icon size={17} />
@@ -85,7 +111,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               key={href}
               href={href}
               className={`text-xs px-3 py-1.5 rounded-lg whitespace-nowrap ${
-                pathname === href ? "bg-emerald-600 text-white" : "text-gray-300"
+                pathname === href
+                  ? "bg-emerald-600 text-white"
+                  : "text-gray-300"
               }`}
             >
               {label}

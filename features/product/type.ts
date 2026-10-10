@@ -46,6 +46,7 @@ export type CreateProductData = {
   }[];
   imageUrl: string;
   stock: number;
+  colors?: string[];
 };
 
 export type ProductData = {

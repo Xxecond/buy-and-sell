@@ -1,4 +1,5 @@
 "use client";
+
 import {
   createContext,
   useCallback,
@@ -7,6 +8,7 @@ import {
   useState,
   ReactNode,
 } from "react";
+
 import {
   getNotifications,
   getUnreadNotificationCount,
@@ -14,7 +16,9 @@ import {
   markNotificationAsRead,
   Notification,
 } from "@/features/notification/services/notification";
+
 import { useAuth } from "@/contexts/auth/authContext";
+
 interface NotificationContextType {
   notifications: Notification[];
   unreadCount: number;
@@ -23,27 +27,44 @@ interface NotificationContextType {
   markAsRead: (notificationId: number) => Promise<void>;
   markAllAsRead: () => Promise<void>;
 }
-const NotificationContext = createContext<NotificationContextType | undefined>(
-  undefined,
-);
-export function NotificationProvider({ children }: { children: ReactNode }) {
+
+const NotificationContext = createContext<
+  NotificationContextType | undefined
+>(undefined);
+
+export function NotificationProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const { user, loading: authLoading } = useAuth();
+
+  // Depend on the stable user ID instead of the entire user object.
+  const userId = user?.id;
+
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  /**
+   * Fetch notifications and unread notification count.
+   */
   const refreshNotifications = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setNotifications([]);
       setUnreadCount(0);
       setLoading(false);
       return;
     }
+
     try {
       setLoading(true);
+
       const [notificationData, unreadData] = await Promise.all([
         getNotifications(),
         getUnreadNotificationCount(),
       ]);
+
       setNotifications(notificationData);
       setUnreadCount(unreadData);
     } catch (error) {
@@ -51,48 +72,80 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [userId]);
+
+  /**
+   * Fetch notifications when authentication finishes
+   * or when the authenticated user changes.
+   */
+  useEffect(() => {
+    if (authLoading) {
+      return;
+    }
+
+    void refreshNotifications();
+  }, [authLoading, refreshNotifications]);
+
+  /**
+   * Mark an individual notification as read.
+   */
   const markAsRead = async (notificationId: number) => {
-    if (!user) return;
+    if (!userId) {
+      return;
+    }
+
     const notification = notifications.find(
       (item) => item.id === notificationId,
     );
+
     if (!notification || notification.isRead) {
       return;
     }
+
     try {
-      const updatedNotification = await markNotificationAsRead(notificationId);
-      setNotifications((current) =>
-        current.map((item) =>
-          item.id === notificationId ? updatedNotification : item,
+      const updatedNotification =
+        await markNotificationAsRead(notificationId);
+
+      setNotifications((currentNotifications) =>
+        currentNotifications.map((item) =>
+          item.id === notificationId
+            ? updatedNotification
+            : item,
         ),
       );
-      setUnreadCount((current) => (current > 0 ? current - 1 : 0));
+
+      setUnreadCount((currentCount) =>
+        currentCount > 0 ? currentCount - 1 : 0,
+      );
     } catch (error) {
       console.error("Failed to mark notification as read:", error);
     }
   };
+
+  /**
+   * Mark every notification as read.
+   */
   const markAllAsRead = async () => {
-    if (!user || unreadCount === 0) return;
+    if (!userId || unreadCount === 0) {
+      return;
+    }
+
     try {
       await markAllNotificationsAsRead();
-      setNotifications((current) =>
-        current.map((notification) => ({
+
+      setNotifications((currentNotifications) =>
+        currentNotifications.map((notification) => ({
           ...notification,
           isRead: true,
         })),
       );
+
       setUnreadCount(0);
     } catch (error) {
       console.error("Failed to mark all notifications as read:", error);
     }
   };
-  useEffect(() => {
-    if (authLoading) {
-      return;
-    }
-    refreshNotifications();
-  }, [authLoading, refreshNotifications]);
+
   return (
     <NotificationContext.Provider
       value={{
@@ -108,12 +161,15 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     </NotificationContext.Provider>
   );
 }
+
 export function useNotifications() {
   const context = useContext(NotificationContext);
+
   if (!context) {
     throw new Error(
       "useNotifications must be used inside NotificationProvider",
     );
   }
+
   return context;
 }

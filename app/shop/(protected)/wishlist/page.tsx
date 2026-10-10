@@ -109,7 +109,7 @@ export default function WishlistPage() {
                     {/* Image */}
                     <div className="relative h-48 overflow-hidden bg-gray-100 sm:h-56 lg:h-64">
                       <Link
-                        href={`/product/${product.id}`}
+                        href={`/shop/products/${product.id}`}
                         className="block h-full w-full"
                       >
                         {product.imageUrl ? (
@@ -150,7 +150,7 @@ export default function WishlistPage() {
 
                     {/* Product Info */}
                     <div className="p-3.5 lg:p-4">
-                      <Link href={`/product/${product.id}`}>
+                      <Link href={`/shop/products/${product.id}`}>
                         <h2 className="line-clamp-2 min-h-[40px] text-sm font-semibold leading-5 text-gray-800 transition hover:text-emerald-700 lg:text-base">
                           {product.title}
                         </h2>

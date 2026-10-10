@@ -1,603 +1,725 @@
 "use client";
-
-import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
 import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ChevronRight,
   CreditCard,
-  Smartphone,
+  Loader2,
+  LockKeyhole,
   MapPin,
-  Building2,
   Package,
   ShieldCheck,
-  ChevronRight,
+  ShoppingBag,
+  Truck,
+  Wallet,
+  Building2,
 } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-
-import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/cart/cartContext";
-import { createOrder } from "@/features/order/services/order";
-import { initializeMockPayment } from "@/features/payment/services/payment";
-import { PaymentMethod } from "@/features/order/type";
 import { getImageUrl } from "@/lib/imageUrl";
-
-type Address = {
-  fullName: string;
+import { initializeMockPayment } from "@/features/payment/services/payment";
+import { createOrder } from "@/features/order/services/order";
+import { Button } from "@/components/ui/button";
+import type { PaymentMethod } from "@/features/order/type";
+type DeliveryDetails = {
+  recipientName: string;
   phone: string;
   address: string;
   city: string;
   region: string;
 };
-
-const regions = [
-  "Greater Accra",
-  "Ashanti",
-  "Ahafo",
-  "Bono",
-  "Bono East",
-  "Central",
-  "Eastern",
-  "Northern",
-  "North East",
-  "Oti",
-  "Savannah",
-  "Upper East",
-  "Upper West",
-  "Volta",
-  "Western",
-  "Western North",
+const initialDeliveryDetails: DeliveryDetails = {
+  recipientName: "",
+  phone: "",
+  address: "",
+  city: "",
+  region: "",
+};
+const FREE_SHIPPING_THRESHOLD = 200;
+const SHIPPING_FEE = 20;
+const paymentOptions: {
+  value: PaymentMethod;
+  label: string;
+  description: string;
+  icon: typeof Wallet;
+  disabled: boolean;
+}[] = [
+  {
+    value: "MOBILE_MONEY",
+    label: "Mobile Money",
+    description: "Available for testing using mock payments.",
+    icon: Wallet,
+    disabled: false,
+  },
+  {
+    value: "CARD",
+    label: "Debit or Credit Card",
+    description: "Coming soon. Card payments are not available yet.",
+    icon: CreditCard,
+    disabled: true,
+  },
+  {
+    value: "BANK_TRANSFER",
+    label: "Bank Transfer",
+    description: "Coming soon. Bank transfer is not available yet.",
+    icon: Building2,
+    disabled: true,
+  },
 ];
-
 export default function CheckoutPage() {
-  const { items, cartCount } = useCart();
-
-  const router = useRouter();
-
-  const [address, setAddress] = useState<Address>({
-    fullName: "",
-    phone: "",
-    address: "",
-    city: "",
-    region: "",
-  });
-
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(
-    null,
+  const { items, cartCount, loading } = useCart();
+  const [deliveryDetails, setDeliveryDetails] = useState<DeliveryDetails>(
+    initialDeliveryDetails,
   );
-
-  const [loading, setLoading] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "">("");
+  const [processing, setProcessing] = useState(false);
   const [error, setError] = useState("");
-
-  /*
-   * These values are only for displaying
-   * the current cart summary.
-   *
-   * The backend remains the source of truth
-   * for product prices, stock, shipping and
-   * the final order total.
-   */
   const subtotal = items.reduce(
-    (sum, item) => sum + Number(item.product.price) * item.quantity,
+    (total, item) => total + Number(item.product.price) * item.quantity,
     0,
   );
-
-  const shipping = subtotal >= 200 ? 0 : 20;
-
-  const estimatedTotal = subtotal + shipping;
-
-  const updateAddress = (field: keyof Address, value: string) => {
-    setAddress((current) => ({
-      ...current,
+  const shipping =
+    subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD
+      ? 0
+      : SHIPPING_FEE;
+  const total = subtotal + shipping;
+  const hasUnavailableItems = items.some(
+    (item) =>
+      !item.product.available ||
+      item.product.stock <= 0 ||
+      item.quantity > item.product.stock,
+  );
+  const remainingForFreeShipping = Math.max(
+    0,
+    FREE_SHIPPING_THRESHOLD - subtotal,
+  );
+  const shippingProgress = Math.min(
+    100,
+    (subtotal / FREE_SHIPPING_THRESHOLD) * 100,
+  );
+  const updateDeliveryDetails = (
+    field: keyof DeliveryDetails,
+    value: string,
+  ) => {
+    setDeliveryDetails((previous) => ({
+      ...previous,
       [field]: value,
     }));
   };
-
-  const handlePlaceOrder = async () => {
+  const formatPrice = (price: number) =>
+    `GH₵ ${price.toLocaleString("en-GH", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setError("");
-
+    if (processing) {
+      return;
+    }
     if (items.length === 0) {
-      setError("Your cart is empty.");
+      setError("Your cart is empty. Add products before checking out.");
       return;
     }
-
-    const requiredFields = [
-      address.fullName,
-      address.phone,
-      address.address,
-      address.city,
-      address.region,
-    ];
-
-    if (requiredFields.some((field) => !field.trim())) {
-      setError("Please complete all delivery information before continuing.");
-
+    if (hasUnavailableItems) {
+      setError(
+        "Some products are unavailable or exceed the available stock. Please update your cart.",
+      );
       return;
     }
-
     if (!paymentMethod) {
       setError("Please select a payment method.");
-
       return;
     }
-
-    setLoading(true);
-
+    const selectedPaymentOption = paymentOptions.find(
+      (option) => option.value === paymentMethod,
+    );
+    if (!selectedPaymentOption || selectedPaymentOption.disabled) {
+      setError("This payment method is not available yet.");
+      return;
+    }
+    if (paymentMethod !== "MOBILE_MONEY") {
+      setError(
+        "Only Mobile Money is available at the moment. Please select Mobile Money.",
+      );
+      return;
+    }
+    if (
+      !deliveryDetails.recipientName.trim() ||
+      !deliveryDetails.phone.trim() ||
+      !deliveryDetails.address.trim() ||
+      !deliveryDetails.city.trim() ||
+      !deliveryDetails.region.trim()
+    ) {
+      setError("Please complete all delivery details.");
+      return;
+    }
+    if (deliveryDetails.phone.trim().length < 7) {
+      setError("Please enter a valid phone number.");
+      return;
+    }
+    setProcessing(true);
     try {
-      /*
-       * We intentionally do NOT send:
-       *
-       * - cart items
-       * - product prices
-       * - total
-       * - buyer ID
-       *
-       * The backend gets the authenticated
-       * user's cart directly from the database.
-       */
       const order = await createOrder({
-        recipientName: address.fullName.trim(),
-
-        phone: address.phone.trim(),
-
-        address: address.address.trim(),
-
-        city: address.city.trim(),
-
-        region: address.region,
-
+        recipientName: deliveryDetails.recipientName.trim(),
+        phone: deliveryDetails.phone.trim(),
+        address: deliveryDetails.address.trim(),
+        city: deliveryDetails.city.trim(),
+        region: deliveryDetails.region.trim(),
         paymentMethod,
       });
-
-      /*
-       * The order has now been created with
-       * paymentStatus = PENDING.
-       *
-       * Now initialize the Paystack transaction.
-       */
+      console.log("Created order:", order);
       const payment = await initializeMockPayment(order.id);
-
-      /*
-       * Send the buyer to Paystack.
-       *
-       * Paystack will handle the actual
-       * payment process.
-       */
+      console.log("Payment response:", payment);
+      if (!payment.authorizationUrl) {
+        throw new Error("Payment authorization URL was not returned.");
+      }
       window.location.href = payment.authorizationUrl;
     } catch (err: unknown) {
-      const error = err as {
-        response?: {
-          data?: {
-            message?: string;
-            error?: string;
-          };
-        };
-      };
-
-      setError(
-        error.response?.data?.message ??
-          error.response?.data?.error ??
-          "We couldn't start your payment. Please try again.",
-      );
-
-      setLoading(false);
+      console.error("Checkout error:", err);
+      const message =
+        err instanceof Error
+          ? err.message
+          : "We couldn't process your order. Please try again.";
+      setError(message);
+      setProcessing(false);
     }
   };
-
-  /*
-   * Empty cart
-   */
-  if (items.length === 0) {
+  if (loading) {
     return (
-      <div className="flex min-h-[65vh] flex-col items-center justify-center px-4 text-center">
-        <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-gray-100">
-          <Package size={36} className="text-gray-400" />
+      <main className="min-h-screen bg-slate-50">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+          <div className="mb-8 h-5 w-40 animate-pulse rounded bg-slate-200" />
+          <div className="mb-8 space-y-3">
+            <div className="h-9 w-64 animate-pulse rounded-lg bg-slate-200" />
+            <div className="h-4 w-80 max-w-full animate-pulse rounded bg-slate-200" />
+          </div>
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="space-y-6">
+              {[1, 2, 3].map((item) => (
+                <div
+                  key={item}
+                  className="h-64 animate-pulse rounded-3xl border border-slate-100 bg-white"
+                />
+              ))}
+            </div>
+            <div className="h-96 animate-pulse rounded-3xl border border-slate-100 bg-white" />
+          </div>
         </div>
-
-        <h1 className="mb-2 text-2xl font-bold text-gray-800">
-          Your cart is empty
-        </h1>
-
-        <p className="mb-6 max-w-sm text-sm text-gray-500">
-          Add some products to your cart before proceeding to checkout.
-        </p>
-
-        <Link href="/shop/products">
-          <Button variant="special">Start Shopping</Button>
-        </Link>
-      </div>
+      </main>
     );
   }
-
+  if (items.length === 0) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-4 py-16 sm:px-6">
+        <div className="mx-auto max-w-xl rounded-3xl border border-slate-100 bg-white px-6 py-14 text-center shadow-sm sm:px-10">
+          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50">
+            <ShoppingBag className="h-9 w-9 text-emerald-700" />
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Your cart is empty
+          </h1>
+          <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-500">
+            Add some products to your cart before proceeding to checkout.
+          </p>
+          <Button
+            asChild
+            className="mt-8 h-12 rounded-xl bg-emerald-700 px-6 font-semibold text-white hover:bg-emerald-800"
+          >
+            <Link href="/shop/products">
+              Explore products
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+      </main>
+    );
+  }
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-6 lg:px-20 lg:py-8">
-      {/* Header */}
-
-      <div className="mx-auto mb-8 max-w-7xl">
-        <div className="mb-3 flex items-center gap-2 text-sm text-gray-500">
-          <Link href="/shop/cart" className="hover:text-emerald-700">
+    <main className="min-h-screen bg-slate-50 pb-16">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {/* Breadcrumbs */}
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-8 flex flex-wrap items-center gap-2 text-sm"
+        >
+          <Link
+            href="/shop/products"
+            className="text-slate-500 transition hover:text-emerald-700"
+          >
+            Shop
+          </Link>
+          <ChevronRight className="h-4 w-4 text-slate-300" />
+          <Link
+            href="/shop/cart"
+            className="text-slate-500 transition hover:text-emerald-700"
+          >
             Cart
           </Link>
-
-          <ChevronRight size={15} />
-
-          <span className="font-medium text-gray-800">Checkout</span>
-        </div>
-
-        <h1 className="text-2xl font-bold text-gray-900 lg:text-3xl">
-          Checkout
-        </h1>
-
-        <p className="mt-1 text-sm text-gray-500">
-          Complete your delivery details and review your order.
-        </p>
-      </div>
-
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Main */}
-
-        <div className="space-y-6 lg:col-span-2">
-          {/* Delivery Information */}
-
-          <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
-            <div className="mb-6 flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50">
-                <MapPin size={20} className="text-emerald-700" />
+          <ChevronRight className="h-4 w-4 text-slate-300" />
+          <span className="font-semibold text-emerald-700">Checkout</span>
+        </nav>
+        {/* Hero */}
+        <section className="relative mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-700 px-6 py-8 text-white shadow-sm sm:px-10 sm:py-10">
+          <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-white/5" />
+          <div className="pointer-events-none absolute -bottom-28 right-32 h-64 w-64 rounded-full bg-teal-300/10" />
+          <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+            <div>
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-emerald-50">
+                <LockKeyhole className="h-3.5 w-3.5" />
+                Secure checkout
               </div>
-
-              <div>
-                <h2 className="font-bold text-gray-900">
-                  Delivery Information
-                </h2>
-
-                <p className="mt-1 text-sm text-gray-500">
-                  Where should we deliver your order?
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {/* Full Name */}
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Full Name
-                </label>
-
-                <input
-                  type="text"
-                  value={address.fullName}
-                  onChange={(e) => updateAddress("fullName", e.target.value)}
-                  placeholder="Enter recipient's full name"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-                />
-              </div>
-
-              {/* Phone */}
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Phone Number
-                </label>
-
-                <input
-                  type="tel"
-                  value={address.phone}
-                  onChange={(e) => updateAddress("phone", e.target.value)}
-                  placeholder="e.g. 024 123 4567"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-                />
-              </div>
-
-              {/* Street Address */}
-
-              <div className="md:col-span-2">
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Street Address
-                </label>
-
-                <input
-                  type="text"
-                  value={address.address}
-                  onChange={(e) => updateAddress("address", e.target.value)}
-                  placeholder="e.g. House No. 12, 10th Avenue"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-                />
-              </div>
-
-              {/* Town / City */}
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Town / City
-                </label>
-
-                <input
-                  type="text"
-                  value={address.city}
-                  onChange={(e) => updateAddress("city", e.target.value)}
-                  placeholder="e.g. McCarthy Hill"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-                />
-              </div>
-
-              {/* Region */}
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Region
-                </label>
-
-                <select
-                  value={address.region}
-                  onChange={(e) => updateAddress("region", e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-                >
-                  <option value="">Select your region</option>
-
-                  {regions.map((region) => (
-                    <option key={region} value={region}>
-                      {region}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </section>
-
-          {/* Payment */}
-
-          <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
-            <div className="mb-6 flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50">
-                <CreditCard size={20} className="text-emerald-700" />
-              </div>
-
-              <div>
-                <h2 className="font-bold text-gray-900">Payment Method</h2>
-
-                <p className="mt-1 text-sm text-gray-500">
-                  Choose how you would like to pay.
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {/* Mobile Money */}
-
-              <label
-                className={`flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition ${
-                  paymentMethod === "MOBILE_MONEY"
-                    ? "border-emerald-500 bg-emerald-50/50"
-                    : "border-gray-200 hover:bg-gray-50"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="payment"
-                  value="mobile"
-                  checked={paymentMethod === "MOBILE_MONEY"}
-                  onChange={() => setPaymentMethod("MOBILE_MONEY")}
-                  className="h-4 w-4 accent-emerald-700"
-                />
-
-                <Smartphone size={21} className="text-gray-600" />
-
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-gray-800">
-                    Mobile Money
-                  </p>
-
-                  <p className="text-xs text-gray-500">
-                    MTN MoMo, Telecel Cash and AirtelTigo
-                  </p>
-                </div>
-              </label>
-
-              {/* Card */}
-
-              <label
-                className={`flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition ${
-                  paymentMethod === "CARD"
-                    ? "border-emerald-500 bg-emerald-50/50"
-                    : "border-gray-200 hover:bg-gray-50"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="payment"
-                  value="card"
-                  checked={paymentMethod === "CARD"}
-                  onChange={() => setPaymentMethod("CARD")}
-                  className="h-4 w-4 accent-emerald-700"
-                />
-
-                <CreditCard size={21} className="text-gray-600" />
-
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-gray-800">Card</p>
-
-                  <p className="text-xs text-gray-500">Visa and Mastercard</p>
-                </div>
-              </label>
-
-              {/* Bank Transfer */}
-
-              <label
-                className={`flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition ${
-                  paymentMethod === "BANK_TRANSFER"
-                    ? "border-emerald-500 bg-emerald-50/50"
-                    : "border-gray-200 hover:bg-gray-50"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="payment"
-                  value="transfer"
-                  checked={paymentMethod === "BANK_TRANSFER"}
-                  onChange={() => setPaymentMethod("BANK_TRANSFER")}
-                  className="h-4 w-4 accent-emerald-700"
-                />
-
-                <Building2 size={21} className="text-gray-600" />
-
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-gray-800">
-                    Bank Transfer
-                  </p>
-
-                  <p className="text-xs text-gray-500">
-                    Pay directly from your bank
-                  </p>
-                </div>
-              </label>
-            </div>
-
-            <div className="mt-4 flex items-start gap-2 rounded-xl bg-gray-50 p-3">
-              <ShieldCheck
-                size={17}
-                className="mt-0.5 shrink-0 text-emerald-700"
-              />
-
-              <p className="text-xs leading-5 text-gray-500">
-                Secure payment processing is handled securely through Paystack.
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                Complete your order
+              </h1>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-50/90 sm:text-base">
+                Provide your delivery details, select your preferred payment
+                method, and review your order.
               </p>
             </div>
-          </section>
-        </div>
-
-        {/* Order Summary */}
-
-        <aside className="lg:sticky lg:top-6 lg:h-fit">
-          <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
-            <div className="mb-5 flex items-center justify-between">
+            <div className="flex items-center gap-3 self-start rounded-2xl border border-white/15 bg-white/10 px-4 py-3 sm:self-auto">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
+                <ShoppingBag className="h-5 w-5" />
+              </div>
               <div>
-                <h2 className="font-bold text-gray-900">Order Summary</h2>
-
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="text-xs text-emerald-100">Your order</p>
+                <p className="mt-0.5 text-lg font-bold">
                   {cartCount} {cartCount === 1 ? "item" : "items"}
                 </p>
               </div>
-
-              <Link
-                href="/shop/cart"
-                className="text-sm font-medium text-emerald-700 hover:underline"
-              >
-                Edit Cart
-              </Link>
             </div>
-
-            {/* Items */}
-
-            <div className="mb-5 max-h-72 space-y-4 overflow-y-auto pr-1">
-              {items.map((item) => (
-                <div key={item.id} className="flex items-center gap-3">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100">
-                    {item.product.imageUrl ? (
-                      <img
-                        src={getImageUrl(item.product.imageUrl)}
-                        alt={item.product.title}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <Package size={20} className="text-gray-400" />
-                    )}
+          </div>
+        </section>
+        <form onSubmit={handleSubmit}>
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+            {/* Left column */}
+            <div className="space-y-6">
+              {/* Delivery information */}
+              <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
+                <div className="mb-6 flex items-start gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50">
+                    <MapPin className="h-5 w-5 text-emerald-700" />
                   </div>
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-gray-800">
-                      {item.product.title}
-                    </p>
-
-                    <p className="mt-1 text-xs text-gray-500">
-                      Qty: {item.quantity}
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">
+                      Delivery information
+                    </h2>
+                    <p className="mt-1 text-sm leading-5 text-slate-500">
+                      Where should we deliver your order?
                     </p>
                   </div>
-
-                  <p className="shrink-0 text-sm font-semibold text-gray-800">
-                    ₵
-                    {(
-                      Number(item.product.price) * item.quantity
-                    ).toLocaleString()}
+                </div>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="recipientName"
+                      className="mb-2 block text-sm font-semibold text-slate-700"
+                    >
+                      Full name
+                    </label>
+                    <input
+                      id="recipientName"
+                      name="recipientName"
+                      type="text"
+                      autoComplete="name"
+                      required
+                      value={deliveryDetails.recipientName}
+                      onChange={(event) =>
+                        updateDeliveryDetails(
+                          "recipientName",
+                          event.target.value,
+                        )
+                      }
+                      placeholder="Enter the recipient's full name"
+                      className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="phone"
+                      className="mb-2 block text-sm font-semibold text-slate-700"
+                    >
+                      Phone number
+                    </label>
+                    <input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      autoComplete="tel"
+                      required
+                      value={deliveryDetails.phone}
+                      onChange={(event) =>
+                        updateDeliveryDetails("phone", event.target.value)
+                      }
+                      placeholder="e.g. 024 123 4567"
+                      className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+                    />
+                    <p className="mt-2 text-xs leading-5 text-slate-500">
+                      Use a number the delivery person can reach you on.
+                    </p>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="address"
+                      className="mb-2 block text-sm font-semibold text-slate-700"
+                    >
+                      Street address
+                    </label>
+                    <input
+                      id="address"
+                      name="address"
+                      type="text"
+                      autoComplete="street-address"
+                      required
+                      value={deliveryDetails.address}
+                      onChange={(event) =>
+                        updateDeliveryDetails("address", event.target.value)
+                      }
+                      placeholder="House number, street name, or landmark"
+                      className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="city"
+                      className="mb-2 block text-sm font-semibold text-slate-700"
+                    >
+                      City or town
+                    </label>
+                    <input
+                      id="city"
+                      name="city"
+                      type="text"
+                      autoComplete="address-level2"
+                      required
+                      value={deliveryDetails.city}
+                      onChange={(event) =>
+                        updateDeliveryDetails("city", event.target.value)
+                      }
+                      placeholder="e.g. Accra"
+                      className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="region"
+                      className="mb-2 block text-sm font-semibold text-slate-700"
+                    >
+                      Region
+                    </label>
+                    <input
+                      id="region"
+                      name="region"
+                      type="text"
+                      autoComplete="address-level1"
+                      required
+                      value={deliveryDetails.region}
+                      onChange={(event) =>
+                        updateDeliveryDetails("region", event.target.value)
+                      }
+                      placeholder="e.g. Greater Accra"
+                      className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+                    />
+                  </div>
+                </div>
+              </section>
+              {/* Payment method */}
+              <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
+                <div className="mb-6 flex items-start gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50">
+                    <CreditCard className="h-5 w-5 text-emerald-700" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">
+                      Payment method
+                    </h2>
+                    <p className="mt-1 text-sm leading-5 text-slate-500">
+                      Choose how you want to pay for your order.
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  {paymentOptions.map((option) => {
+                    const Icon = option.icon;
+                    const selected = paymentMethod === option.value;
+                    return (
+                      <label
+                        key={option.value}
+                        className={`flex items-start gap-4 rounded-2xl border p-4 transition ${
+                          option.disabled
+                            ? "cursor-not-allowed border-slate-200 bg-slate-50 opacity-60"
+                            : `cursor-pointer ${
+                                selected
+                                  ? "border-emerald-600 bg-emerald-50/60 ring-1 ring-emerald-600"
+                                  : "border-slate-200 hover:border-emerald-300"
+                              }`
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="paymentMethod"
+                          value={option.value}
+                          checked={selected}
+                          disabled={option.disabled}
+                          onChange={() => {
+                            setPaymentMethod(option.value);
+                            setError("");
+                          }}
+                          className="mt-1 h-4 w-4 accent-emerald-700 disabled:cursor-not-allowed"
+                        />
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm">
+                          <Icon className="h-5 w-5 text-emerald-700" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-bold text-slate-900">
+                            {option.label}
+                          </p>
+                          <p className="mt-1 text-sm leading-5 text-slate-500">
+                            {option.description}
+                          </p>
+                        </div>
+                        {selected && (
+                          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" />
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+                <p className="mt-4 text-xs leading-5 text-amber-700">
+                  Mock payments are for development and testing only. No real
+                  money is transferred.
+                </p>
+              </section>
+              {/* Order items */}
+              <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
+                <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50">
+                      <Package className="h-5 w-5 text-emerald-700" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-bold text-slate-900">
+                        Order items
+                      </h2>
+                      <p className="mt-1 text-sm text-slate-500">
+                        Review the products in your order.
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    href="/shop/cart"
+                    className="inline-flex items-center gap-1 self-start text-sm font-semibold text-emerald-700 transition hover:text-emerald-800 sm:self-center"
+                  >
+                    Edit cart
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  {items.map((item) => {
+                    const product = item.product;
+                    const imageUrl = getImageUrl(product.imageUrl);
+                    const lineTotal = Number(product.price) * item.quantity;
+                    return (
+                      <div
+                        key={product.id}
+                        className="flex gap-4 py-5 first:pt-0 last:pb-0"
+                      >
+                        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-slate-100 sm:h-24 sm:w-24">
+                          {imageUrl ? (
+                            <Image
+                              src={imageUrl}
+                              alt={product.title}
+                              fill
+                              sizes="(max-width: 640px) 80px, 96px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center">
+                              <ShoppingBag className="h-7 w-7 text-slate-300" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                          <div className="min-w-0">
+                            <h3 className="line-clamp-2 text-sm font-semibold text-slate-900 sm:text-base">
+                              {product.title}
+                            </h3>
+                            <p className="mt-2 text-sm text-slate-500">
+                              Quantity: {item.quantity}
+                            </p>
+                            {!product.available ||
+                            product.stock <= 0 ||
+                            item.quantity > product.stock ? (
+                              <p className="mt-1 text-xs font-medium text-red-600">
+                                {product.stock <= 0
+                                  ? "Out of stock"
+                                  : !product.available
+                                    ? "Currently unavailable"
+                                    : `Only ${product.stock} available`}
+                              </p>
+                            ) : null}
+                          </div>
+                          <p className="shrink-0 text-sm font-bold text-slate-900 sm:text-right">
+                            {formatPrice(lineTotal)}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+            {/* Right column */}
+            <aside className="space-y-6 lg:sticky lg:top-6">
+              <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
+                <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
+                  <h2 className="text-lg font-bold text-slate-900">
+                    Order summary
+                  </h2>
+                  <p className="mt-1 text-sm text-slate-500">
+                    A breakdown of your purchase.
                   </p>
                 </div>
-              ))}
-            </div>
-
-            {/* Totals */}
-
-            <div className="space-y-3 border-t border-gray-100 pt-5">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Subtotal</span>
-
-                <span className="font-medium text-gray-800">
-                  ₵{subtotal.toLocaleString()}
-                </span>
+                <div className="space-y-4 px-5 py-6 sm:px-6">
+                  <div className="flex items-center justify-between gap-4 text-sm">
+                    <span className="text-slate-500">
+                      Subtotal ({cartCount} {cartCount === 1 ? "item" : "items"})
+                    </span>
+                    <span className="font-semibold text-slate-900">
+                      {formatPrice(subtotal)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 text-sm">
+                    <span className="text-slate-500">Delivery fee</span>
+                    <span
+                      className={`font-semibold ${
+                        shipping === 0 ? "text-emerald-700" : "text-slate-900"
+                      }`}
+                    >
+                      {shipping === 0 ? "FREE" : formatPrice(shipping)}
+                    </span>
+                  </div>
+                  <div className="border-t border-dashed border-slate-200 pt-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-semibold text-slate-900">
+                        Total
+                      </span>
+                      <span className="text-2xl font-bold tracking-tight text-slate-900">
+                        {formatPrice(total)}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-right text-xs text-slate-400">
+                      Final amount is subject to server-side validation.
+                    </p>
+                  </div>
+                </div>
+                {/* Free shipping progress */}
+                <div className="mx-5 mb-5 rounded-2xl bg-emerald-50 p-4 sm:mx-6">
+                  {shipping === 0 ? (
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white">
+                        <Truck className="h-4 w-4 text-emerald-700" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-emerald-900">
+                          You&apos;ve unlocked free delivery!
+                        </p>
+                        <p className="mt-1 text-xs leading-5 text-emerald-800/80">
+                          Your order qualifies for free shipping.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-sm font-semibold leading-5 text-emerald-900">
+                        Spend {formatPrice(remainingForFreeShipping)} more for
+                        free delivery.
+                      </p>
+                      <div
+                        className="mt-3 h-2 overflow-hidden rounded-full bg-emerald-200"
+                        role="progressbar"
+                        aria-label="Progress toward free delivery"
+                        aria-valuenow={Math.round(shippingProgress)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                      >
+                        <div
+                          className="h-full rounded-full bg-emerald-700 transition-all duration-300"
+                          style={{ width: `${shippingProgress}%` }}
+                        />
+                      </div>
+                      <p className="mt-2 text-xs text-emerald-800/80">
+                        Free delivery on orders of GH₵ 200 or more.
+                      </p>
+                    </>
+                  )}
+                </div>
+                {/* Error message */}
+                {error && (
+                  <div
+                    role="alert"
+                    className="mx-5 mb-5 rounded-xl border border-red-100 bg-red-50 p-4 text-sm leading-6 text-red-700 sm:mx-6"
+                  >
+                    {error}
+                  </div>
+                )}
+                <div className="px-5 pb-6 sm:px-6">
+                  <Button
+                    type="submit"
+                    disabled={processing || hasUnavailableItems}
+                    className="h-12 w-full rounded-xl bg-emerald-700 font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {processing ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Processing order...
+                      </>
+                    ) : (
+                      <>
+                        Place order
+                        <ArrowRight className="ml-2 h-4 w-4" />
+                      </>
+                    )}
+                  </Button>
+                  <Link
+                    href="/shop/cart"
+                    className="mt-4 flex items-center justify-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    Return to cart
+                  </Link>
+                  <div className="mt-6 flex items-start justify-center gap-2 border-t border-slate-100 pt-5 text-center">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                    <p className="text-xs leading-5 text-slate-500">
+                      Your order will be validated before payment is completed.
+                    </p>
+                  </div>
+                </div>
+              </section>
+              {/* Delivery reassurance */}
+              <div className="rounded-2xl border border-slate-100 bg-white p-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-50">
+                    <Truck className="h-5 w-5 text-slate-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      Delivery made simple
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      Double-check your address and phone number so your order
+                      can reach you without unnecessary delays.
+                    </p>
+                  </div>
+                </div>
               </div>
-
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Delivery</span>
-
-                <span
-                  className={`font-medium ${
-                    shipping === 0 ? "text-emerald-600" : "text-gray-800"
-                  }`}
-                >
-                  {shipping === 0 ? "Free" : `₵${shipping.toLocaleString()}`}
-                </span>
-              </div>
-            </div>
-
-            {/* Total */}
-
-            <div className="my-5 border-t border-gray-100 pt-5">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-gray-900">Total</span>
-
-                <span className="text-xl font-bold text-gray-900">
-                  ₵{estimatedTotal.toLocaleString()}
-                </span>
-              </div>
-            </div>
-
-            {/* Error */}
-
-            {error && (
-              <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3">
-                <p className="text-sm leading-5 text-red-600">{error}</p>
-              </div>
-            )}
-
-            {/* Payment button */}
-
-            <Button
-              onClick={handlePlaceOrder}
-              disabled={loading}
-              size="lg"
-              variant="special"
-              className="w-full"
-            >
-              {loading ? "Preparing Payment..." : "Continue to Payment"}
-            </Button>
-
-            <Link
-              href="/shop/cart"
-              className="mt-3 block text-center text-sm font-medium text-gray-500 hover:text-gray-800"
-            >
-              Return to Cart
-            </Link>
-
-            <div className="mt-5 flex items-start gap-2 border-t border-gray-100 pt-4">
-              <ShieldCheck
-                size={16}
-                className="mt-0.5 shrink-0 text-emerald-700"
-              />
-
-              <p className="text-xs leading-5 text-gray-400">
-                Your order information is securely submitted to our platform.
-              </p>
-            </div>
-          </section>
-        </aside>
+            </aside>
+          </div>
+        </form>
       </div>
-    </div>
+    </main>
   );
 }

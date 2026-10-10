@@ -51,91 +51,218 @@ type Category = {
   imageUrl?: string | null;
 };
 
+type HeroSlide = {
+  id: number;
+  label: string | null;
+  title: string;
+  subtitle: string | null;
+  backgroundImageUrl: string | null;
+  foregroundImageUrl: string | null;
+  backgroundStyle: string;
+  primaryButtonText: string;
+  primaryButtonLink: string;
+  secondaryButtonText: string;
+  secondaryButtonLink: string;
+  displayOrder: number;
+  isActive: boolean;
+};
+/* =========================================================
+   HERO
+========================================================= */
 /* =========================================================
    HERO
 ========================================================= */
 
-const heroSlides = [
-  {
-    title: "Find Your Everyday Style",
-    subtitle:
-      "Discover clothing, shoes and accessories from sellers you can shop with confidence.",
-    bg: "from-emerald-50 via-white to-teal-50",
-    label: "SHOPLY MARKETPLACE",
-  },
-  {
-    title: "Fresh Styles. New Finds.",
-    subtitle:
-      "Explore new products from independent sellers and find something that feels like you.",
-    bg: "from-slate-50 via-white to-emerald-50",
-    label: "NEW ARRIVALS",
-  },
-  {
-    title: "Your Style, Your Choice.",
-    subtitle:
-      "From everyday basics to standout pieces, discover products made for your wardrobe.",
-    bg: "from-amber-50 via-white to-orange-50",
-    label: "SHOP WITH CONFIDENCE",
-  },
-];
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+const backgroundStyles: Record<string, string> = {
+  emerald: "from-emerald-50 via-white to-teal-50",
+  slate: "from-slate-50 via-white to-emerald-50",
+  amber: "from-amber-50 via-white to-orange-50",
+  rose: "from-rose-50 via-white to-pink-50",
+  blue: "from-blue-50 via-white to-cyan-50",
+  violet: "from-violet-50 via-white to-purple-50",
+};
+
+function resolveHeroImageUrl(imageUrl: string | null): string | null {
+  if (!imageUrl) return null;
+
+  // Cloudinary and other absolute URLs.
+  if (/^https?:\/\//i.test(imageUrl)) {
+    return imageUrl;
+  }
+
+  // Local images served by the backend.
+  const backendBase = API_URL?.replace(/\/api\/?$/, "").replace(/\/$/, "");
+
+  if (!backendBase) {
+    return imageUrl;
+  }
+
+  return `${backendBase}${imageUrl.startsWith("/") ? "" : "/"}${imageUrl}`;
+}
 
 function HeroSlider() {
+  const [slides, setSlides] = useState<HeroSlide[]>([]);
   const [current, setCurrent] = useState(0);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrent((prev) => (prev + 1) % heroSlides.length);
-    }, 5000);
+    let cancelled = false;
 
-    return () => clearInterval(timer);
+    const loadSlides = async () => {
+      if (!API_URL) {
+        console.error("NEXT_PUBLIC_API_URL is not configured.");
+        setLoading(false);
+        return;
+      }
+
+      const baseUrl = API_URL.replace(/\/$/, "");
+      const endpoint = baseUrl.endsWith("/api")
+        ? `${baseUrl}/hero-slides`
+        : `${baseUrl}/api/hero-slides`;
+
+      try {
+        const response = await fetch(endpoint, {
+          credentials: "include",
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error(`Failed to load hero slides: ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        // Supports the { success: true, data: [...] } API response.
+        const slideData = Array.isArray(result)
+          ? result
+          : Array.isArray(result.data)
+            ? result.data
+            : [];
+
+        if (!cancelled) {
+          const activeSlides = slideData
+            .filter((slide: HeroSlide) => slide.isActive !== false)
+            .sort(
+              (a: HeroSlide, b: HeroSlide) => a.displayOrder - b.displayOrder,
+            );
+
+          setSlides(activeSlides);
+          setCurrent(0);
+        }
+      } catch (error) {
+        console.error("Failed to load hero slides:", error);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadSlides();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const slide = heroSlides[current];
+  useEffect(() => {
+    if (slides.length <= 1) return;
+
+    const timer = window.setInterval(() => {
+      setCurrent((previous) => (previous + 1) % slides.length);
+    }, 5000);
+
+    return () => window.clearInterval(timer);
+  }, [slides.length]);
+
+  // Avoid displaying a broken or hardcoded slider while loading.
+  if (loading || slides.length === 0) {
+    return null;
+  }
+
+  const slide = slides[current];
+
+  const backgroundClass =
+    backgroundStyles[slide.backgroundStyle] ?? backgroundStyles.emerald;
+
+  const backgroundImage = resolveHeroImageUrl(slide.backgroundImageUrl);
+  const foregroundImage = resolveHeroImageUrl(slide.foregroundImageUrl);
 
   return (
     <section
-      className={`relative overflow-hidden bg-gradient-to-br ${slide.bg}`}
+      className={`relative isolate overflow-hidden bg-gradient-to-br ${backgroundClass}`}
+      aria-label="Shoply featured promotions"
     >
-      <div className="absolute -right-32 -top-32 h-80 w-80 rounded-full bg-emerald-100/50" />
-      <div className="absolute -bottom-40 -left-20 h-80 w-80 rounded-full bg-teal-100/40" />
+      {/* Optional admin-managed background image */}
+      {backgroundImage && (
+        <div className="pointer-events-none absolute inset-0 -z-10">
+          <img
+            src={backgroundImage}
+            alt=""
+            aria-hidden="true"
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-white/75" />
+        </div>
+      )}
 
-      <div className="relative mx-auto flex min-h-[500px] max-w-7xl items-center px-5 py-16 lg:min-h-[570px] lg:px-8">
-        <div className="max-w-2xl">
-          <span className="mb-5 inline-flex items-center rounded-full bg-emerald-100 px-4 py-2 text-xs font-bold tracking-wider text-emerald-800">
-            {slide.label}
-          </span>
+      {/* Decorative shapes */}
+      <div className="pointer-events-none absolute -right-32 -top-32 -z-10 h-80 w-80 rounded-full bg-emerald-100/50" />
 
-          <h1 className="max-w-xl text-4xl font-black leading-[1.08] tracking-tight text-slate-900 sm:text-5xl lg:text-7xl">
+      <div className="pointer-events-none absolute -bottom-40 -left-20 -z-10 h-80 w-80 rounded-full bg-teal-100/40" />
+
+      <div className="relative mx-auto flex min-h-[500px] max-w-7xl flex-col items-start px-5 py-12 sm:py-16 lg:min-h-[570px] lg:flex-row lg:items-center lg:px-8">
+        {/* Text content */}
+        <div className="relative z-10 w-full max-w-2xl">
+          {slide.label && (
+            <span className="mb-5 inline-flex items-center rounded-full bg-emerald-100 px-4 py-2 text-xs font-bold tracking-wider text-emerald-800">
+              {slide.label}
+            </span>
+          )}
+
+          <h1 className="max-w-xl text-4xl font-black leading-[1.08] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl xl:text-7xl">
             {slide.title}
           </h1>
 
-          <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
-            {slide.subtitle}
-          </p>
+          {slide.subtitle && (
+            <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
+              {slide.subtitle}
+            </p>
+          )}
 
+          {/* Admin-managed buttons */}
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button
-              asChild
-              size="lg"
-              className="rounded-xl bg-emerald-700 px-7 hover:bg-emerald-800"
-            >
-              <Link href="/shop/products">
-                Shop Products
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
+            {slide.primaryButtonText && slide.primaryButtonLink && (
+              <Button
+                asChild
+                size="lg"
+                className="rounded-xl bg-emerald-700 px-7 hover:bg-emerald-800"
+              >
+                <Link href={slide.primaryButtonLink}>
+                  {slide.primaryButtonText}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            )}
 
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-              className="rounded-xl border-slate-300 bg-white/70 px-7"
-            >
-              <Link href="/categories">Explore Categories</Link>
-            </Button>
+            {slide.secondaryButtonText && slide.secondaryButtonLink && (
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="rounded-xl border-slate-300 bg-white/80 px-7"
+              >
+                <Link href={slide.secondaryButtonLink}>
+                  {slide.secondaryButtonText}
+                </Link>
+              </Button>
+            )}
           </div>
 
-          <div className="mt-10 flex items-center gap-6 text-sm text-slate-500">
+          {/* Trust indicators */}
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-500 sm:mt-10">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-emerald-700" />
               Secure shopping
@@ -148,29 +275,50 @@ function HeroSlider() {
           </div>
         </div>
 
-        <div className="absolute right-8 hidden lg:block">
-          <div className="flex h-80 w-80 items-center justify-center rounded-[3rem] bg-white/70 shadow-xl shadow-emerald-900/5 backdrop-blur">
-            <span className="text-[150px]">👕</span>
+        {/* Foreground image: below the text on mobile, right side on desktop */}
+        <div className="hidden relative z-0 mt-10 md:flex w-full justify-center lg:absolute lg:right-8 lg:top-1/2 lg:mt-0 lg:w-auto lg:-translate-y-1/2">
+          <div className="flex h-48 w-48 items-center justify-center overflow-hidden rounded-[2rem] bg-white/70 shadow-xl shadow-emerald-900/10 backdrop-blur sm:h-56 sm:w-56 lg:h-72 lg:w-72 xl:h-80 xl:w-80">
+            {foregroundImage ? (
+              <img
+                key={foregroundImage}
+                src={foregroundImage}
+                alt={slide.title}
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <span
+                className="text-7xl sm:text-8xl lg:text-[130px]"
+                aria-hidden="true"
+              >
+                👕
+              </span>
+            )}
           </div>
         </div>
       </div>
 
-      <div className="absolute bottom-7 left-1/2 flex -translate-x-1/2 gap-2">
-        {heroSlides.map((_, index) => (
-          <button
-            key={index}
-            aria-label={`Go to slide ${index + 1}`}
-            onClick={() => setCurrent(index)}
-            className={`h-2 rounded-full transition-all ${
-              current === index ? "w-8 bg-emerald-700" : "w-2 bg-slate-300"
-            }`}
-          />
-        ))}
-      </div>
+      {/* Slide indicators */}
+      {slides.length > 1 && (
+        <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-2 sm:bottom-7">
+          {slides.map((item, index) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-label={`Go to slide ${index + 1}`}
+              aria-current={current === index ? "true" : undefined}
+              onClick={() => setCurrent(index)}
+              className={`h-2 rounded-full transition-all ${
+                current === index
+                  ? "w-8 bg-emerald-700"
+                  : "w-2 bg-slate-300 hover:bg-slate-400"
+              }`}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
-
 /* =========================================================
    PROMO CARDS
 ========================================================= */
@@ -430,7 +578,7 @@ function FeaturedProducts() {
               className="group overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
             >
               <Link
-                href={`/product/${product.id}`}
+                href={`/shop/product/${product.id}`}
                 className="relative block h-48 overflow-hidden bg-slate-100 sm:h-56"
               >
                 {product.imageUrl ? (
@@ -491,7 +639,7 @@ function FeaturedProducts() {
                   </p>
                 )}
 
-                <Link href={`/product/${product.id}`}>
+                <Link href={`/shop/products/${product.id}`}>
                   <h3 className="line-clamp-2 min-h-[40px] text-sm font-semibold leading-5 text-slate-800 hover:text-emerald-700">
                     {product.title}
                   </h3>

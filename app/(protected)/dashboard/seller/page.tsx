@@ -121,7 +121,7 @@ export default function SellerDashboardPage() {
               </p>
 
               <Link
-                href="/seller-request"
+                href="/dashboard/seller/seller-request"
                 className="mt-7 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
               >
                 Apply to Become a Seller
@@ -452,7 +452,7 @@ export default function SellerDashboardPage() {
                         <td className="px-6 py-4">
                           <div className="flex justify-end gap-1">
                             <Link
-                              href={`/product/${product.id}`}
+                              href={`/shop/products/${product.id}`}
                               title="View product"
                               className="rounded-lg p-2 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700"
                             >
@@ -557,7 +557,7 @@ export default function SellerDashboardPage() {
 
                           <div className="flex gap-1">
                             <Link
-                              href={`/product/${product.id}`}
+                              href={`/shop/product/${product.id}`}
                               title="View"
                               className="rounded-lg p-2 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700"
                             >
