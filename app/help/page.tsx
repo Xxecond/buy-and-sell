@@ -1,3 +1,5 @@
+"use client";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Search,
@@ -13,8 +15,8 @@ import {
   Clock3,
   CheckCircle2,
   Sparkles,
+  X,
 } from "lucide-react";
-
 const categories = [
   {
     icon: Package,
@@ -53,7 +55,6 @@ const categories = [
     href: "/contact",
   },
 ];
-
 const faqs = [
   {
     q: "How do I track my order?",
@@ -80,7 +81,6 @@ const faqs = [
     a: "You can apply to become a seller from your account. Our team will review your application before approving your seller access.",
   },
 ];
-
 const popularTopics = [
   {
     title: "Track an order",
@@ -101,293 +101,373 @@ const popularTopics = [
     icon: Sparkles,
   },
 ];
-
 export default function HelpPage() {
+  const [search, setSearch] = useState("");
+  const filteredCategories = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return categories;
+    return categories.filter(
+      (category) =>
+        category.label.toLowerCase().includes(query) ||
+        category.desc.toLowerCase().includes(query),
+    );
+  }, [search]);
+  const filteredFaqs = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return faqs;
+    return faqs.filter(
+      (faq) =>
+        faq.q.toLowerCase().includes(query) ||
+        faq.a.toLowerCase().includes(query),
+    );
+  }, [search]);
+  const filteredTopics = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return popularTopics;
+    return popularTopics.filter(
+      (topic) =>
+        topic.title.toLowerCase().includes(query) ||
+        topic.desc.toLowerCase().includes(query),
+    );
+  }, [search]);
+  const hasResults =
+    filteredCategories.length > 0 ||
+    filteredFaqs.length > 0 ||
+    filteredTopics.length > 0;
   return (
-    <main className="min-h-screen bg-slate-50">
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-slate-950">
-        <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
-        <div className="absolute -bottom-32 -right-20 h-80 w-80 rounded-full bg-teal-500/10 blur-3xl" />
-
-        <div className="relative mx-auto max-w-7xl px-5 py-14 sm:py-16 lg:px-8 lg:py-20">
+    <div className="min-h-screen bg-gray-50">
+      {/* HERO */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800">
+        {/* Decorative background */}
+        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
+        <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-teal-300/10 blur-3xl" />
+        <div className="absolute right-[15%] top-1/2 hidden h-24 w-24 rounded-full border border-white/10 lg:block" />
+        <div className="absolute left-[10%] top-10 hidden h-12 w-12 rounded-full border border-white/10 lg:block" />
+        <div className="relative mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
           <div className="mx-auto max-w-3xl text-center">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-300">
-              <HelpCircle size={14} />
-              Help Center
+            {/* Eyebrow */}
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3.5 py-1.5 backdrop-blur-sm">
+              <HelpCircle size={14} className="text-emerald-300" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-100">
+                Shoply Help Center
+              </span>
             </div>
-
+            {/* Heading */}
             <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
-              How can we <span className="text-emerald-400">help?</span>
+              How can we <span className="text-emerald-300">help?</span>
             </h1>
-
-            <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
-              Find quick answers, learn how Shoply works, or get in touch with
-              our support team whenever you need us.
+            {/* Description */}
+            <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-emerald-100/90 sm:text-lg">
+              Find answers, explore helpful resources, and get the support you
+              need for your Shoply shopping experience.
             </p>
-
             {/* Search */}
             <div className="mx-auto mt-8 max-w-2xl">
               <div className="relative">
                 <Search
                   size={20}
-                  className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
                 />
-
                 <input
-                  type="text"
-                  placeholder="Search for help..."
-                  className="h-14 w-full rounded-2xl border border-white/10 bg-white px-5 pl-14 text-sm text-slate-900 shadow-2xl outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-400/20"
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search orders, payments, delivery..."
+                  aria-label="Search help topics and frequently asked questions"
+                  className="h-14 w-full rounded-2xl border border-white/10 bg-white py-3 pl-12 pr-12 text-sm text-gray-900 shadow-xl outline-none transition placeholder:text-gray-400 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-300/20"
                 />
-
-                <button
-                  type="button"
-                  className="absolute right-2 top-2 hidden h-10 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white transition hover:bg-emerald-600 sm:block"
-                >
-                  Search
-                </button>
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    aria-label="Clear search"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-emerald-700"
+                  >
+                    <X size={18} />
+                  </button>
+                )}
               </div>
-
-              <p className="mt-3 text-xs text-slate-400">
-                Popular: orders, shipping, refunds, payments
+              <p className="mt-3 text-xs text-emerald-100/70">
+                Popular searches: orders, shipping, refunds, payments
               </p>
+            </div>
+            {/* Statistics */}
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-emerald-200">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-300" />
+                {categories.length} help categories
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 size={15} className="text-emerald-300" />
+                {faqs.length} frequently asked questions
+              </div>
             </div>
           </div>
         </div>
       </section>
-
-      {/* Main */}
-      <div className="mx-auto max-w-7xl px-5 py-10 sm:py-12 lg:px-8 lg:py-16">
-        {/* Popular topics */}
-        <section className="mb-14">
-          <div className="mb-6 flex items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">
+      {/* MAIN CONTENT */}
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-12 lg:py-10">
+        {/* SEARCH RESULTS */}
+        {search.trim() && (
+          <div className="mb-8 flex flex-col gap-2 rounded-2xl border border-emerald-100 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-emerald-900">
+              {hasResults ? (
+                <>
+                  Found{" "}
+                  <span className="font-semibold">
+                    {filteredCategories.length +
+                      filteredFaqs.length +
+                      filteredTopics.length}
+                  </span>{" "}
+                  matching help resources for{" "}
+                  <span className="font-semibold">"{search.trim()}"</span>.
+                </>
+              ) : (
+                <>
+                  No help resources found for{" "}
+                  <span className="font-semibold">"{search.trim()}"</span>.
+                </>
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              className="self-start text-sm font-semibold text-emerald-700 transition hover:text-emerald-900 sm:self-auto"
+            >
+              Clear search
+            </button>
+          </div>
+        )}
+        {/* POPULAR TOPICS */}
+        {filteredTopics.length > 0 && (
+          <section className="mb-12">
+            <div className="mb-6">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
                 Quick Help
               </p>
-
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
                 Popular things to do
               </h2>
-            </div>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-3">
-            {popularTopics.map(({ title, desc, href, icon: Icon }) => (
-              <Link
-                key={title}
-                href={href}
-                className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-md"
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-100">
-                  <Icon size={21} />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold text-slate-900">{title}</h3>
-
-                  <p className="mt-1 text-xs leading-5 text-slate-500">
-                    {desc}
-                  </p>
-                </div>
-
-                <ArrowRight
-                  size={17}
-                  className="shrink-0 text-slate-300 transition group-hover:translate-x-1 group-hover:text-emerald-600"
-                />
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* Categories */}
-        <section className="mb-16">
-          <div className="mb-7">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">
-              Browse Help
-            </p>
-
-            <div className="mt-2 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-              <div>
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                  What do you need help with?
-                </h2>
-
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                  Choose a topic below to find information and answers related
-                  to your Shoply account.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {categories.map(({ icon: Icon, label, desc, href }) => (
-              <Link
-                key={label}
-                href={href}
-                className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg"
-              >
-                <div className="absolute right-0 top-0 h-24 w-24 translate-x-8 -translate-y-8 rounded-full bg-emerald-50 opacity-0 transition group-hover:opacity-100" />
-
-                <div className="relative">
-                  <div className="mb-5 flex items-center justify-between">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-100">
-                      <Icon size={21} />
-                    </div>
-
-                    <ChevronRight
-                      size={18}
-                      className="text-slate-300 transition group-hover:translate-x-1 group-hover:text-emerald-600"
-                    />
-                  </div>
-
-                  <h3 className="text-base font-bold text-slate-900">
-                    {label}
-                  </h3>
-
-                  <p className="mt-2 text-sm leading-6 text-slate-500">
-                    {desc}
-                  </p>
-
-                  <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                    Explore help
-                    <ArrowRight size={13} />
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* FAQ */}
-        <section className="mb-16">
-          <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">
-                Common Questions
+              <p className="mt-2 text-sm leading-6 text-gray-500">
+                Get quick access to the things you need most.
               </p>
-
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                Frequently asked questions
+            </div>
+            <div className="grid gap-4 md:grid-cols-3">
+              {filteredTopics.map(({ title, desc, href, icon: Icon }) => (
+                <Link
+                  key={title}
+                  href={href}
+                  className="group flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-lg"
+                >
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-100">
+                    <Icon size={21} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold text-gray-900">{title}</h3>
+                    <p className="mt-1 text-xs leading-5 text-gray-500">
+                      {desc}
+                    </p>
+                  </div>
+                  <ArrowRight
+                    size={17}
+                    className="shrink-0 text-gray-300 transition group-hover:translate-x-1 group-hover:text-emerald-700"
+                  />
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+        {/* HELP CATEGORIES */}
+        {filteredCategories.length > 0 && (
+          <section className="mb-12">
+            <div className="mb-6">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                Browse Help
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+                What do you need help with?
               </h2>
-
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                Quick answers to some of the questions our customers ask most
-                often.
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">
+                Choose a topic to find information about your Shoply account,
+                purchases, payments, and deliveries.
               </p>
             </div>
-
-            <Link
-              href="/contact"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-800"
-            >
-              Ask our team
-              <ArrowRight size={16} />
-            </Link>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            {faqs.map(({ q, a }, index) => (
-              <div
-                key={q}
-                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md"
-              >
-                <div className="flex gap-4">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-xs font-bold text-emerald-700">
-                    {String(index + 1).padStart(2, "0")}
-                  </div>
-
-                  <div>
-                    <h3 className="font-semibold leading-6 text-slate-900">
-                      {q}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredCategories.map(({ icon: Icon, label, desc, href }) => (
+                <Link
+                  key={label}
+                  href={href}
+                  className="group relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-lg sm:p-6"
+                >
+                  <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-50 opacity-0 transition group-hover:opacity-100" />
+                  <div className="relative">
+                    <div className="mb-5 flex items-center justify-between">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-100">
+                        <Icon size={21} />
+                      </div>
+                      <ChevronRight
+                        size={18}
+                        className="text-gray-300 transition group-hover:translate-x-1 group-hover:text-emerald-700"
+                      />
+                    </div>
+                    <h3 className="text-base font-semibold text-gray-900">
+                      {label}
                     </h3>
-
-                    <p className="mt-3 text-sm leading-6 text-slate-500">{a}</p>
+                    <p className="mt-2 text-sm leading-6 text-gray-500">
+                      {desc}
+                    </p>
+                    <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                      Explore help
+                      <ArrowRight size={13} />
+                    </div>
                   </div>
-                </div>
-              </div>
-            ))}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+        {/* NO SEARCH RESULTS */}
+        {!hasResults && (
+          <div className="rounded-2xl border border-gray-200 bg-white p-10 text-center shadow-sm sm:p-12">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50">
+              <Search size={24} className="text-emerald-700" />
+            </div>
+            <h2 className="mt-4 text-lg font-semibold text-gray-900">
+              No matching help resources
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-gray-500">
+              Try a different search term or contact our support team for
+              assistance.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+              >
+                Clear search
+              </button>
+              <Link
+                href="/contact"
+                className="rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
+              >
+                Contact Support
+              </Link>
+            </div>
           </div>
-        </section>
-
-        {/* Support CTA */}
-        <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-700 to-teal-700 shadow-lg">
-          <div className="relative p-7 sm:p-10 lg:p-12">
-            <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10" />
-            <div className="absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-white/5" />
-
-            <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
-              <div className="max-w-2xl">
-                <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-emerald-50">
-                  <MessageCircle size={14} />
-                  Need more help?
-                </div>
-
-                <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                  Can't find what you're looking for?
-                </h2>
-
-                <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-50/80">
-                  Our support team is here to help with orders, payments,
-                  deliveries, account questions and more.
+        )}
+        {/* FAQ */}
+        {filteredFaqs.length > 0 && (
+          <section className="mb-12">
+            <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                  Common Questions
                 </p>
-
-                <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-emerald-50/80">
-                  <span className="inline-flex items-center gap-2">
-                    <Clock3 size={14} />
-                    Mon–Fri, 9am–6pm WAT
-                  </span>
-
-                  <span className="inline-flex items-center gap-2">
-                    <CheckCircle2 size={14} />
-                    Friendly support
-                  </span>
-                </div>
+                <h2 className="mt-2 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+                  Frequently asked questions
+                </h2>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">
+                  Find answers to common questions about shopping on Shoply.
+                </p>
               </div>
-
-              <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-                <Link
-                  href="/contact"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-emerald-800 shadow-sm transition hover:bg-emerald-50"
+              <Link
+                href="/contact"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900"
+              >
+                Ask our team
+                <ArrowRight size={16} />
+              </Link>
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              {filteredFaqs.map(({ q, a }, index) => (
+                <article
+                  key={q}
+                  className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition duration-300 hover:shadow-md sm:p-6"
                 >
-                  Contact Support
-                  <ArrowRight size={16} />
-                </Link>
-
-                <Link
-                  href="/auth/login"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
-                >
-                  Sign In
-                </Link>
+                  <div className="flex gap-4">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-xs font-bold text-emerald-700">
+                      {String(index + 1).padStart(2, "0")}
+                    </div>
+                    <div>
+                      <h3 className="font-semibold leading-6 text-gray-900">
+                        {q}
+                      </h3>
+                      <p className="mt-3 text-sm leading-6 text-gray-500">
+                        {a}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+        {/* SUPPORT CTA */}
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 shadow-sm sm:rounded-3xl">
+          <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
+          <div className="absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-teal-300/10 blur-3xl" />
+          <div className="relative grid gap-8 p-6 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center lg:p-12">
+            <div className="max-w-2xl">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3.5 py-1.5 backdrop-blur-sm">
+                <Sparkles size={14} className="text-emerald-300" />
+                <span className="text-xs font-semibold uppercase tracking-wider text-emerald-100">
+                  We're here to help
+                </span>
               </div>
+              <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Can't find what you're looking for?
+              </h2>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-100/90 sm:text-base">
+                Get in touch with our support team for help with orders,
+                payments, deliveries, or your account.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-emerald-100/80">
+                <span className="flex items-center gap-2">
+                  <Clock3 size={14} />
+                  Support when you need it
+                </span>
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 size={14} />
+                  Friendly assistance
+                </span>
+              </div>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
+              <Link
+                href="/contact"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-emerald-800 shadow-sm transition hover:bg-emerald-50"
+              >
+                Contact Support
+                <ArrowRight size={16} />
+              </Link>
+              <Link
+                href="/auth/login"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
+              >
+                Sign In
+              </Link>
             </div>
           </div>
         </section>
-
-        {/* Trust strip */}
+        {/* TRUST STRIP */}
         <section className="mt-8 flex flex-col items-center justify-center gap-3 text-center sm:flex-row sm:gap-6">
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <Shield size={15} className="text-emerald-600" />
+          <div className="flex items-center gap-2 text-xs text-gray-500">
+            <Shield size={15} className="text-emerald-700" />
             Secure account support
           </div>
-
-          <div className="hidden h-1 w-1 rounded-full bg-slate-300 sm:block" />
-
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <MessageCircle size={15} className="text-emerald-600" />
-            Helpful human support
+          <div className="hidden h-1 w-1 rounded-full bg-gray-300 sm:block" />
+          <div className="flex items-center gap-2 text-xs text-gray-500">
+            <MessageCircle size={15} className="text-emerald-700" />
+            Helpful customer support
           </div>
-
-          <div className="hidden h-1 w-1 rounded-full bg-slate-300 sm:block" />
-
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <CheckCircle2 size={15} className="text-emerald-600" />
-            We're here when you need us
+          <div className="hidden h-1 w-1 rounded-full bg-gray-300 sm:block" />
+          <div className="flex items-center gap-2 text-xs text-gray-500">
+            <CheckCircle2 size={15} className="text-emerald-700" />
+            Here to help you shop confidently
           </div>
         </section>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

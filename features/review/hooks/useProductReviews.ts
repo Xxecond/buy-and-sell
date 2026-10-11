@@ -1,39 +1,50 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { getProductReviews, Review } from "@/features/review/services/rev";
+import { useCallback, useEffect, useState } from "react";
+
+import { getProductReviews, type Review } from "@/features/review/services/rev";
 
 export const useProductReviews = (productId: number) => {
   const [reviews, setReviews] = useState<Review[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [averageRating, setAverageRating] = useState<number>(0);
+  const [totalReviews, setTotalReviews] = useState<number>(0);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string>("");
 
   const fetchReviews = useCallback(async () => {
+    if (!Number.isInteger(productId) || productId <= 0) {
+      setReviews([]);
+      setAverageRating(0);
+      setTotalReviews(0);
+      setLoading(false);
+      setError("");
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
 
       const data = await getProductReviews(productId);
-      setReviews(data);
-    } catch (error) {
-      console.error("Failed to load reviews:", error);
-      setError("Failed to load reviews");
+
+      setReviews(data.reviews);
+      setAverageRating(data.averageRating);
+      setTotalReviews(data.totalReviews);
+    } catch (err: unknown) {
+      console.error("Failed to load reviews:", err);
+
+      setError("Failed to load reviews.");
+      setReviews([]);
+      setAverageRating(0);
+      setTotalReviews(0);
     } finally {
       setLoading(false);
     }
   }, [productId]);
 
   useEffect(() => {
-    fetchReviews();
+    void fetchReviews();
   }, [fetchReviews]);
-
-  const averageRating = useMemo(() => {
-    if (reviews.length === 0) return 0;
-
-    const total = reviews.reduce((sum, review) => sum + review.rating, 0);
-
-    return total / reviews.length;
-  }, [reviews]);
 
   return {
     reviews,
@@ -41,6 +52,7 @@ export const useProductReviews = (productId: number) => {
     loading,
     error,
     averageRating,
+    totalReviews,
     refreshReviews: fetchReviews,
   };
 };

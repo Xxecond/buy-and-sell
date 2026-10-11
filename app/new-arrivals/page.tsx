@@ -35,15 +35,65 @@ interface Product {
   createdAt: string;
   category?: ProductCategory;
   images?: ProductImage[];
-  rating?: number;
-  reviews?: number;
+  rating?: number | string | { rating?: number | string };
+  reviews?:
+    | number
+    | string
+    | { count?: number; rating?: number | string }
+    | Array<unknown>;
 }
-const getProductImage = (product: Product) => {
+const getProductImage = (product: Product): string => {
   const primaryImage = product.images?.find((image) => image.isPrimary);
-  return primaryImage?.url || product.images?.[0]?.url || product.imageUrl;
+  return (
+    primaryImage?.url || product.images?.[0]?.url || product.imageUrl || ""
+  );
 };
-const formatPrice = (price: number | string) => {
+const formatPrice = (price: number | string): string => {
   return Number(price).toLocaleString("en-GH");
+};
+const getProductRating = (product: Product): number | null => {
+  const rating = product.rating;
+  if (typeof rating === "number" || typeof rating === "string") {
+    const numericRating = Number(rating);
+    return Number.isFinite(numericRating) && numericRating > 0
+      ? numericRating
+      : null;
+  }
+  if (rating && typeof rating === "object" && "rating" in rating) {
+    const numericRating = Number(rating.rating);
+    return Number.isFinite(numericRating) && numericRating > 0
+      ? numericRating
+      : null;
+  }
+  // Some APIs return rating information inside the reviews object.
+  const reviews = product.reviews;
+  if (
+    reviews &&
+    typeof reviews === "object" &&
+    !Array.isArray(reviews) &&
+    "rating" in reviews
+  ) {
+    const numericRating = Number(reviews.rating);
+    return Number.isFinite(numericRating) && numericRating > 0
+      ? numericRating
+      : null;
+  }
+  return null;
+};
+const getReviewCount = (product: Product): number | null => {
+  const reviews = product.reviews;
+  if (typeof reviews === "number" || typeof reviews === "string") {
+    const count = Number(reviews);
+    return Number.isFinite(count) && count >= 0 ? count : null;
+  }
+  if (Array.isArray(reviews)) {
+    return reviews.length;
+  }
+  if (reviews && typeof reviews === "object" && "count" in reviews) {
+    const count = Number(reviews.count);
+    return Number.isFinite(count) && count >= 0 ? count : null;
+  }
+  return null;
 };
 export default function NewArrivalsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -63,9 +113,9 @@ export default function NewArrivalsPage() {
           },
         });
         const data = response.data;
-        const productData = Array.isArray(data)
+        const productData: Product[] = Array.isArray(data)
           ? data
-          : Array.isArray(data.products)
+          : Array.isArray(data?.products)
             ? data.products
             : [];
         setProducts(productData);
@@ -101,41 +151,34 @@ export default function NewArrivalsPage() {
         return Number(b.price) - Number(a.price);
       }
       if (sortBy === "Most Popular") {
-        return (b.rating ?? 0) - (a.rating ?? 0);
+        return (getProductRating(b) ?? 0) - (getProductRating(a) ?? 0);
       }
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
   }, [products, selectedCategory, sortBy]);
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* ==========================================
-          HERO
-      ========================================== */}
+      {/* HERO */}
       <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800">
-        {/* Decorative background */}
         <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-teal-300/10 blur-3xl" />
         <div className="absolute right-[15%] top-1/2 hidden h-24 w-24 rounded-full border border-white/10 lg:block" />
         <div className="absolute left-[10%] top-10 hidden h-12 w-12 rounded-full border border-white/10 lg:block" />
         <div className="relative mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
           <div className="max-w-2xl">
-            {/* Eyebrow */}
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3.5 py-1.5 backdrop-blur-sm">
               <Sparkles size={14} className="text-emerald-300" />
               <span className="text-xs font-semibold uppercase tracking-wider text-emerald-100">
                 Freshly added
               </span>
             </div>
-            {/* Heading */}
             <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
               New Arrivals
             </h1>
-            {/* Description */}
             <p className="mt-4 max-w-xl text-base leading-7 text-emerald-100/90 sm:text-lg">
               Discover the latest products just added to our marketplace. Find
               something new, fresh, and made for you.
             </p>
-            {/* Product count */}
             {!loading && !error && (
               <div className="mt-7 flex items-center gap-2 text-sm text-emerald-200">
                 <span className="h-2 w-2 rounded-full bg-emerald-300" />
@@ -146,14 +189,11 @@ export default function NewArrivalsPage() {
           </div>
         </div>
       </section>
-      {/* ==========================================
-          MAIN CONTENT
-      ========================================== */}
+      {/* MAIN CONTENT */}
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-12 lg:py-10">
-        {/* Filters */}
+        {/* FILTERS */}
         <div className="mb-8 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-col gap-5">
-            {/* Filter header */}
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50">
@@ -168,7 +208,7 @@ export default function NewArrivalsPage() {
                   </p>
                 </div>
               </div>
-              {/* View mode */}
+              {/* VIEW MODE */}
               <div className="flex rounded-xl bg-gray-100 p-1">
                 <button
                   type="button"
@@ -198,7 +238,7 @@ export default function NewArrivalsPage() {
                 </button>
               </div>
             </div>
-            {/* Categories */}
+            {/* CATEGORIES */}
             <div className="flex gap-2 overflow-x-auto pb-1">
               {categories.map((category) => (
                 <button
@@ -215,7 +255,7 @@ export default function NewArrivalsPage() {
                 </button>
               ))}
             </div>
-            {/* Bottom controls */}
+            {/* SORT CONTROLS */}
             <div className="flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
               {!loading && !error ? (
                 <p className="text-sm text-gray-500">
@@ -254,9 +294,7 @@ export default function NewArrivalsPage() {
             </div>
           </div>
         </div>
-        {/* ==========================================
-            LOADING
-        ========================================== */}
+        {/* LOADING */}
         {loading && (
           <div className="flex min-h-[320px] items-center justify-center">
             <div className="flex flex-col items-center gap-3">
@@ -265,9 +303,7 @@ export default function NewArrivalsPage() {
             </div>
           </div>
         )}
-        {/* ==========================================
-            ERROR
-        ========================================== */}
+        {/* ERROR */}
         {!loading && error && (
           <div className="rounded-2xl border border-red-100 bg-red-50 p-10 text-center">
             <p className="text-sm text-red-600">{error}</p>
@@ -280,9 +316,7 @@ export default function NewArrivalsPage() {
             </button>
           </div>
         )}
-        {/* ==========================================
-            EMPTY
-        ========================================== */}
+        {/* EMPTY STATE */}
         {!loading && !error && filteredProducts.length === 0 && (
           <div className="rounded-2xl border border-gray-200 bg-white p-12 text-center shadow-sm">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50">
@@ -305,9 +339,7 @@ export default function NewArrivalsPage() {
             )}
           </div>
         )}
-        {/* ==========================================
-            PRODUCTS
-        ========================================== */}
+        {/* PRODUCTS */}
         {!loading && !error && filteredProducts.length > 0 && (
           <div
             className={`grid gap-5 sm:gap-6 ${
@@ -318,6 +350,8 @@ export default function NewArrivalsPage() {
           >
             {filteredProducts.map((product) => {
               const productImage = getProductImage(product);
+              const rating = getProductRating(product);
+              const reviewCount = getReviewCount(product);
               return (
                 <div
                   key={product.id}
@@ -325,7 +359,7 @@ export default function NewArrivalsPage() {
                     viewMode === "list" ? "flex gap-4 p-4" : ""
                   }`}
                 >
-                  {/* Product Image */}
+                  {/* PRODUCT IMAGE */}
                   <Link
                     href={`/shop/product/${product.id}`}
                     className={`relative block overflow-hidden ${
@@ -351,11 +385,11 @@ export default function NewArrivalsPage() {
                         No image
                       </div>
                     )}
-                    {/* New badge */}
+                    {/* NEW BADGE */}
                     <span className="absolute left-3 top-3 rounded-full bg-emerald-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
                       New
                     </span>
-                    {/* Wishlist */}
+                    {/* WISHLIST */}
                     <button
                       type="button"
                       onClick={(event) => {
@@ -368,7 +402,7 @@ export default function NewArrivalsPage() {
                       <Heart size={17} />
                     </button>
                   </Link>
-                  {/* Product Info */}
+                  {/* PRODUCT INFO */}
                   <div
                     className={`${
                       viewMode === "list"
@@ -386,29 +420,28 @@ export default function NewArrivalsPage() {
                         </p>
                       )}
                     </div>
-                    {/* Rating */}
+                    {/* RATING AND REVIEWS */}
                     <div className="mb-2 flex items-center gap-1">
                       <Star
                         size={14}
                         className="fill-current text-yellow-400"
                       />
                       <span className="text-sm text-gray-600">
-                        {product.rating ? product.rating.toFixed(1) : "New"}
+                        {rating !== null ? rating.toFixed(1) : "New"}
                       </span>
-                      {product.reviews !== undefined && (
+                      {reviewCount !== null && (
                         <span className="text-xs text-gray-400">
-                          ({product.reviews})
+                          ({reviewCount})
                         </span>
                       )}
                     </div>
-                    {/* Price */}
+                    {/* PRICE */}
                     <div className="mb-3">
                       <span className="text-base font-bold text-gray-900 lg:text-lg">
-                        GH₵
-                        {formatPrice(product.price)}
+                        GH₵{formatPrice(product.price)}
                       </span>
                     </div>
-                    {/* View Details */}
+                    {/* VIEW DETAILS */}
                     <Link
                       href={`/shop/product/${product.id}`}
                       className="block w-full rounded-xl bg-emerald-700 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-emerald-800"
@@ -421,9 +454,7 @@ export default function NewArrivalsPage() {
             })}
           </div>
         )}
-        {/* ==========================================
-            LOAD MORE
-        ========================================== */}
+        {/* LOAD MORE */}
         {!loading &&
           !error &&
           filteredProducts.length > 0 &&

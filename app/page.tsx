@@ -39,6 +39,8 @@ type Product = {
   imageUrl: string;
   stock: number;
   available: boolean;
+  reviewCount: number;
+  averageRating: number;
   category?: {
     id: number;
     name: string;
@@ -651,15 +653,35 @@ function FeaturedProducts() {
 
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1 text-xs text-slate-400">
-                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                    <span>New</span>
+                    <Star
+                      className={`h-3.5 w-3.5 ${
+                        product.reviewCount > 0
+                          ? "fill-amber-400 text-amber-400"
+                          : "text-slate-300"
+                      }`}
+                    />
+
+                    {product.reviewCount > 0 ? (
+                      <>
+                        <span className="font-semibold text-slate-700">
+                          {product.averageRating.toFixed(1)}
+                        </span>
+
+                        <span>
+                          ({product.reviewCount}{" "}
+                          {product.reviewCount === 1 ? "review" : "reviews"})
+                        </span>
+                      </>
+                    ) : (
+                      <span>No reviews yet</span>
+                    )}
                   </div>
 
                   <Button
                     size="sm"
                     disabled={!product.available || product.stock <= 0}
                     onClick={() => handleAddToCart(product)}
-                    className="rounded-lg bg-emerald-700 text-xs hover:bg-emerald-800"
+                    className="rounded-lg text-white bg-emerald-700 text-xs hover:bg-emerald-800"
                   >
                     {user ? "Add to cart" : "Sign in to add"}
                   </Button>

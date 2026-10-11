@@ -1,4 +1,5 @@
 "use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -18,12 +19,14 @@ import {
   Wallet,
   Building2,
 } from "lucide-react";
+
 import { useCart } from "@/contexts/cart/cartContext";
 import { getImageUrl } from "@/lib/imageUrl";
 import { initializeMockPayment } from "@/features/payment/services/payment";
 import { createOrder } from "@/features/order/services/order";
 import { Button } from "@/components/ui/button";
 import type { PaymentMethod } from "@/features/order/type";
+
 type DeliveryDetails = {
   recipientName: string;
   phone: string;
@@ -31,6 +34,7 @@ type DeliveryDetails = {
   city: string;
   region: string;
 };
+
 const initialDeliveryDetails: DeliveryDetails = {
   recipientName: "",
   phone: "",
@@ -38,8 +42,10 @@ const initialDeliveryDetails: DeliveryDetails = {
   city: "",
   region: "",
 };
+
 const FREE_SHIPPING_THRESHOLD = 200;
 const SHIPPING_FEE = 20;
+
 const paymentOptions: {
   value: PaymentMethod;
   label: string;
@@ -69,37 +75,45 @@ const paymentOptions: {
     disabled: true,
   },
 ];
+
 export default function CheckoutPage() {
   const { items, cartCount, loading } = useCart();
+
   const [deliveryDetails, setDeliveryDetails] = useState<DeliveryDetails>(
     initialDeliveryDetails,
   );
+
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "">("");
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState("");
+
   const subtotal = items.reduce(
     (total, item) => total + Number(item.product.price) * item.quantity,
     0,
   );
+
   const shipping =
-    subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD
-      ? 0
-      : SHIPPING_FEE;
+    subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
+
   const total = subtotal + shipping;
+
   const hasUnavailableItems = items.some(
     (item) =>
       !item.product.available ||
       item.product.stock <= 0 ||
       item.quantity > item.product.stock,
   );
+
   const remainingForFreeShipping = Math.max(
     0,
     FREE_SHIPPING_THRESHOLD - subtotal,
   );
+
   const shippingProgress = Math.min(
     100,
     (subtotal / FREE_SHIPPING_THRESHOLD) * 100,
   );
+
   const updateDeliveryDetails = (
     field: keyof DeliveryDetails,
     value: string,
@@ -109,44 +123,54 @@ export default function CheckoutPage() {
       [field]: value,
     }));
   };
+
   const formatPrice = (price: number) =>
     `GH₵ ${price.toLocaleString("en-GH", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
+
     if (processing) {
       return;
     }
+
     if (items.length === 0) {
       setError("Your cart is empty. Add products before checking out.");
       return;
     }
+
     if (hasUnavailableItems) {
       setError(
         "Some products are unavailable or exceed the available stock. Please update your cart.",
       );
       return;
     }
+
     if (!paymentMethod) {
       setError("Please select a payment method.");
       return;
     }
+
     const selectedPaymentOption = paymentOptions.find(
       (option) => option.value === paymentMethod,
     );
+
     if (!selectedPaymentOption || selectedPaymentOption.disabled) {
       setError("This payment method is not available yet.");
       return;
     }
+
     if (paymentMethod !== "MOBILE_MONEY") {
       setError(
         "Only Mobile Money is available at the moment. Please select Mobile Money.",
       );
       return;
     }
+
     if (
       !deliveryDetails.recipientName.trim() ||
       !deliveryDetails.phone.trim() ||
@@ -157,11 +181,14 @@ export default function CheckoutPage() {
       setError("Please complete all delivery details.");
       return;
     }
+
     if (deliveryDetails.phone.trim().length < 7) {
       setError("Please enter a valid phone number.");
       return;
     }
+
     setProcessing(true);
+
     try {
       const order = await createOrder({
         recipientName: deliveryDetails.recipientName.trim(),
@@ -171,32 +198,42 @@ export default function CheckoutPage() {
         region: deliveryDetails.region.trim(),
         paymentMethod,
       });
+
       console.log("Created order:", order);
+
       const payment = await initializeMockPayment(order.id);
+
       console.log("Payment response:", payment);
+
       if (!payment.authorizationUrl) {
         throw new Error("Payment authorization URL was not returned.");
       }
+
       window.location.href = payment.authorizationUrl;
     } catch (err: unknown) {
       console.error("Checkout error:", err);
+
       const message =
         err instanceof Error
           ? err.message
           : "We couldn't process your order. Please try again.";
+
       setError(message);
       setProcessing(false);
     }
   };
+
   if (loading) {
     return (
       <main className="min-h-screen bg-slate-50">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <div className="mb-8 h-5 w-40 animate-pulse rounded bg-slate-200" />
+
           <div className="mb-8 space-y-3">
             <div className="h-9 w-64 animate-pulse rounded-lg bg-slate-200" />
             <div className="h-4 w-80 max-w-full animate-pulse rounded bg-slate-200" />
           </div>
+
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
             <div className="space-y-6">
               {[1, 2, 3].map((item) => (
@@ -206,12 +243,14 @@ export default function CheckoutPage() {
                 />
               ))}
             </div>
+
             <div className="h-96 animate-pulse rounded-3xl border border-slate-100 bg-white" />
           </div>
         </div>
       </main>
     );
   }
+
   if (items.length === 0) {
     return (
       <main className="min-h-screen bg-slate-50 px-4 py-16 sm:px-6">
@@ -219,12 +258,15 @@ export default function CheckoutPage() {
           <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50">
             <ShoppingBag className="h-9 w-9 text-emerald-700" />
           </div>
+
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Your cart is empty
           </h1>
+
           <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-500">
             Add some products to your cart before proceeding to checkout.
           </p>
+
           <Button
             asChild
             className="mt-8 h-12 rounded-xl bg-emerald-700 px-6 font-semibold text-white hover:bg-emerald-800"
@@ -238,13 +280,14 @@ export default function CheckoutPage() {
       </main>
     );
   }
+
   return (
-    <main className="min-h-screen bg-slate-50 pb-16">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-slate-50">
+      <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         {/* Breadcrumbs */}
         <nav
           aria-label="Breadcrumb"
-          className="mb-8 flex flex-wrap items-center gap-2 text-sm"
+          className="mb-7 flex flex-wrap items-center gap-2 text-sm sm:mb-8"
         >
           <Link
             href="/shop/products"
@@ -252,47 +295,62 @@ export default function CheckoutPage() {
           >
             Shop
           </Link>
+
           <ChevronRight className="h-4 w-4 text-slate-300" />
+
           <Link
             href="/shop/cart"
             className="text-slate-500 transition hover:text-emerald-700"
           >
             Cart
           </Link>
+
           <ChevronRight className="h-4 w-4 text-slate-300" />
+
           <span className="font-semibold text-emerald-700">Checkout</span>
         </nav>
-        {/* Hero */}
-        <section className="relative mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-700 px-6 py-8 text-white shadow-sm sm:px-10 sm:py-10">
-          <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-white/5" />
-          <div className="pointer-events-none absolute -bottom-28 right-32 h-64 w-64 rounded-full bg-teal-300/10" />
-          <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-            <div>
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-emerald-50">
-                <LockKeyhole className="h-3.5 w-3.5" />
-                Secure checkout
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                Complete your order
-              </h1>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-50/90 sm:text-base">
-                Provide your delivery details, select your preferred payment
-                method, and review your order.
-              </p>
-            </div>
-            <div className="flex items-center gap-3 self-start rounded-2xl border border-white/15 bg-white/10 px-4 py-3 sm:self-auto">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
-                <ShoppingBag className="h-5 w-5" />
-              </div>
+
+        {/* Header — matches the Products page design */}
+        <section className="mb-7 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 shadow-sm sm:mb-8 sm:p-8 lg:p-10">
+          <div className="relative">
+            {/* Decorative blur */}
+            <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-emerald-100/60 blur-3xl" />
+
+            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+              {/* Header content */}
               <div>
-                <p className="text-xs text-emerald-100">Your order</p>
-                <p className="mt-0.5 text-lg font-bold">
-                  {cartCount} {cartCount === 1 ? "item" : "items"}
+                <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-xs font-bold text-emerald-700 shadow-sm">
+                  <LockKeyhole className="h-3.5 w-3.5" />
+                  Secure checkout
+                </div>
+
+                <h1 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+                  Complete your order
+                </h1>
+
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+                  Provide your delivery details, select your preferred payment
+                  method, and review your order.
+                </p>
+              </div>
+
+              {/* Item count card */}
+              <div className="shrink-0 rounded-2xl bg-white/80 px-5 py-3 shadow-sm backdrop-blur-sm">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Your order
+                </p>
+
+                <p className="mt-0.5 text-xl font-black text-slate-900">
+                  {cartCount}{" "}
+                  <span className="text-sm font-semibold text-slate-500">
+                    {cartCount === 1 ? "item" : "items"}
+                  </span>
                 </p>
               </div>
             </div>
           </div>
         </section>
+
         <form onSubmit={handleSubmit}>
           <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
             {/* Left column */}
@@ -303,15 +361,18 @@ export default function CheckoutPage() {
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50">
                     <MapPin className="h-5 w-5 text-emerald-700" />
                   </div>
+
                   <div>
                     <h2 className="text-lg font-bold text-slate-900">
                       Delivery information
                     </h2>
+
                     <p className="mt-1 text-sm leading-5 text-slate-500">
                       Where should we deliver your order?
                     </p>
                   </div>
                 </div>
+
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div className="sm:col-span-2">
                     <label
@@ -320,6 +381,7 @@ export default function CheckoutPage() {
                     >
                       Full name
                     </label>
+
                     <input
                       id="recipientName"
                       name="recipientName"
@@ -337,6 +399,7 @@ export default function CheckoutPage() {
                       className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
                     />
                   </div>
+
                   <div className="sm:col-span-2">
                     <label
                       htmlFor="phone"
@@ -344,6 +407,7 @@ export default function CheckoutPage() {
                     >
                       Phone number
                     </label>
+
                     <input
                       id="phone"
                       name="phone"
@@ -357,10 +421,12 @@ export default function CheckoutPage() {
                       placeholder="e.g. 024 123 4567"
                       className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
                     />
+
                     <p className="mt-2 text-xs leading-5 text-slate-500">
                       Use a number the delivery person can reach you on.
                     </p>
                   </div>
+
                   <div className="sm:col-span-2">
                     <label
                       htmlFor="address"
@@ -368,6 +434,7 @@ export default function CheckoutPage() {
                     >
                       Street address
                     </label>
+
                     <input
                       id="address"
                       name="address"
@@ -382,6 +449,7 @@ export default function CheckoutPage() {
                       className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
                     />
                   </div>
+
                   <div>
                     <label
                       htmlFor="city"
@@ -389,6 +457,7 @@ export default function CheckoutPage() {
                     >
                       City or town
                     </label>
+
                     <input
                       id="city"
                       name="city"
@@ -403,6 +472,7 @@ export default function CheckoutPage() {
                       className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
                     />
                   </div>
+
                   <div>
                     <label
                       htmlFor="region"
@@ -410,6 +480,7 @@ export default function CheckoutPage() {
                     >
                       Region
                     </label>
+
                     <input
                       id="region"
                       name="region"
@@ -426,25 +497,30 @@ export default function CheckoutPage() {
                   </div>
                 </div>
               </section>
+
               {/* Payment method */}
               <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
                 <div className="mb-6 flex items-start gap-4">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50">
                     <CreditCard className="h-5 w-5 text-emerald-700" />
                   </div>
+
                   <div>
                     <h2 className="text-lg font-bold text-slate-900">
                       Payment method
                     </h2>
+
                     <p className="mt-1 text-sm leading-5 text-slate-500">
                       Choose how you want to pay for your order.
                     </p>
                   </div>
                 </div>
+
                 <div className="space-y-3">
                   {paymentOptions.map((option) => {
                     const Icon = option.icon;
                     const selected = paymentMethod === option.value;
+
                     return (
                       <label
                         key={option.value}
@@ -470,17 +546,21 @@ export default function CheckoutPage() {
                           }}
                           className="mt-1 h-4 w-4 accent-emerald-700 disabled:cursor-not-allowed"
                         />
+
                         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm">
                           <Icon className="h-5 w-5 text-emerald-700" />
                         </div>
+
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-bold text-slate-900">
                             {option.label}
                           </p>
+
                           <p className="mt-1 text-sm leading-5 text-slate-500">
                             {option.description}
                           </p>
                         </div>
+
                         {selected && (
                           <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" />
                         )}
@@ -488,11 +568,13 @@ export default function CheckoutPage() {
                     );
                   })}
                 </div>
+
                 <p className="mt-4 text-xs leading-5 text-amber-700">
                   Mock payments are for development and testing only. No real
                   money is transferred.
                 </p>
               </section>
+
               {/* Order items */}
               <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
                 <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -500,15 +582,18 @@ export default function CheckoutPage() {
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50">
                       <Package className="h-5 w-5 text-emerald-700" />
                     </div>
+
                     <div>
                       <h2 className="text-lg font-bold text-slate-900">
                         Order items
                       </h2>
+
                       <p className="mt-1 text-sm text-slate-500">
                         Review the products in your order.
                       </p>
                     </div>
                   </div>
+
                   <Link
                     href="/shop/cart"
                     className="inline-flex items-center gap-1 self-start text-sm font-semibold text-emerald-700 transition hover:text-emerald-800 sm:self-center"
@@ -517,11 +602,13 @@ export default function CheckoutPage() {
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
+
                 <div className="divide-y divide-slate-100">
                   {items.map((item) => {
                     const product = item.product;
                     const imageUrl = getImageUrl(product.imageUrl);
                     const lineTotal = Number(product.price) * item.quantity;
+
                     return (
                       <div
                         key={product.id}
@@ -542,14 +629,17 @@ export default function CheckoutPage() {
                             </div>
                           )}
                         </div>
+
                         <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 sm:flex-row sm:items-center">
                           <div className="min-w-0">
                             <h3 className="line-clamp-2 text-sm font-semibold text-slate-900 sm:text-base">
                               {product.title}
                             </h3>
+
                             <p className="mt-2 text-sm text-slate-500">
                               Quantity: {item.quantity}
                             </p>
+
                             {!product.available ||
                             product.stock <= 0 ||
                             item.quantity > product.stock ? (
@@ -562,6 +652,7 @@ export default function CheckoutPage() {
                               </p>
                             ) : null}
                           </div>
+
                           <p className="shrink-0 text-sm font-bold text-slate-900 sm:text-right">
                             {formatPrice(lineTotal)}
                           </p>
@@ -572,6 +663,7 @@ export default function CheckoutPage() {
                 </div>
               </section>
             </div>
+
             {/* Right column */}
             <aside className="space-y-6 lg:sticky lg:top-6">
               <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
@@ -579,21 +671,27 @@ export default function CheckoutPage() {
                   <h2 className="text-lg font-bold text-slate-900">
                     Order summary
                   </h2>
+
                   <p className="mt-1 text-sm text-slate-500">
                     A breakdown of your purchase.
                   </p>
                 </div>
+
                 <div className="space-y-4 px-5 py-6 sm:px-6">
                   <div className="flex items-center justify-between gap-4 text-sm">
                     <span className="text-slate-500">
-                      Subtotal ({cartCount} {cartCount === 1 ? "item" : "items"})
+                      Subtotal ({cartCount} {cartCount === 1 ? "item" : "items"}
+                      )
                     </span>
+
                     <span className="font-semibold text-slate-900">
                       {formatPrice(subtotal)}
                     </span>
                   </div>
+
                   <div className="flex items-center justify-between gap-4 text-sm">
                     <span className="text-slate-500">Delivery fee</span>
+
                     <span
                       className={`font-semibold ${
                         shipping === 0 ? "text-emerald-700" : "text-slate-900"
@@ -602,20 +700,24 @@ export default function CheckoutPage() {
                       {shipping === 0 ? "FREE" : formatPrice(shipping)}
                     </span>
                   </div>
+
                   <div className="border-t border-dashed border-slate-200 pt-4">
                     <div className="flex items-center justify-between gap-4">
                       <span className="font-semibold text-slate-900">
                         Total
                       </span>
+
                       <span className="text-2xl font-bold tracking-tight text-slate-900">
                         {formatPrice(total)}
                       </span>
                     </div>
+
                     <p className="mt-2 text-right text-xs text-slate-400">
                       Final amount is subject to server-side validation.
                     </p>
                   </div>
                 </div>
+
                 {/* Free shipping progress */}
                 <div className="mx-5 mb-5 rounded-2xl bg-emerald-50 p-4 sm:mx-6">
                   {shipping === 0 ? (
@@ -623,10 +725,12 @@ export default function CheckoutPage() {
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white">
                         <Truck className="h-4 w-4 text-emerald-700" />
                       </div>
+
                       <div>
                         <p className="text-sm font-bold text-emerald-900">
                           You&apos;ve unlocked free delivery!
                         </p>
+
                         <p className="mt-1 text-xs leading-5 text-emerald-800/80">
                           Your order qualifies for free shipping.
                         </p>
@@ -638,6 +742,7 @@ export default function CheckoutPage() {
                         Spend {formatPrice(remainingForFreeShipping)} more for
                         free delivery.
                       </p>
+
                       <div
                         className="mt-3 h-2 overflow-hidden rounded-full bg-emerald-200"
                         role="progressbar"
@@ -651,12 +756,14 @@ export default function CheckoutPage() {
                           style={{ width: `${shippingProgress}%` }}
                         />
                       </div>
+
                       <p className="mt-2 text-xs text-emerald-800/80">
                         Free delivery on orders of GH₵ 200 or more.
                       </p>
                     </>
                   )}
                 </div>
+
                 {/* Error message */}
                 {error && (
                   <div
@@ -666,6 +773,7 @@ export default function CheckoutPage() {
                     {error}
                   </div>
                 )}
+
                 <div className="px-5 pb-6 sm:px-6">
                   <Button
                     type="submit"
@@ -684,6 +792,7 @@ export default function CheckoutPage() {
                       </>
                     )}
                   </Button>
+
                   <Link
                     href="/shop/cart"
                     className="mt-4 flex items-center justify-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
@@ -691,24 +800,29 @@ export default function CheckoutPage() {
                     <ArrowLeft className="h-4 w-4" />
                     Return to cart
                   </Link>
+
                   <div className="mt-6 flex items-start justify-center gap-2 border-t border-slate-100 pt-5 text-center">
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+
                     <p className="text-xs leading-5 text-slate-500">
                       Your order will be validated before payment is completed.
                     </p>
                   </div>
                 </div>
               </section>
+
               {/* Delivery reassurance */}
               <div className="rounded-2xl border border-slate-100 bg-white p-5">
                 <div className="flex items-start gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-50">
                     <Truck className="h-5 w-5 text-slate-600" />
                   </div>
+
                   <div>
                     <p className="text-sm font-semibold text-slate-900">
                       Delivery made simple
                     </p>
+
                     <p className="mt-1 text-xs leading-5 text-slate-500">
                       Double-check your address and phone number so your order
                       can reach you without unnecessary delays.

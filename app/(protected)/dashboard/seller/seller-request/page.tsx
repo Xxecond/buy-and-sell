@@ -459,13 +459,13 @@ export default function SellerRequestPage() {
                   >
                     <option value="">Select a category</option>
                     {[
-                      "Clothing & Fashion",
-                      "Electronics",
-                      "Accessories",
-                      "Shoes & Footwear",
-                      "Home & Living",
-                      "Beauty & Health",
-                      "Sports & Fitness",
+                      "All Clothings",
+                      "Mens wear",
+                      "womens wear",
+                      "Jewelry",
+                      "Foot wear",
+                      "Sports wear",
+                      "Office wear",
                       "Other",
                     ].map((type) => (
                       <option key={type} value={type}>
