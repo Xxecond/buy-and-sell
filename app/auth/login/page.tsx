@@ -60,7 +60,7 @@ export default function loginPage() {
 
               {/* X (TWITTER) */}
               <a
-                href={`${process.env.NEXT_PUBLIC_API_URL}/api/auth/twitter`}
+                href="/api/auth/twitter"
                 aria-label="Continue with X"
               >
                 <div className="cursor-pointer flex flex-col items-center justify-center">
