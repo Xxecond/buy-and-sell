@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://buy-and-sell-backend-0mcf.onrender.com/api/:path*"
+    }
+  ]
+}

@@ -27,6 +27,15 @@ const nextConfig: NextConfig = {
     ],
   },
   allowedDevOrigins: ["172.20.10.2", "172.20.10.7"],
+  async rewrites() {
+    return [
+      {
+        // Proxy all /api requests to the backend defined by NEXT_PUBLIC_API_URL
+        source: "/api/:path*",
+        destination: `${process.env.NEXT_PUBLIC_API_URL}/api/:path*`,
+      },
+    ];
+  },
 };
 
 export default nextConfig;
