@@ -1,11 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowLeftSquareIcon,
-  CheckCircle,
-  XCircle,
-} from "lucide-react";
+import { ArrowLeftSquareIcon, CheckCircle, XCircle } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
@@ -16,10 +12,7 @@ function VerifyContent() {
   const error = searchParams.get("error");
 
   const isSuccess = success === "true";
-  const errorMessage = error
-    ? decodeURIComponent(error)
-    : null;
-
+  const errorMessage = error ? decodeURIComponent(error) : null;
 
   return (
     <section className="relative flex min-h-screen w-full items-center justify-center bg-white px-6">
@@ -31,24 +24,33 @@ function VerifyContent() {
         <h1 className="text-lg font-bold md:text-xl">VERIFY EMAIL</h1>
       </div>
 
-      <div className="w-full max-w-md space-y-6 text-center mt-16">
+      <div className="mt-16 w-full max-w-md space-y-6 text-center">
         {isSuccess ? (
-          <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-8 shadow-sm space-y-4">
-            <CheckCircle className="mx-auto text-emerald-600" size={48} />
-            <p className="text-2xl font-semibold text-emerald-600">
-              Email Verified!
-            </p>
-            <p className="text-sm text-gray-600">
-              Your email has been verified successfully.
-            </p>
-          </div>
+          <>
+            <div className="space-y-4 rounded-3xl border border-emerald-200 bg-emerald-50 p-8 shadow-sm">
+              <CheckCircle className="mx-auto text-emerald-600" size={48} />
+
+              <p className="text-2xl font-semibold text-emerald-600">
+                Email Verified!
+              </p>
+
+              <p className="text-sm text-gray-600">
+                Your email has been verified successfully.
+              </p>
+            </div>
+
+            <p className="text-sm text-gray-500">You can close this tab.</p>
+          </>
         ) : errorMessage ? (
-          <div className="rounded-3xl border border-red-200 bg-red-50 p-8 shadow-sm space-y-4">
+          <div className="space-y-4 rounded-3xl border border-red-200 bg-red-50 p-8 shadow-sm">
             <XCircle className="mx-auto text-red-500" size={48} />
+
             <p className="text-2xl font-semibold text-red-600">
               Verification Failed
             </p>
+
             <p className="text-sm text-gray-600">{errorMessage}</p>
+
             <Link
               href="/auth/resend-verification"
               className="inline-flex w-full justify-center rounded-xl bg-gray-200 px-4 py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-300"
@@ -57,11 +59,13 @@ function VerifyContent() {
             </Link>
           </div>
         ) : (
-          <div className="rounded-3xl border border-gray-200 bg-gray-50 p-8 shadow-sm space-y-4">
+          <div className="space-y-4 rounded-3xl border border-gray-200 bg-gray-50 p-8 shadow-sm">
             <p className="text-2xl font-semibold text-gray-600">Invalid Link</p>
+
             <p className="text-sm text-gray-500">
               No verification result found. Please check your email link.
             </p>
+
             <Link
               href="/auth/resend-verification"
               className="inline-flex w-full justify-center rounded-xl bg-gray-200 px-4 py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-300"
