@@ -45,10 +45,7 @@ export default function loginPage() {
 
             <nav className="py-2 flex items-center justify-evenly w-5/6 max-[350px]:w-[78%]">
               {/* GOOGLE */}
-              <a
-                href={`${process.env.NEXT_PUBLIC_API_URL}/api/auth/google`}
-                aria-label="Continue with Google"
-              >
+              <a href="/api/auth/google" aria-label="Continue with Google">
                 <div className="cursor-pointer flex flex-col items-center justify-center">
                   <div className="w-15 h-10 md:w-18 md:h-12 bg-white border border-gray-400 rounded-lg flex justify-center items-center max-[350px]:h-8 max-[350px]:w-12">
                     <FcGoogle className="w-6 h-6 md:w-8 md:h-8" />
@@ -59,10 +56,7 @@ export default function loginPage() {
               </a>
 
               {/* X (TWITTER) */}
-              <a
-                href="/api/auth/twitter"
-                aria-label="Continue with X"
-              >
+              <a href="/api/auth/twitter" aria-label="Continue with X">
                 <div className="cursor-pointer flex flex-col items-center justify-center">
                   <div className="w-15 h-10 md:w-18 md:h-12 bg-black text-white rounded-lg flex justify-center items-center max-[350px]:h-8 max-[350px]:w-12">
                     <FaXTwitter className="w-6 h-6 md:w-8 md:h-8" />
@@ -74,7 +68,7 @@ export default function loginPage() {
 
               {/* FACEBOOK */}
               <a
-                href={`${process.env.NEXT_PUBLIC_API_URL}/api/auth/facebook`}
+                href="/api/auth/facebook"
                 aria-label="Continue with Facebook"
               >
                 <div className="cursor-pointer flex flex-col items-center justify-center">
