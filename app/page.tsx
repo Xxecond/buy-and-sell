@@ -50,7 +50,7 @@ type Product = {
 type Category = {
   id: number;
   name: string;
-  imageUrl?: string | null;
+  imageUrl: string;
 };
 
 type HeroSlide = {
@@ -68,14 +68,12 @@ type HeroSlide = {
   displayOrder: number;
   isActive: boolean;
 };
+
 /* =========================================================
-   HERO
-========================================================= */
-/* =========================================================
-   HERO
+   HERO SLIDER
 ========================================================= */
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 
 const backgroundStyles: Record<string, string> = {
   emerald: "from-emerald-50 via-white to-teal-50",
@@ -89,17 +87,11 @@ const backgroundStyles: Record<string, string> = {
 function resolveHeroImageUrl(imageUrl: string | null): string | null {
   if (!imageUrl) return null;
 
-  // Cloudinary and other absolute URLs.
   if (/^https?:\/\//i.test(imageUrl)) {
     return imageUrl;
   }
 
-  // Local images served by the backend.
-  const backendBase = API_URL?.replace(/\/api\/?$/, "").replace(/\/$/, "");
-
-  if (!backendBase) {
-    return imageUrl;
-  }
+  const backendBase = API_URL.replace(/\/api\/?$/, "").replace(/\/$/, "");
 
   return `${backendBase}${imageUrl.startsWith("/") ? "" : "/"}${imageUrl}`;
 }
@@ -113,18 +105,12 @@ function HeroSlider() {
     let cancelled = false;
 
     const loadSlides = async () => {
-      if (!API_URL) {
-        console.error("NEXT_PUBLIC_API_URL is not configured.");
-        setLoading(false);
-        return;
-      }
-
-      const baseUrl = API_URL.replace(/\/$/, "");
-      const endpoint = baseUrl.endsWith("/api")
-        ? `${baseUrl}/hero-slides`
-        : `${baseUrl}/api/hero-slides`;
-
       try {
+        const baseUrl = API_URL.replace(/\/$/, "");
+        const endpoint = baseUrl.endsWith("/api")
+          ? `${baseUrl}/hero-slides`
+          : `${baseUrl}/api/hero-slides`;
+
         const response = await fetch(endpoint, {
           credentials: "include",
           cache: "no-store",
@@ -135,20 +121,12 @@ function HeroSlider() {
         }
 
         const result = await response.json();
-
-        // Supports the { success: true, data: [...] } API response.
-        const slideData = Array.isArray(result)
-          ? result
-          : Array.isArray(result.data)
-            ? result.data
-            : [];
+        const slideData: HeroSlide[] = result.data;
 
         if (!cancelled) {
           const activeSlides = slideData
-            .filter((slide: HeroSlide) => slide.isActive !== false)
-            .sort(
-              (a: HeroSlide, b: HeroSlide) => a.displayOrder - b.displayOrder,
-            );
+            .filter((slide) => slide.isActive)
+            .sort((a, b) => a.displayOrder - b.displayOrder);
 
           setSlides(activeSlides);
           setCurrent(0);
@@ -179,15 +157,12 @@ function HeroSlider() {
     return () => window.clearInterval(timer);
   }, [slides.length]);
 
-  // Avoid displaying a broken or hardcoded slider while loading.
   if (loading || slides.length === 0) {
     return null;
   }
 
   const slide = slides[current];
-
-  const backgroundClass =
-    backgroundStyles[slide.backgroundStyle] ?? backgroundStyles.emerald;
+  const backgroundClass = backgroundStyles[slide.backgroundStyle];
 
   const backgroundImage = resolveHeroImageUrl(slide.backgroundImageUrl);
   const foregroundImage = resolveHeroImageUrl(slide.foregroundImageUrl);
@@ -197,7 +172,6 @@ function HeroSlider() {
       className={`relative isolate overflow-hidden bg-gradient-to-br ${backgroundClass}`}
       aria-label="Shoply featured promotions"
     >
-      {/* Optional admin-managed background image */}
       {backgroundImage && (
         <div className="pointer-events-none absolute inset-0 -z-10">
           <Image
@@ -213,13 +187,11 @@ function HeroSlider() {
         </div>
       )}
 
-      {/* Decorative shapes */}
       <div className="pointer-events-none absolute -right-32 -top-32 -z-10 h-80 w-80 rounded-full bg-emerald-100/50" />
 
       <div className="pointer-events-none absolute -bottom-40 -left-20 -z-10 h-80 w-80 rounded-full bg-teal-100/40" />
 
       <div className="relative mx-auto flex min-h-[500px] max-w-7xl flex-col items-start px-5 py-12 sm:py-16 lg:min-h-[570px] lg:flex-row lg:items-center lg:px-8">
-        {/* Text content */}
         <div className="relative z-10 w-full max-w-2xl">
           {slide.label && (
             <span className="mb-5 inline-flex items-center rounded-full bg-emerald-100 px-4 py-2 text-xs font-bold tracking-wider text-emerald-800">
@@ -237,7 +209,6 @@ function HeroSlider() {
             </p>
           )}
 
-          {/* Admin-managed buttons */}
           <div className="mt-8 flex flex-wrap gap-3">
             {slide.primaryButtonText && slide.primaryButtonLink && (
               <Button
@@ -266,7 +237,6 @@ function HeroSlider() {
             )}
           </div>
 
-          {/* Trust indicators */}
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-500 sm:mt-10">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-emerald-700" />
@@ -280,10 +250,9 @@ function HeroSlider() {
           </div>
         </div>
 
-        {/* Foreground image: below the text on mobile, right side on desktop */}
-        <div className="hidden relative z-0 mt-10 md:flex w-full justify-center lg:absolute lg:right-8 lg:top-1/2 lg:mt-0 lg:w-auto lg:-translate-y-1/2">
-          <div className="flex h-48 w-48 items-center justify-center overflow-hidden rounded-[2rem] bg-white/70 shadow-xl shadow-emerald-900/10 backdrop-blur sm:h-56 sm:w-56 lg:h-72 lg:w-72 xl:h-80 xl:w-80">
-            {foregroundImage ? (
+        {foregroundImage && (
+          <div className="relative z-0 mt-10 hidden w-full justify-center md:flex lg:absolute lg:right-8 lg:top-1/2 lg:mt-0 lg:w-auto lg:-translate-y-1/2">
+            <div className="relative flex h-48 w-48 items-center justify-center overflow-hidden rounded-[2rem] bg-white/70 shadow-xl shadow-emerald-900/10 backdrop-blur sm:h-56 sm:w-56 lg:h-72 lg:w-72 xl:h-80 xl:w-80">
               <Image
                 key={foregroundImage}
                 src={foregroundImage}
@@ -293,19 +262,11 @@ function HeroSlider() {
                 sizes="(max-width: 768px) 0px, 320px"
                 className="object-contain"
               />
-            ) : (
-              <span
-                className="text-7xl sm:text-8xl lg:text-[130px]"
-                aria-hidden="true"
-              >
-                👕
-              </span>
-            )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
-      {/* Slide indicators */}
       {slides.length > 1 && (
         <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-2 sm:bottom-7">
           {slides.map((item, index) => (
@@ -327,6 +288,7 @@ function HeroSlider() {
     </section>
   );
 }
+
 /* =========================================================
    PROMO CARDS
 ========================================================= */
@@ -352,7 +314,7 @@ function PromoSection() {
       title: "Have something to sell?",
       text: "Join the marketplace and start showcasing your products.",
       href: "/dashboard/seller",
-      className: "bg-white text-slate-900 border border-slate-200",
+      className: "border border-slate-200 bg-white text-slate-900",
     },
   ];
 
@@ -457,19 +419,13 @@ function Categories() {
               className="group overflow-hidden rounded-2xl border border-slate-100 bg-white text-center shadow-sm transition hover:-translate-y-1 hover:border-emerald-100 hover:shadow-md"
             >
               <div className="relative h-28 w-full overflow-hidden bg-emerald-50">
-                {category.imageUrl ? (
-                  <Image
-                    src={getImageUrl(category.imageUrl)}
-                    alt={category.name}
-                    fill
-                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 12vw"
-                    className="object-cover transition duration-500 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-3xl">
-                    🛍️
-                  </div>
-                )}
+                <Image
+                  src={getImageUrl(category.imageUrl)}
+                  alt={category.name}
+                  fill
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 12vw"
+                  className="object-cover transition duration-500 group-hover:scale-105"
+                />
               </div>
 
               <div className="px-3 py-3">
@@ -514,7 +470,7 @@ function FeaturedProducts() {
 
   const handleAddToCart = async (product: Product) => {
     if (!user) {
-      window.location.href = `/auth/login?redirect=/`;
+      window.location.href = "/auth/login?redirect=/";
       return;
     }
 
@@ -588,22 +544,16 @@ function FeaturedProducts() {
               className="group overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
             >
               <Link
-                href={`/shop/products/${product.id}`}
+                href={`/shop/product/${product.id}`}
                 className="relative block h-48 overflow-hidden bg-slate-100 sm:h-56"
               >
-                {product.imageUrl ? (
-                  <Image
-                    src={getImageUrl(product.imageUrl)}
-                    alt={product.title}
-                    fill
-                    sizes="(max-width: 768px) 0px, 320px"
-                    className="object-cover transition duration-500 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-5xl">
-                    👕
-                  </div>
-                )}
+                <Image
+                  src={getImageUrl(product.imageUrl)}
+                  alt={product.title}
+                  fill
+                  sizes="(max-width: 768px) 50vw, 320px"
+                  className="object-cover transition duration-500 group-hover:scale-105"
+                />
 
                 <button
                   type="button"
@@ -650,7 +600,7 @@ function FeaturedProducts() {
                   </p>
                 )}
 
-                <Link href={`/shop/products/${product.id}`}>
+                <Link href={`/shop/product/${product.id}`}>
                   <h3 className="line-clamp-2 min-h-[40px] text-sm font-semibold leading-5 text-slate-800 hover:text-emerald-700">
                     {product.title}
                   </h3>
@@ -690,7 +640,7 @@ function FeaturedProducts() {
                     size="sm"
                     disabled={!product.available || product.stock <= 0}
                     onClick={() => handleAddToCart(product)}
-                    className="rounded-lg text-white bg-emerald-700 text-xs hover:bg-emerald-800"
+                    className="rounded-lg bg-emerald-700 text-xs text-white hover:bg-emerald-800"
                   >
                     {user ? "Add to cart" : "Sign in to add"}
                   </Button>
@@ -805,7 +755,7 @@ function Reviews() {
             </div>
 
             <p className="mt-4 text-sm leading-6 text-slate-500">
-              "{review.text}"
+              &quot;{review.text}&quot;
             </p>
 
             <div className="mt-5 flex items-center gap-3">
@@ -900,6 +850,8 @@ function Footer() {
               {[Facebook, Instagram, Twitter, Youtube].map((Icon, index) => (
                 <button
                   key={index}
+                  type="button"
+                  aria-label={`Social media ${index + 1}`}
                   className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/5 transition hover:bg-emerald-700 hover:text-white"
                 >
                   <Icon className="h-4 w-4" />
