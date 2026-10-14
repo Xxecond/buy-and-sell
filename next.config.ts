@@ -12,9 +12,28 @@ const nextConfig: NextConfig = {
       },
 
       {
+        protocol: "http",
+        hostname: "127.0.0.1",
+        port: "5000",
+        pathname: "/uploads/**",
+      },
+
+      {
+        protocol: "http",
+        hostname: "localhost",
+        pathname: "/**",
+      },
+
+      {
+        protocol: "http",
+        hostname: "127.0.0.1",
+        pathname: "/**",
+      },
+
+      {
         protocol: "https",
         hostname: "res.cloudinary.com",
-        pathname: "/",
+        pathname: "/**",
       },
       {
         protocol: "https",
@@ -28,11 +47,17 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins: ["172.20.10.2", "172.20.10.7"],
   async rewrites() {
+    const apiBase = process.env.NEXT_PUBLIC_API_URL?.trim();
+
+    const destination =
+      apiBase && !apiBase.startsWith("/")
+        ? `${apiBase}/api/:path*`
+        : "/api/:path*";
+
     return [
       {
-        // Proxy all /api requests to the backend defined by NEXT_PUBLIC_API_URL
         source: "/api/:path*",
-        destination: `${process.env.NEXT_PUBLIC_API_URL}/api/:path*`,
+        destination,
       },
     ];
   },
