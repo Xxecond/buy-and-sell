@@ -1,5 +1,4 @@
 "use client";
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Users,
@@ -13,8 +12,11 @@ import {
   UserPlus,
   CircleDollarSign,
 } from "lucide-react";
-import { getSellerRequests } from "@/features/seller/services/seller";
-import api from "@/lib/api";
+
+import { useAdminOrders } from "@/features/admin/hooks/useAdminOrders";
+import { useAdminStats } from "@/features/admin/hooks/useAdminStats";
+import { useSellerRequests } from "@/features/seller/hooks/useSellerRequests";
+
 type Stats = {
   totalUsers: number;
   totalSellers: number;
@@ -52,51 +54,20 @@ type SellerRequest = {
   };
 };
 export default function AdminOverviewPage() {
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [recentOrders, setRecentOrders] = useState<Order[]>([]);
-  const [recentRequests, setRecentRequests] = useState<SellerRequest[]>([]);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    const loadOverview = async () => {
-      try {
-        const [statsResult, requestsResult, ordersResult] =
-          await Promise.allSettled([
-            api.get("/api/admin/stats"),
-            getSellerRequests(),
-            api.get("/api/admin/orders"),
-          ]);
-        // ------------------------------
-        // ADMIN STATS
-        // ------------------------------
-        if (statsResult.status === "fulfilled") {
-          const data = statsResult.value.data;
-          setStats(data?.stats ?? data);
-        }
-        // ------------------------------
-        // SELLER REQUESTS
-        // ------------------------------
-        if (requestsResult.status === "fulfilled") {
-          const requests = Array.isArray(requestsResult.value)
-            ? requestsResult.value
-            : [];
-          setRecentRequests(requests.slice(0, 5) as SellerRequest[]);
-        }
-        // ------------------------------
-        // ORDERS
-        // ------------------------------
-        if (ordersResult.status === "fulfilled") {
-          const data = ordersResult.value.data;
-          const orders = Array.isArray(data) ? data : (data?.orders ?? []);
-          setRecentOrders(orders.slice(0, 5) as Order[]);
-        }
-      } catch (error) {
-        console.error("Failed to load admin overview:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadOverview();
-  }, []);
+  const { data: statsData, isLoading: statsLoading, error: statsError } = useAdminStats();
+  const { data: recentOrders = [], isLoading: ordersLoading, error: ordersError } = useAdminOrders();
+  const {
+    data: recentRequests = [],
+    isLoading: requestsLoading,
+    error: requestsError,
+  } = useSellerRequests();
+
+  const stats = (statsData ?? null) as Stats | null;
+  const loading = statsLoading || ordersLoading || requestsLoading;
+  const recentOrdersList = (recentOrders ?? []).slice(0, 5) as Order[];
+  const recentRequestsList = (recentRequests ?? []).slice(0, 5) as SellerRequest[];
+  const error = statsError || ordersError || requestsError;
+
   const formatCurrency = (value: number | string) => {
     return `₵${Number(value || 0).toLocaleString("en-GH", {
       minimumFractionDigits: 2,
@@ -135,7 +106,7 @@ export default function AdminOverviewPage() {
         return "bg-amber-50 text-amber-700";
     }
   };
-  const pendingRequests = recentRequests.filter(
+  const pendingRequests = recentRequestsList.filter(
     (request) => request.status === "PENDING",
   ).length;
   const statCards = [
@@ -218,289 +189,235 @@ export default function AdminOverviewPage() {
               <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
                 Platform Status
               </p>
-              <div className="mt-2 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+              <div className="mt-2 flex items-center gap-3">
+                <div className="flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
                 <span className="text-sm font-semibold text-white">
-                  Marketplace Active
+                  Live and healthy
                 </span>
               </div>
             </div>
           </div>
         </div>
       </section>
-      {loading ? (
-        <>
-          {/* Stats Skeleton */}
-          <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div
-                key={index}
-                className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5"
-              >
-                <div className="h-10 w-10 animate-pulse rounded-xl bg-slate-100" />
-                <div className="mt-5 h-7 w-20 animate-pulse rounded-lg bg-slate-100" />
-                <div className="mt-2 h-3 w-24 animate-pulse rounded bg-slate-100" />
+
+      {error ? (
+        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          Unable to load the admin overview. Please refresh and try again.
+        </div>
+      ) : null}
+
+      <section className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {statCards.map(({ icon: Icon, label, value, description, iconBg, iconColor }) => (
+          <div
+            key={label}
+            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+          >
+            <div className="flex items-center justify-between">
+              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg}`}>
+                <Icon className={iconColor} size={20} />
               </div>
-            ))}
-          </div>
-          {/* Activity Skeleton */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {Array.from({ length: 2 }).map((_, index) => (
-              <div
-                key={index}
-                className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm"
-              >
-                <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
-                  <div className="h-5 w-36 animate-pulse rounded bg-slate-100" />
-                </div>
-                <div className="space-y-4 p-5 sm:p-6">
-                  {Array.from({ length: 4 }).map((_, rowIndex) => (
-                    <div
-                      key={rowIndex}
-                      className="flex items-center justify-between"
-                    >
-                      <div className="space-y-2">
-                        <div className="h-4 w-28 animate-pulse rounded bg-slate-100" />
-                        <div className="h-3 w-40 animate-pulse rounded bg-slate-100" />
-                      </div>
-                      <div className="h-5 w-16 animate-pulse rounded-full bg-slate-100" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          {/* Stats */}
-          <section className="mb-8">
-            <div className="mb-4 flex items-end justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                  Platform Snapshot
-                </p>
-                <h2 className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">
-                  Marketplace Statistics
-                </h2>
-              </div>
+              <ArrowUpRight size={18} className="text-slate-400" />
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
-              {statCards.map(
-                ({
-                  icon: Icon,
-                  label,
-                  value,
-                  description,
-                  iconBg,
-                  iconColor,
-                }) => (
-                  <div
-                    key={label}
-                    className="group rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md sm:p-5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconBg}`}
-                      >
-                        <Icon size={18} className={iconColor} />
-                      </div>
-                      <ArrowUpRight
-                        size={15}
-                        className="text-slate-300 transition group-hover:text-emerald-500"
-                      />
-                    </div>
-                    <p className="mt-5 truncate text-xl font-black tracking-tight text-slate-900 sm:text-2xl">
-                      {value}
-                    </p>
-                    <p className="mt-1 text-xs font-semibold text-slate-700">
-                      {label}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-slate-400">
-                      {description}
-                    </p>
-                  </div>
-                ),
-              )}
-            </div>
-          </section>
-          {/* Recent Activity */}
-          <section>
-            <div className="mb-4">
-              <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                Live Activity
+            <p className="mt-4 text-2xl font-black tracking-tight text-slate-900">
+              {value}
+            </p>
+            <p className="mt-1 text-sm font-semibold text-slate-800">{label}</p>
+            <p className="mt-1 text-xs text-slate-500">{description}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+                Recent activity
               </p>
-              <h2 className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">
-                Recent Activity
+              <h2 className="mt-2 text-xl font-black text-slate-900">
+                Recent Orders
               </h2>
             </div>
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-              {/* Recent Orders */}
-              <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
-                      <ShoppingBag size={18} className="text-emerald-700" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900 sm:text-base">
-                        Recent Orders
-                      </h3>
-                      <p className="text-xs text-slate-400">
-                        Latest marketplace purchases
-                      </p>
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-500">
-                    {recentOrders.length}
-                  </span>
-                </div>
-                {recentOrders.length === 0 ? (
-                  <div className="px-5 py-12 text-center sm:px-6">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-50">
-                      <ShoppingBag size={24} className="text-slate-300" />
-                    </div>
-                    <p className="mt-4 text-sm font-semibold text-slate-700">
-                      No orders yet
-                    </p>
-                    <p className="mt-1 text-xs text-slate-400">
-                      New marketplace orders will appear here.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-slate-50">
-                    {recentOrders.map((order) => (
-                      <div
-                        key={order.id}
-                        className="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-slate-50/70 sm:px-6"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-sm font-bold text-emerald-700">
-                            {order.buyer?.name?.charAt(0)?.toUpperCase() || "?"}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-slate-800">
-                              Order #{order.id}
-                            </p>
-                            <p className="mt-1 truncate text-xs text-slate-400">
-                              {order.buyer?.name ?? "Unknown buyer"} ·{" "}
-                              {new Date(order.createdAt).toLocaleDateString(
-                                "en-GH",
-                              )}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <p className="text-sm font-bold text-slate-900">
-                            {formatCurrency(order.totalPrice)}
-                          </p>
-                          <span
-                            className={`mt-1 inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${getOrderStatusClass(
-                              order.status,
-                            )}`}
-                          >
-                            {formatStatus(order.status)}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {recentOrders.length > 0 && (
-                  <div className="border-t border-slate-100 px-5 py-3 sm:px-6">
-                    <Link
-                      href="/dashboard/admin/orders"
-                      className="flex w-full items-center justify-center gap-1.5 py-1 text-xs font-bold text-emerald-700 transition hover:text-emerald-800"
-                    >
-                      View all orders
-                      <ArrowRight size={14} />
-                    </Link>
-                  </div>
-                )}
-              </div>
-              {/* Recent Seller Applications */}
-              <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50">
-                      <UserPlus size={18} className="text-purple-600" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900 sm:text-base">
-                        Seller Applications
-                      </h3>
-                      <p className="text-xs text-slate-400">
-                        Latest seller requests
-                      </p>
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-500">
-                    {recentRequests.length}
-                  </span>
-                </div>
-                {recentRequests.length === 0 ? (
-                  <div className="px-5 py-12 text-center sm:px-6">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-50">
-                      <Store size={24} className="text-slate-300" />
-                    </div>
-                    <p className="mt-4 text-sm font-semibold text-slate-700">
-                      No applications yet
-                    </p>
-                    <p className="mt-1 text-xs text-slate-400">
-                      New seller applications will appear here.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-slate-50">
-                    {recentRequests.map((request) => (
-                      <div
-                        key={request.id}
-                        className="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-slate-50/70 sm:px-6"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-purple-50 text-sm font-bold text-purple-600">
-                            {request.businessName?.charAt(0)?.toUpperCase() ||
-                              "S"}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-slate-800">
-                              {request.businessName}
-                            </p>
-                            <p className="mt-1 truncate text-xs text-slate-400">
-                              {request.user?.name ?? "Unknown user"} ·{" "}
-                              {new Date(request.createdAt).toLocaleDateString(
-                                "en-GH",
-                              )}
-                            </p>
-                          </div>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${getRequestStatusClass(
-                            request.status,
-                          )}`}
-                        >
-                          {formatStatus(request.status)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {recentRequests.length > 0 && (
-                  <div className="border-t border-slate-100 px-5 py-3 sm:px-6">
-                    <Link
-                      href="/dashboard/admin/seller-requests"
-                      className="flex w-full items-center justify-center gap-1.5 py-1 text-xs font-bold text-emerald-700 transition hover:text-emerald-800"
-                    >
-                      Review applications
-                      <ArrowRight size={14} />
-                    </Link>
-                  </div>
-                )}
-              </div>
+            <Link
+              href="/dashboard/admin/orders"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-800"
+            >
+              View all
+              <ArrowRight size={15} />
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="space-y-3">
+              {[...Array(4)].map((_, index) => (
+                <div
+                  key={index}
+                  className="h-16 animate-pulse rounded-xl bg-slate-100"
+                />
+              ))}
             </div>
-          </section>
-        </>
-      )}
+          ) : recentOrdersList.length > 0 ? (
+            <div className="space-y-3">
+              {recentOrdersList.map((order) => (
+                <div
+                  key={order.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-slate-900">
+                      #{order.id}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {order.buyer?.name ?? "Customer"}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-bold text-slate-900">
+                      {formatCurrency(order.totalPrice)}
+                    </p>
+                    <span
+                      className={`mt-1 inline-flex rounded-full px-2 py-1 text-[10px] font-semibold ${getOrderStatusClass(order.status)}`}
+                    >
+                      {formatStatus(order.status)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-slate-500">No recent orders yet.</p>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+                Queue
+              </p>
+              <h2 className="mt-2 text-xl font-black text-slate-900">
+                Seller Requests
+              </h2>
+            </div>
+            <Link
+              href="/dashboard/admin/seller-requests"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-800"
+            >
+              Review all
+              <ArrowRight size={15} />
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="space-y-3">
+              {[...Array(3)].map((_, index) => (
+                <div
+                  key={index}
+                  className="h-14 animate-pulse rounded-xl bg-slate-100"
+                />
+              ))}
+            </div>
+          ) : recentRequestsList.length > 0 ? (
+            <div className="space-y-3">
+              {recentRequestsList.map((request) => (
+                <div
+                  key={request.id}
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-3"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">
+                        {request.businessName}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {request.user?.name ?? "Applicant"}
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex rounded-full px-2 py-1 text-[10px] font-semibold ${getRequestStatusClass(request.status)}`}
+                    >
+                      {request.status}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-slate-500">No seller requests at the moment.</p>
+          )}
+        </div>
+      </section>
+
+      <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-5 flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+              Quick actions
+            </p>
+            <h2 className="mt-2 text-xl font-black text-slate-900">
+              Manage the marketplace
+            </h2>
+          </div>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <Link
+            href="/dashboard/admin/users"
+            className="group rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-emerald-200 hover:bg-emerald-50"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+                <Users size={18} />
+              </div>
+              <ArrowUpRight size={16} className="text-slate-400 group-hover:text-emerald-700" />
+            </div>
+            <p className="mt-4 text-base font-bold text-slate-900">Users</p>
+            <p className="mt-1 text-xs text-slate-500">View and manage accounts</p>
+          </Link>
+
+          <Link
+            href="/dashboard/admin/orders"
+            className="group rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-emerald-200 hover:bg-emerald-50"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-100 text-purple-700">
+                <ShoppingBag size={18} />
+              </div>
+              <ArrowUpRight size={16} className="text-slate-400 group-hover:text-emerald-700" />
+            </div>
+            <p className="mt-4 text-base font-bold text-slate-900">Orders</p>
+            <p className="mt-1 text-xs text-slate-500">Monitor purchases and fulfillment</p>
+          </Link>
+
+          <Link
+            href="/dashboard/admin/products"
+            className="group rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-emerald-200 hover:bg-emerald-50"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                <Package size={18} />
+              </div>
+              <ArrowUpRight size={16} className="text-slate-400 group-hover:text-emerald-700" />
+            </div>
+            <p className="mt-4 text-base font-bold text-slate-900">Products</p>
+            <p className="mt-1 text-xs text-slate-500">Review catalog listings</p>
+          </Link>
+
+          <Link
+            href="/dashboard/admin/seller-requests"
+            className="group rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-emerald-200 hover:bg-emerald-50"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+                <UserPlus size={18} />
+              </div>
+              <ArrowUpRight size={16} className="text-slate-400 group-hover:text-emerald-700" />
+            </div>
+            <p className="mt-4 text-base font-bold text-slate-900">Seller Requests</p>
+            <p className="mt-1 text-xs text-slate-500">Approve or reject applicants</p>
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

@@ -18,13 +18,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/auth/authContext";
-import { getMyOrders } from "@/features/order/services/order";
-import {
-  getSellerRequest,
-  SellerRequestStatus,
-} from "@/features/seller/services/seller";
+import { useOrders } from "@/features/order/hooks/useOrders";
+import { useSellerRequest } from "@/features/seller/hooks/useSellerRequest";
 import { Button } from "@/components/ui";
-import { Order } from "@/features/order/type";
+
 const quickActions = [
   {
     icon: Package,
@@ -66,85 +63,24 @@ const quickActions = [
 export default function DashboardPage() {
   const { user } = useAuth();
   const firstName = user?.name?.split(" ")[0] || "User";
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [sellerStatus, setSellerStatus] =
-    useState<SellerRequestStatus | null>(null);
-  const [loadingOrders, setLoadingOrders] = useState(true);
-  const [loadingSellerRequest, setLoadingSellerRequest] =
-    useState(true);
-  // ==========================================
-  // LOAD ORDERS
-  // ==========================================
-  useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        const data = await getMyOrders();
-        setOrders(data.slice(0, 3));
-      } catch (error) {
-        console.error(
-          "Failed to fetch orders:",
-          error,
-        );
-      } finally {
-        setLoadingOrders(false);
-      }
-    };
-    if (user) {
-      fetchOrders();
-    } else {
-      setLoadingOrders(false);
-    }
-  }, [user]);
-  // ==========================================
-  // LOAD SELLER REQUEST
-  // ==========================================
-  useEffect(() => {
-    const fetchSellerRequest = async () => {
-      // Sellers and admins don't need the application card.
-      if (
-        user?.role === "SELLER" ||
-        user?.role === "ADMIN"
-      ) {
-        setSellerStatus(null);
-        setLoadingSellerRequest(false);
-        return;
-      }
-      try {
-        setLoadingSellerRequest(true);
-        const request = await getSellerRequest();
-        setSellerStatus(
-          request?.status ?? null,
-        );
-      } catch (error) {
-        console.error(
-          "Failed to fetch seller request:",
-          error,
-        );
-        setSellerStatus(null);
-      } finally {
-        setLoadingSellerRequest(false);
-      }
-    };
-    if (user) {
-      fetchSellerRequest();
-    }
-  }, [user]);
+  const { data: ordersData = [], isLoading: loadingOrders } = useOrders();
+  const isSellerApplicationEligible =
+    !!user && user.role !== "SELLER" && user.role !== "ADMIN";
+  const { data: sellerRequest, isLoading: loadingSellerRequest } =
+    useSellerRequest(isSellerApplicationEligible);
+
+  const orders = ordersData.slice(0, 3);
+  const sellerStatus = sellerRequest?.status ?? null;
   // ==========================================
   // ACTIVITY
   // ==========================================
   const totalSpent = orders.reduce(
-    (sum, order) =>
-      sum + Number(order.totalPrice || 0),
+    (sum, order) => sum + Number(order.totalPrice || 0),
     0,
   );
   const totalItems = orders.reduce(
     (sum, order) =>
-      sum +
-      order.items.reduce(
-        (itemSum, item) =>
-          itemSum + item.quantity,
-        0,
-      ),
+      sum + order.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
     0,
   );
   return (
@@ -245,23 +181,21 @@ export default function DashboardPage() {
               </div>
               {loadingOrders ? (
                 <div className="space-y-3 p-5 sm:p-6">
-                  {Array.from({ length: 3 }).map(
-                    (_, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center justify-between rounded-xl border border-slate-100 p-4"
-                      >
-                        <div className="space-y-2">
-                          <div className="h-4 w-28 animate-pulse rounded bg-slate-100" />
-                          <div className="h-3 w-20 animate-pulse rounded bg-slate-100" />
-                        </div>
-                        <div className="space-y-2 text-right">
-                          <div className="ml-auto h-4 w-20 animate-pulse rounded bg-slate-100" />
-                          <div className="ml-auto h-5 w-16 animate-pulse rounded-full bg-slate-100" />
-                        </div>
+                  {Array.from({ length: 3 }).map((_, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between rounded-xl border border-slate-100 p-4"
+                    >
+                      <div className="space-y-2">
+                        <div className="h-4 w-28 animate-pulse rounded bg-slate-100" />
+                        <div className="h-3 w-20 animate-pulse rounded bg-slate-100" />
                       </div>
-                    ),
-                  )}
+                      <div className="space-y-2 text-right">
+                        <div className="ml-auto h-4 w-20 animate-pulse rounded bg-slate-100" />
+                        <div className="ml-auto h-5 w-16 animate-pulse rounded-full bg-slate-100" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : orders.length === 0 ? (
                 <div className="px-5 py-14 text-center sm:px-8 sm:py-16">
@@ -518,17 +452,33 @@ export default function DashboardPage() {
                         Pending Review
                       </span>
                       <p className="mt-3 text-sm leading-6 text-slate-600">
-                        Your application has been
-                        submitted successfully and is
-                        currently being reviewed by our
-                        team. We&apos;ll notify you once a
-                        decision has been made.
+                        Your seller request is being reviewed by the platform team.
+                      </p>
+                    </section>
+                  )}
+                  {/* APPROVED */}
+                  {sellerStatus === "APPROVED" && (
+                    <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 shadow-sm">
+                      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100">
+                        <CheckCircle
+                          size={21}
+                          className="text-emerald-600"
+                        />
+                      </div>
+                      <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
+                        Seller Application
+                      </p>
+                      <h3 className="mt-1 text-lg font-bold text-slate-900">
+                        Approved
+                      </h3>
+                      <p className="mt-3 text-sm leading-6 text-slate-600">
+                        Your seller account is ready. You can now access the seller dashboard.
                       </p>
                       <Link
-                        href="/dashboard/seller/seller-request"
-                        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-white py-3 text-sm font-bold text-amber-700 transition hover:bg-amber-100"
+                        href="/dashboard/seller"
+                        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700"
                       >
-                        View Application
+                        Open Seller Dashboard
                         <ArrowRight size={16} />
                       </Link>
                     </section>
@@ -539,111 +489,51 @@ export default function DashboardPage() {
                       <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-red-100">
                         <XCircle
                           size={21}
-                          className="text-red-500"
+                          className="text-red-600"
                         />
                       </div>
-                      <p className="text-xs font-bold uppercase tracking-widest text-red-600">
+                      <p className="text-xs font-bold uppercase tracking-widest text-red-700">
                         Seller Application
                       </p>
                       <h3 className="mt-1 text-lg font-bold text-slate-900">
-                        Application Not Approved
+                        Application Declined
                       </h3>
-                      <span className="mt-3 inline-flex rounded-full bg-red-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-red-600">
-                        Not Approved
-                      </span>
                       <p className="mt-3 text-sm leading-6 text-slate-600">
-                        Your previous seller application
-                        was not approved. You can submit
-                        another application with updated
-                        information.
+                        Your seller request was not approved. You can apply again after updating the needed details.
                       </p>
                       <Link
                         href="/dashboard/seller/seller-request"
-                        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-red-500 py-3 text-sm font-bold text-white transition hover:bg-red-600"
+                        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-700"
                       >
-                        Apply Again
+                        Review Application
                         <ArrowRight size={16} />
                       </Link>
                     </section>
                   )}
-                  {/* APPROVED */}
-                  {sellerStatus === "APPROVED" && (
-                    <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 shadow-sm">
-                      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100">
-                        <CheckCircle
-                          size={21}
-                          className="text-emerald-700"
-                        />
-                      </div>
-                      <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                        Seller Application
-                      </p>
-                      <h3 className="mt-1 text-lg font-bold text-slate-900">
-                        Application Approved
-                      </h3>
-                      <span className="mt-3 inline-flex rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
-                        Approved
-                      </span>
-                      <p className="mt-3 text-sm leading-6 text-slate-600">
-                        Congratulations! Your seller
-                        application has been approved and
-                        your seller account is ready.
-                      </p>
-                      <Link
-                        href="/dashboard/seller"
-                        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 py-3 text-sm font-bold text-white transition hover:bg-emerald-800"
-                      >
-                        Go to Seller Dashboard
-                        <ArrowRight size={16} />
-                      </Link>
-                    </section>
-                  )}
-                  {/* NO APPLICATION */}
                   {!sellerStatus && (
                     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100">
-                        <Store
-                          size={21}
-                          className="text-slate-600"
-                        />
+                      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50">
+                        <Store size={21} className="text-emerald-700" />
                       </div>
-                      <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
-                        Seller Program
+                      <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
+                        Become a Seller
                       </p>
                       <h3 className="mt-1 text-lg font-bold text-slate-900">
-                        Become a Seller
+                        Start Selling Today
                       </h3>
-                      <p className="mt-2 text-sm leading-6 text-slate-500">
-                        Start selling your products on the
-                        marketplace and reach more
-                        customers.
+                      <p className="mt-3 text-sm leading-6 text-slate-600">
+                        Turn your inventory into income by applying to sell on the platform.
                       </p>
                       <Link
                         href="/dashboard/seller/seller-request"
-                        className="mt-5 block"
+                        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-800"
                       >
-                        <Button
-                          variant="special"
-                          className="w-full"
-                        >
-                          Apply to Become a Seller
-                        </Button>
+                        Apply Now
+                        <ArrowRight size={16} />
                       </Link>
                     </section>
                   )}
                 </>
-              )}
-            {/* Seller request loading */}
-            {user?.role !== "SELLER" &&
-              user?.role !== "ADMIN" &&
-              loadingSellerRequest && (
-                <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-                  <div className="h-11 w-11 animate-pulse rounded-xl bg-slate-100" />
-                  <div className="mt-4 h-4 w-32 animate-pulse rounded bg-slate-100" />
-                  <div className="mt-2 h-6 w-44 animate-pulse rounded bg-slate-100" />
-                  <div className="mt-3 h-10 w-full animate-pulse rounded bg-slate-100" />
-                  <div className="mt-5 h-11 w-full animate-pulse rounded-xl bg-slate-100" />
-                </section>
               )}
           </aside>
         </div>

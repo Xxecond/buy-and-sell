@@ -7,12 +7,15 @@ import {
   ReactNode,
   useCallback,
 } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getWishlist,
   addToWishlist,
   removeFromWishlist,
 } from "@/features/wishlist/services/wish";
 import { useAuth } from "@/contexts/auth/authContext";
+import { queryKeys } from "@/lib/react-query/queryKeys";
+
 type WishlistItem = {
   id: number;
   productId: number;
@@ -25,6 +28,7 @@ type WishlistItem = {
     available: boolean;
   };
 };
+
 type WishlistContextType = {
   wishlist: WishlistItem[];
   loading: boolean;
@@ -32,65 +36,76 @@ type WishlistContextType = {
   isWishlisted: (productId: number) => boolean;
   refreshWishlist: () => Promise<void>;
 };
+
 const WishlistContext = createContext<WishlistContextType | undefined>(
   undefined,
 );
+
 export const WishlistProvider = ({ children }: { children: ReactNode }) => {
   const { user, loading: authLoading } = useAuth();
-  const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+
+  const {
+    data: wishlist = [],
+    isLoading: loading,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.wishlist.all,
+    queryFn: getWishlist,
+    enabled: !authLoading && !!user,
+    staleTime: 1000 * 30,
+    gcTime: 1000 * 60 * 5,
+  });
+
   const refreshWishlist = useCallback(async () => {
     if (!user) {
-      setWishlist([]);
-      setLoading(false);
+      queryClient.setQueryData(queryKeys.wishlist.all, []);
       return;
     }
-    try {
-      setLoading(true);
-      const data = await getWishlist();
-      setWishlist(data);
-    } catch (error) {
-      console.error("Failed to load wishlist:", error);
-      setWishlist([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
+
+    await refetch();
+  }, [queryClient, refetch, user]);
+
   useEffect(() => {
-    if (authLoading) {
-      return;
+    if (!user) {
+      queryClient.setQueryData(queryKeys.wishlist.all, []);
     }
-    refreshWishlist();
-  }, [authLoading, refreshWishlist]);
+  }, [queryClient, user]);
+
   const toggleWishlist = async (productId: number) => {
     if (!user) {
       return;
     }
+
     const alreadyWishlisted = wishlist.some(
-      (item) => item.productId === productId,
+      (item: WishlistItem) => item.productId === productId,
     );
+
     try {
       if (alreadyWishlisted) {
         await removeFromWishlist(productId);
-        setWishlist((prev) =>
-          prev.filter((item) => item.productId !== productId),
-        );
       } else {
-        const newItem = await addToWishlist(productId);
-        setWishlist((prev) => [...prev, newItem]);
+        await addToWishlist(productId);
       }
+
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.wishlist.all,
+        exact: true,
+      });
     } catch (error) {
       console.error("Failed to update wishlist:", error);
     }
   };
+
   const isWishlisted = (productId: number) => {
-    return wishlist.some((item) => item.productId === productId);
+    return wishlist.some((item: WishlistItem) => item.productId === productId);
   };
+
   return (
     <WishlistContext.Provider
       value={{
         wishlist,
-        loading,
+        loading: authLoading || loading,
         toggleWishlist,
         isWishlisted,
         refreshWishlist,
@@ -100,6 +115,7 @@ export const WishlistProvider = ({ children }: { children: ReactNode }) => {
     </WishlistContext.Provider>
   );
 };
+
 export const useWishlist = () => {
   const context = useContext(WishlistContext);
   if (!context) {

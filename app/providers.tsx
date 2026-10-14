@@ -6,7 +6,7 @@ import { NotificationProvider } from "@/contexts/notification/notificationContex
 import { AuthProvider } from "@/contexts";
 import { CartProvider } from "@/contexts/cart/cartContext";
 import { WishlistProvider } from "@/contexts/wishlist/wishlistContext";
-
+import ReactQueryProvider from "@/providers/ReactQueryProvider";
 
 interface ProvidersProps {
   children: ReactNode;
@@ -15,12 +15,14 @@ interface ProvidersProps {
 
 export default function Providers({ children }: ProvidersProps) {
   return (
-    <AuthProvider>
-      <CartProvider>
-        <WishlistProvider>
-          <NotificationProvider>{children}</NotificationProvider>
-        </WishlistProvider>
-      </CartProvider>
-    </AuthProvider>
+    <ReactQueryProvider>
+      <AuthProvider>
+        <CartProvider>
+          <WishlistProvider>
+            <NotificationProvider>{children}</NotificationProvider>
+          </WishlistProvider>
+        </CartProvider>
+      </AuthProvider>
+    </ReactQueryProvider>
   );
 }

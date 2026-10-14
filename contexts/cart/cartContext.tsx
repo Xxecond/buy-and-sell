@@ -6,6 +6,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getCart,
   addToCart,
@@ -16,6 +17,8 @@ import {
   type CartItem,
 } from "@/features/cart/services/cart";
 import { useAuth } from "@/contexts/auth/authContext";
+import { queryKeys } from "@/lib/react-query/queryKeys";
+
 type CartContextType = {
   cart: Cart | null;
   items: CartItem[];
@@ -27,88 +30,91 @@ type CartContextType = {
   clear: () => Promise<void>;
   refreshCart: () => Promise<void>;
 };
+
 const CartContext = createContext<CartContextType | undefined>(undefined);
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const { user, loading: authLoading } = useAuth();
-  const [cart, setCart] = useState<Cart | null>(null);
-  const [loading, setLoading] = useState(false);
-  // =========================
-  // LOAD CART
-  // =========================
+  const queryClient = useQueryClient();
+
+  const {
+    data: cart,
+    isLoading: loading,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.cart.all,
+    queryFn: getCart,
+    enabled: !authLoading && !!user,
+    staleTime: 1000 * 30,
+    gcTime: 1000 * 60 * 5,
+  });
+
   const refreshCart = useCallback(async () => {
     if (!user) {
-      setCart(null);
-      setLoading(false);
+      queryClient.setQueryData(queryKeys.cart.all, null);
       return;
     }
-    try {
-      setLoading(true);
-      const data = await getCart();
-      setCart(data);
-    } catch (error) {
-      console.error("Failed to load cart:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
-  // =========================
-  // INITIAL CART LOAD
-  // =========================
+
+    await refetch();
+  }, [queryClient, refetch, user]);
+
   useEffect(() => {
-    if (authLoading) return;
-    if (user) {
-      void refreshCart();
-    } else {
-      setCart(null);
-      setLoading(false);
+    if (!user) {
+      queryClient.setQueryData(queryKeys.cart.all, null);
     }
-  }, [user, authLoading, refreshCart]);
+  }, [queryClient, user]);
+
   // =========================
   // ADD ITEM
   // =========================
   const addItem = useCallback(
     async (productId: number, quantity = 1) => {
       await addToCart(productId, quantity);
-      await refreshCart();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.cart.all, exact: true });
     },
-    [refreshCart],
+    [queryClient],
   );
+
   // =========================
   // UPDATE ITEM
   // =========================
   const updateItem = useCallback(
     async (itemId: number, quantity: number) => {
       await updateCartItem(itemId, quantity);
-      await refreshCart();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.cart.all, exact: true });
     },
-    [refreshCart],
+    [queryClient],
   );
+
   // =========================
   // REMOVE ITEM
   // =========================
   const removeItem = useCallback(
     async (itemId: number) => {
       await removeFromCart(itemId);
-      await refreshCart();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.cart.all, exact: true });
     },
-    [refreshCart],
+    [queryClient],
   );
+
   // =========================
   // CLEAR CART
   // =========================
   const clear = useCallback(async () => {
     await clearCart();
-    await refreshCart();
-  }, [refreshCart]);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.cart.all, exact: true });
+  }, [queryClient]);
+
   const items = cart?.items ?? [];
   const cartCount = items.reduce((total, item) => total + item.quantity, 0);
+
   return (
     <CartContext.Provider
       value={{
-        cart,
+        cart: cart ?? null,
         items,
         cartCount,
-        loading,
+        loading: authLoading || loading,
         addItem,
         updateItem,
         removeItem,
@@ -120,6 +126,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     </CartContext.Provider>
   );
 }
+
 export const useCart = () => {
   const context = useContext(CartContext);
   if (!context) {

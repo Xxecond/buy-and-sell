@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Heart, ShoppingCart, Trash2, Package, Sparkles } from "lucide-react";
+import Image from "next/image";
 
 import { useWishlist } from "@/contexts/wishlist/wishlistContext";
 import { useCart } from "@/contexts/cart/cartContext";
@@ -138,10 +139,12 @@ export default function WishlistPage() {
                         className="block h-full w-full"
                       >
                         {product.imageUrl ? (
-                          <img
+                          <Image
                             src={product.imageUrl}
                             alt={product.title}
-                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                            fill
+                            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                            className="object-cover transition duration-300 group-hover:scale-105"
                           />
                         ) : (
                           <div className="flex h-full items-center justify-center text-gray-400">

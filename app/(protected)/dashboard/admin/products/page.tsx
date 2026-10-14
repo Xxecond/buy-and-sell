@@ -337,19 +337,19 @@ export default function AdminProductsPage() {
                         href={`/shop/products/${product.id}`}
                         className="group relative block h-52 w-full shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:h-40 sm:w-40 lg:h-44 lg:w-44"
                       >
-                        <Image
-                          src={getImageUrl(product.imageUrl)}
-                          alt={product.title}
-                          fill
-                          sizes="(max-width: 640px) 100vw, 176px"
-                          className="object-cover transition duration-500 group-hover:scale-105"
-                        />
-
-                        <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 transition group-hover:opacity-100">
-                          <span className="p-3 text-xs font-semibold text-white">
-                            View product
-                          </span>
-                        </div>
+                        {product.imageUrl ? (
+                          <Image
+                            src={getImageUrl(product.imageUrl)}
+                            alt={product.title}
+                            width={144}
+                            height={144}
+                            className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center">
+                            <Package size={18} className="text-slate-400" />
+                          </div>
+                        )}
                       </Link>
 
                       {/* Product Information */}

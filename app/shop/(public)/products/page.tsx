@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   Heart,
@@ -12,15 +12,16 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
+import Image from "next/image";
 
-import { getAllProducts } from "@/features/product/services/prod";
 import { ProductFilters } from "@/features/product/type";
 
 import { useWishlist } from "@/contexts/wishlist/wishlistContext";
 import { useCart } from "@/contexts/cart/cartContext";
 
-import api from "@/lib/api";
 import { getImageUrl } from "@/lib/imageUrl";
+import { useProducts } from "@/features/product/hooks/useProducts";
+import { useCategories } from "@/features/category/hooks/useCategories";
 
 type Category = {
   id: number;
@@ -79,10 +80,6 @@ const sortOptions: {
 ];
 
 export default function ProductsPage() {
-  const [products, setProducts] = useState<Product[]>([]);
-
-  const [categories, setCategories] = useState<Category[]>([]);
-
   const [search, setSearch] = useState("");
 
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -93,80 +90,36 @@ export default function ProductsPage() {
 
   const [sortBy, setSortBy] = useState("Featured");
 
-  const [loading, setLoading] = useState(true);
-
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
-
-  const [error, setError] = useState("");
-
   const [addedProduct, setAddedProduct] = useState<number | null>(null);
 
   const { addItem } = useCart();
 
   const { toggleWishlist, isWishlisted } = useWishlist();
 
-  /*
-   * Load categories from the database
-   */
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        setCategoriesLoading(true);
+  const selectedSort = sortOptions.find((option) => option.label === sortBy);
 
-        const response = await api.get("/api/categories");
+  const filters: ProductFilters = {
+    search: search.trim() || undefined,
+    category: selectedCategory === "All" ? undefined : selectedCategory,
+    minPrice: minPrice !== "" ? Number(minPrice) : undefined,
+    maxPrice: maxPrice !== "" ? Number(maxPrice) : undefined,
+    sort: selectedSort?.value,
+  };
 
-        setCategories(response.data || []);
-      } catch (error) {
-        console.error("Failed to fetch categories:", error);
-      } finally {
-        setCategoriesLoading(false);
-      }
-    };
+  const {
+    data: products = [],
+    isLoading: loading,
+    error: productsError,
+  } = useProducts(filters);
 
-    fetchCategories();
-  }, []);
+  const {
+    data: categories = [],
+    isLoading: categoriesLoading,
+  } = useCategories();
 
-  /*
-   * Load products
-   */
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setLoading(true);
-        setError("");
-
-        const selectedSort = sortOptions.find(
-          (option) => option.label === sortBy,
-        );
-
-        const filters: ProductFilters = {
-          search: search.trim() || undefined,
-
-          category: selectedCategory === "All" ? undefined : selectedCategory,
-
-          minPrice: minPrice !== "" ? Number(minPrice) : undefined,
-
-          maxPrice: maxPrice !== "" ? Number(maxPrice) : undefined,
-
-          sort: selectedSort?.value,
-        };
-
-        const data = await getAllProducts(filters);
-
-        setProducts(data);
-      } catch (error) {
-        console.error("Failed to fetch products:", error);
-
-        setError("We couldn't load the products. Please try again.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    const timeout = setTimeout(fetchProducts, 400);
-
-    return () => clearTimeout(timeout);
-  }, [search, selectedCategory, minPrice, maxPrice, sortBy]);
+  const error = productsError
+    ? "We couldn't load the products. Please try again."
+    : "";
 
   /*
    * Add product to cart
@@ -535,156 +488,94 @@ export default function ProductsPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
-              {products.map((product) => {
-                /*
-                 * Prefer the primary image from
-                 * product.images.
-                 *
-                 * Fall back to imageUrl.
-                 */
-                const productImage =
-                  product.images?.find((image) => image.isPrimary)?.url ||
-                  product.imageUrl;
-
-                /*
-                 * Convert relative local paths
-                 * into the backend URL.
-                 *
-                 * Cloudinary URLs are returned
-                 * unchanged.
-                 */
-                const imageUrl = getImageUrl(productImage);
-
+              {products.map((product: Product) => {
                 const isAdded = addedProduct === product.id;
-
-                const isOutOfStock = !product.available || product.stock <= 0;
-
-                const wishlisted = isWishlisted(product.id);
+                const isWishlistedItem = isWishlisted(product.id);
 
                 return (
                   <article
                     key={product.id}
-                    className="group overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-100 hover:shadow-lg"
+                    className="group overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"
                   >
-                    {/* Image */}
-                    <div className="relative h-44 overflow-hidden bg-slate-100 sm:h-56 lg:h-64">
-                      <Link
-                        href={`/shop/products/${product.id}`}
-                        className="block h-full w-full"
-                      >
-                        {imageUrl ? (
-                          <img
-                            src={imageUrl}
-                            alt={product.title}
-                            className={`h-full w-full object-cover transition duration-500 ${
-                              isOutOfStock
-                                ? "opacity-70 grayscale-[20%]"
-                                : "group-hover:scale-105"
-                            }`}
-                            onError={(event) => {
-                              event.currentTarget.style.display = "none";
-                            }}
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center">
-                            <Package size={40} className="text-slate-300" />
-                          </div>
-                        )}
+                    <div className="relative aspect-[4/4.2] overflow-hidden bg-slate-100">
+                      <Link href={`/shop/product/${product.id}`}>
+                        <Image
+                          src={getImageUrl(product.imageUrl)}
+                          alt={product.title}
+                          fill
+                          sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                          className="object-cover transition duration-500 group-hover:scale-105"
+                        />
                       </Link>
 
-                      {/* Category */}
-                      {product.category?.name && (
-                        <span className="absolute left-2.5 top-2.5 max-w-[70%] truncate rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-slate-700 shadow-sm backdrop-blur-sm sm:left-3 sm:top-3 sm:text-[11px]">
-                          {product.category.name}
-                        </span>
-                      )}
-
-                      {/* Wishlist */}
                       <button
                         type="button"
                         onClick={() => toggleWishlist(product.id)}
+                        className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-sm transition hover:scale-105"
                         aria-label={
-                          wishlisted
+                          isWishlistedItem
                             ? "Remove from wishlist"
                             : "Add to wishlist"
                         }
-                        className="absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur-sm transition duration-200 hover:scale-105 hover:bg-white sm:right-3 sm:top-3"
                       >
                         <Heart
-                          size={17}
-                          className={
-                            wishlisted
-                              ? "fill-red-500 text-red-500"
-                              : "text-slate-600"
-                          }
+                          className={`h-4 w-4 ${
+                            isWishlistedItem
+                              ? "fill-rose-500 text-rose-500"
+                              : "text-slate-500"
+                          }`}
                         />
                       </button>
 
-                      {/* Out of stock */}
-                      {isOutOfStock && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-slate-900/30">
-                          <span className="rounded-full bg-white px-3.5 py-2 text-[11px] font-bold text-slate-800 shadow-sm sm:px-4 sm:text-xs">
-                            Out of stock
-                          </span>
+                      {!product.available || product.stock <= 0 ? (
+                        <div className="absolute inset-x-0 bottom-0 bg-slate-900/70 px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-white">
+                          Out of stock
                         </div>
-                      )}
+                      ) : null}
                     </div>
 
-                    {/* Content */}
-                    <div className="p-3.5 sm:p-4">
-                      <Link href={`/shop/product/${product.id}`}>
-                        <h2 className="line-clamp-2 min-h-[40px] text-sm font-bold leading-5 text-slate-800 transition group-hover:text-emerald-700 sm:text-base">
-                          {product.title}
-                        </h2>
-                      </Link>
-
-                      <div className="mt-2 flex items-end justify-between gap-2">
-                        <p className="text-base font-black text-slate-900 sm:text-lg">
-                          ₵
-                          {Number(product.price).toLocaleString("en-GH", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </p>
-
-                        {!isOutOfStock && (
-                          <span
-                            className={`shrink-0 text-[10px] font-semibold sm:text-[11px] ${
-                              product.stock <= 5
-                                ? "text-amber-600"
-                                : "text-slate-400"
-                            }`}
-                          >
-                            {product.stock <= 5
-                              ? `Only ${product.stock} left`
-                              : `${product.stock} left`}
+                    <div className="space-y-4 p-4">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
+                            {product.category?.name || "General"}
                           </span>
-                        )}
+
+                          {product.available && product.stock > 0 && (
+                            <span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
+                              In stock
+                            </span>
+                          )}
+                        </div>
+
+                        <Link href={`/shop/product/${product.id}`} className="block">
+                          <h3 className="line-clamp-2 text-base font-black text-slate-900">
+                            {product.title}
+                          </h3>
+                        </Link>
                       </div>
 
-                      {/* Add to cart */}
-                      <button
-                        type="button"
-                        onClick={() => handleAddToCart(product)}
-                        disabled={isOutOfStock}
-                        className={`mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-bold transition sm:gap-2 sm:text-sm ${
-                          isOutOfStock
-                            ? "cursor-not-allowed bg-slate-100 text-slate-400"
-                            : isAdded
-                              ? "bg-emerald-100 text-emerald-700"
-                              : "bg-emerald-700 text-white shadow-sm hover:bg-emerald-800 hover:shadow-md"
-                        }`}
-                      >
-                        <ShoppingCart size={15} />
+                      <div className="flex items-end justify-between gap-3">
+                        <div>
+                          <p className="text-lg font-black text-slate-900">
+                            ₵{Number(product.price).toLocaleString("en-GH")}
+                          </p>
+                        </div>
 
-                        <span>
-                          {isAdded
-                            ? "Added to Cart"
-                            : isOutOfStock
-                              ? "Out of Stock"
-                              : "Add to Cart"}
-                        </span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAddToCart(product)}
+                          className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
+                            isAdded
+                              ? "bg-emerald-700 text-white shadow-sm"
+                              : "bg-slate-900 text-white hover:bg-slate-800"
+                          }`}
+                          disabled={!product.available || product.stock <= 0}
+                        >
+                          <ShoppingCart className="h-3.5 w-3.5" />
+                          {isAdded ? "Added" : "Add"}
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );

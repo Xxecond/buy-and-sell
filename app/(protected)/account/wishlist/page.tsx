@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -12,38 +12,30 @@ import {
   Package,
 } from "lucide-react";
 
-import {
-  getWishlist,
-  removeFromWishlist,
-} from "@/features/wishlist/services/wish";
+import { useWishlistQuery } from "@/features/wishlist/hooks/useWishlistQuery";
+import { removeFromWishlist } from "@/features/wishlist/services/wish";
 import { getImageUrl } from "@/lib/imageUrl";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/react-query/queryKeys";
+import { type WishlistItem } from "@/features/wishlist/type";
 
 export default function WishlistPage() {
-  const [items, setItems] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const {
+    data: items = [],
+    isLoading: loading,
+    isError,
+  } = useWishlistQuery();
   const [removingId, setRemovingId] = useState<number | null>(null);
 
-  const loadWishlist = async () => {
-    try {
-      const data = await getWishlist();
-      setItems(data);
-    } catch (error) {
-      console.error("Failed to load wishlist:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadWishlist();
-  }, []);
+  const wishlistItems = items as WishlistItem[];
 
   const handleRemove = async (productId: number) => {
     try {
       setRemovingId(productId);
 
       await removeFromWishlist(productId);
-      await loadWishlist();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.wishlist.all });
     } catch (error) {
       console.error("Failed to remove wishlist item:", error);
     } finally {
@@ -135,7 +127,11 @@ export default function WishlistPage() {
           </div>
         </section>
 
-        {items.length === 0 ? (
+        {isError ? (
+          <section className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-700 shadow-sm">
+            We couldn&apos;t load your wishlist right now.
+          </section>
+        ) : items.length === 0 ? (
           /* Empty Wishlist */
           <section className="rounded-2xl border border-slate-100 bg-white px-5 py-16 text-center shadow-sm sm:px-8 sm:py-20">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50">
@@ -184,7 +180,7 @@ export default function WishlistPage() {
 
             {/* Product Grid */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-              {items.map((item) => {
+              {wishlistItems.map((item) => {
                 const product = item.product;
                 const isRemoving = removingId === product.id;
 

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Search, SlidersHorizontal } from "lucide-react";
+import Image from "next/image";
 
 import ProductCard from "@/features/product/components/ProductCard";
 import { getProductsByCategory } from "@/features/product/services/prod";
@@ -212,10 +213,13 @@ export default function CategoryProductsPage({ params }: PageProps) {
         {/* Category Hero */}
         <section className="relative overflow-hidden rounded-3xl bg-slate-900">
           {categoryImage && (
-            <img
+            <Image
               src={categoryImage}
               alt={categoryName}
-              className="absolute inset-0 h-full w-full object-cover opacity-30"
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover opacity-30"
             />
           )}
 

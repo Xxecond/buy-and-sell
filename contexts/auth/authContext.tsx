@@ -7,6 +7,7 @@ import {
   useEffect,
   ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import {
   User,
@@ -22,35 +23,21 @@ import {
   getCurrentUser,
   resendVerificationEmail,
 } from "@/features/auth/services/auth";
+import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
+import { queryKeys } from "@/lib/react-query/queryKeys";
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const queryClient = useQueryClient();
+  const { data: currentUser, isLoading: sessionLoading } = useCurrentUser();
   const [user, setUser] = useState<User | null>(null);
-
   const [loading, setLoading] = useState(true);
 
-  // =========================
-  // RESTORE AUTH SESSION
-  // =========================
-
   useEffect(() => {
-    const loadUser = async () => {
-      try {
-        const currentUser = await getCurrentUser();
-
-        setUser(currentUser);
-      } catch (error) {
-        // No valid session means the visitor
-        // is simply a guest.
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadUser();
-  }, []);
+    setUser(currentUser ?? null);
+    setLoading(sessionLoading);
+  }, [currentUser, sessionLoading]);
 
   // =========================
   // LOGIN
@@ -61,7 +48,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     try {
       await loginUser(email, password);
-
       await refreshUser();
     } finally {
       setLoading(false);
@@ -104,6 +90,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       await logoutUser();
     } finally {
+      queryClient.removeQueries({ queryKey: queryKeys.auth.currentUser, exact: true });
+      queryClient.removeQueries({ queryKey: queryKeys.cart.all, exact: false });
+      queryClient.removeQueries({ queryKey: queryKeys.wishlist.all, exact: false });
       setUser(null);
     }
   };
@@ -114,12 +103,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const refreshUser = async () => {
     try {
-      const currentUser = await getCurrentUser();
-
-      setUser(currentUser);
-
-      return currentUser;
+      const currentUserData = await getCurrentUser();
+      queryClient.setQueryData(queryKeys.auth.currentUser, currentUserData);
+      setUser(currentUserData);
+      return currentUserData;
     } catch (error) {
+      queryClient.setQueryData(queryKeys.auth.currentUser, null);
       setUser(null);
       return null;
     }

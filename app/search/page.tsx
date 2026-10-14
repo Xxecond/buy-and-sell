@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -11,37 +11,11 @@ import {
   ArrowRight,
   ShoppingBag,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 
-import api from "@/lib/api";
+import { useProducts } from "@/features/product/hooks/useProducts";
+import type { Product } from "@/features/product/type";
 import { getImageUrl } from "@/lib/imageUrl";
-
-interface ProductImage {
-  id: number;
-  url: string;
-  isPrimary: boolean;
-  publicId?: string | null;
-  sortOrder: number;
-}
-
-interface ProductCategory {
-  id: number;
-  name: string;
-}
-
-interface Product {
-  id: number;
-  title: string;
-  description: string;
-  price: number | string;
-  imageUrl: string;
-  available: boolean;
-  stock: number;
-  createdAt: string;
-  category?: ProductCategory;
-  images?: ProductImage[];
-  rating?: number;
-  reviews?: number;
-}
 
 const getProductImage = (product: Product) => {
   const primaryImage = product.images?.find((image) => image.isPrimary);
@@ -53,48 +27,24 @@ const formatPrice = (price: number | string) => {
   return Number(price).toLocaleString("en-GH");
 };
 
-export default function SearchPage() {
-  const [query, setQuery] = useState("");
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+function SearchContent() {
+  const searchParams = useSearchParams();
+  const [query, setQuery] = useState(searchParams.get("q") ?? "");
 
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setLoading(true);
-        setError("");
-
-        const response = await api.get("/api/products");
-
-        const data = response.data;
-
-        const productData = Array.isArray(data)
-          ? data
-          : Array.isArray(data.products)
-            ? data.products
-            : [];
-
-        setProducts(productData);
-      } catch (error) {
-        console.error("Failed to load products:", error);
-        setError("Unable to load products. Please try again.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProducts();
-  }, []);
+  const {
+    data: products = [] as Product[],
+    isLoading: loading,
+    error,
+  } = useProducts();
 
   const results = useMemo(() => {
     const searchTerm = query.trim().toLowerCase();
 
     if (searchTerm.length < 2) {
-      return [];
+      return [] as Product[];
     }
 
-    return products.filter((product) => {
+    return products.filter((product: Product) => {
       const title = product.title?.toLowerCase() || "";
       const description = product.description?.toLowerCase() || "";
       const category = product.category?.name?.toLowerCase() || "";
@@ -109,10 +59,14 @@ export default function SearchPage() {
 
   const hasQuery = query.trim().length > 0;
 
+  const errorMessage =
+    error instanceof Error
+      ? error.message
+      : "Unable to load products. Please try again.";
+
   return (
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-        {/* Header */}
         <section className="mb-7 sm:mb-9">
           <div className="mb-5 flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50">
@@ -136,7 +90,6 @@ export default function SearchPage() {
           </p>
         </section>
 
-        {/* Search box */}
         <section className="mb-7 sm:mb-9">
           <div className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm transition focus-within:border-emerald-300 focus-within:ring-4 focus-within:ring-emerald-50 sm:px-5 sm:py-4">
             <Search className="h-5 w-5 shrink-0 text-slate-400 transition group-focus-within:text-emerald-600" />
@@ -170,7 +123,6 @@ export default function SearchPage() {
           )}
         </section>
 
-        {/* Initial state */}
         {!hasQuery && !loading && (
           <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white px-6 py-16 text-center shadow-sm sm:py-20">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-50 to-teal-50">
@@ -192,7 +144,6 @@ export default function SearchPage() {
           </section>
         )}
 
-        {/* Loading */}
         {loading && (
           <section className="space-y-3">
             {Array.from({ length: 5 }).map((_, index) => (
@@ -221,7 +172,6 @@ export default function SearchPage() {
           </section>
         )}
 
-        {/* Error */}
         {!loading && error && (
           <section className="rounded-3xl border border-red-100 bg-white px-6 py-12 text-center shadow-sm sm:py-16">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50">
@@ -232,7 +182,7 @@ export default function SearchPage() {
               Something went wrong
             </h2>
 
-            <p className="mt-2 text-sm text-slate-500">{error}</p>
+            <p className="mt-2 text-sm text-slate-500">{errorMessage}</p>
 
             <button
               type="button"
@@ -244,7 +194,6 @@ export default function SearchPage() {
           </section>
         )}
 
-        {/* Too short */}
         {!loading && !error && query.trim().length === 1 && (
           <section className="rounded-3xl border border-slate-100 bg-white px-6 py-12 text-center shadow-sm">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50">
@@ -259,14 +208,13 @@ export default function SearchPage() {
           </section>
         )}
 
-        {/* No results */}
         {!loading &&
           !error &&
           query.trim().length > 1 &&
           results.length === 0 && (
             <section className="rounded-3xl border border-slate-100 bg-white px-6 py-14 text-center shadow-sm sm:py-16">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-50">
-                <Search className="h-7 w-7 text-slate-300" />
+                <ShoppingBag className="h-7 w-7 text-slate-300" />
               </div>
 
               <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
@@ -299,10 +247,8 @@ export default function SearchPage() {
             </section>
           )}
 
-        {/* Results */}
         {!loading && !error && results.length > 0 && (
           <section>
-            {/* Results heading */}
             <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">
@@ -322,12 +268,68 @@ export default function SearchPage() {
               </div>
             </div>
 
-            {/* Result list */}
             <div className="space-y-3">
-              {results.map((product) => {
+              {results.map((product: Product) => {
                 const productImage = getProductImage(product);
-
                 const isAvailable = product.available && product.stock > 0;
+
+                const ratingValue = (() => {
+                  const rating = product.rating;
+
+                  if (
+                    typeof rating === "number" ||
+                    typeof rating === "string"
+                  ) {
+                    const numericRating = Number(rating);
+
+                    return Number.isFinite(numericRating)
+                      ? numericRating
+                      : null;
+                  }
+
+                  if (
+                    rating &&
+                    typeof rating === "object" &&
+                    "rating" in rating
+                  ) {
+                    const numericRating = Number(rating.rating);
+
+                    return Number.isFinite(numericRating)
+                      ? numericRating
+                      : null;
+                  }
+
+                  return null;
+                })();
+
+                const reviewCount = (() => {
+                  const reviews = product.reviews;
+
+                  if (
+                    typeof reviews === "number" ||
+                    typeof reviews === "string"
+                  ) {
+                    const numericCount = Number(reviews);
+
+                    return Number.isFinite(numericCount) ? numericCount : null;
+                  }
+
+                  if (Array.isArray(reviews)) {
+                    return reviews.length;
+                  }
+
+                  if (
+                    reviews &&
+                    typeof reviews === "object" &&
+                    "count" in reviews
+                  ) {
+                    const numericCount = Number(reviews.count);
+
+                    return Number.isFinite(numericCount) ? numericCount : null;
+                  }
+
+                  return null;
+                })();
 
                 return (
                   <Link
@@ -336,7 +338,6 @@ export default function SearchPage() {
                     className="group block overflow-hidden rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-100 hover:shadow-md sm:p-4"
                   >
                     <div className="flex items-center gap-3.5 sm:gap-5">
-                      {/* Product image */}
                       <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:h-24 sm:w-24">
                         {productImage ? (
                           <Image
@@ -359,7 +360,6 @@ export default function SearchPage() {
                         )}
                       </div>
 
-                      {/* Product information */}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
@@ -388,18 +388,19 @@ export default function SearchPage() {
                           />
 
                           <span className="text-xs font-semibold text-slate-600">
-                            {product.rating ? product.rating.toFixed(1) : "New"}
+                            {ratingValue !== null
+                              ? ratingValue.toFixed(1)
+                              : "New"}
                           </span>
 
-                          {product.reviews !== undefined && (
+                          {reviewCount !== null && (
                             <span className="text-xs text-slate-400">
-                              ({product.reviews})
+                              ({reviewCount})
                             </span>
                           )}
                         </div>
                       </div>
 
-                      {/* Availability */}
                       <div className="hidden shrink-0 sm:block">
                         <span
                           className={`inline-flex rounded-full px-3 py-1.5 text-[11px] font-bold ${
@@ -413,7 +414,6 @@ export default function SearchPage() {
                       </div>
                     </div>
 
-                    {/* Mobile availability */}
                     <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 sm:hidden">
                       <span
                         className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${
@@ -438,5 +438,19 @@ export default function SearchPage() {
         )}
       </div>
     </main>
+  );
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+        </div>
+      }
+    >
+      <SearchContent />
+    </Suspense>
   );
 }

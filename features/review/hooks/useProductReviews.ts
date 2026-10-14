@@ -1,58 +1,35 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 import { getProductReviews, type Review } from "@/features/review/services/rev";
+import { queryKeys } from "@/lib/react-query/queryKeys";
 
 export const useProductReviews = (productId: number) => {
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [averageRating, setAverageRating] = useState<number>(0);
-  const [totalReviews, setTotalReviews] = useState<number>(0);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string>("");
+  const {
+    data,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.reviews.product(productId),
+    queryFn: () => getProductReviews(productId),
+    enabled: Number.isInteger(productId) && productId > 0,
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 10,
+  });
 
-  const fetchReviews = useCallback(async () => {
-    if (!Number.isInteger(productId) || productId <= 0) {
-      setReviews([]);
-      setAverageRating(0);
-      setTotalReviews(0);
-      setLoading(false);
-      setError("");
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError("");
-
-      const data = await getProductReviews(productId);
-
-      setReviews(data.reviews);
-      setAverageRating(data.averageRating);
-      setTotalReviews(data.totalReviews);
-    } catch (err: unknown) {
-      console.error("Failed to load reviews:", err);
-
-      setError("Failed to load reviews.");
-      setReviews([]);
-      setAverageRating(0);
-      setTotalReviews(0);
-    } finally {
-      setLoading(false);
-    }
-  }, [productId]);
-
-  useEffect(() => {
-    void fetchReviews();
-  }, [fetchReviews]);
+  const reviews = data?.reviews ?? [];
+  const averageRating = data?.averageRating ?? 0;
+  const totalReviews = data?.totalReviews ?? 0;
 
   return {
     reviews,
-    setReviews,
-    loading,
-    error,
+    setReviews: () => undefined,
+    loading: isLoading,
+    error: error ? "Failed to load reviews." : "",
     averageRating,
     totalReviews,
-    refreshReviews: fetchReviews,
+    refreshReviews: refetch,
   };
 };

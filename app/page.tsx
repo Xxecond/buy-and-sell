@@ -200,11 +200,14 @@ function HeroSlider() {
       {/* Optional admin-managed background image */}
       {backgroundImage && (
         <div className="pointer-events-none absolute inset-0 -z-10">
-          <img
+          <Image
             src={backgroundImage}
             alt=""
             aria-hidden="true"
-            className="h-full w-full object-cover"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
           />
           <div className="absolute inset-0 bg-white/75" />
         </div>
@@ -281,11 +284,14 @@ function HeroSlider() {
         <div className="hidden relative z-0 mt-10 md:flex w-full justify-center lg:absolute lg:right-8 lg:top-1/2 lg:mt-0 lg:w-auto lg:-translate-y-1/2">
           <div className="flex h-48 w-48 items-center justify-center overflow-hidden rounded-[2rem] bg-white/70 shadow-xl shadow-emerald-900/10 backdrop-blur sm:h-56 sm:w-56 lg:h-72 lg:w-72 xl:h-80 xl:w-80">
             {foregroundImage ? (
-              <img
+              <Image
                 key={foregroundImage}
                 src={foregroundImage}
                 alt={slide.title}
-                className="h-full w-full object-contain"
+                fill
+                priority
+                sizes="(max-width: 768px) 0px, 320px"
+                className="object-contain"
               />
             ) : (
               <span
@@ -452,10 +458,12 @@ function Categories() {
             >
               <div className="relative h-28 w-full overflow-hidden bg-emerald-50">
                 {category.imageUrl ? (
-                  <img
+                  <Image
                     src={getImageUrl(category.imageUrl)}
                     alt={category.name}
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 12vw"
+                    className="object-cover transition duration-500 group-hover:scale-105"
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-3xl">
@@ -580,7 +588,7 @@ function FeaturedProducts() {
               className="group overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
             >
               <Link
-                href={`/shop/product/${product.id}`}
+                href={`/shop/products/${product.id}`}
                 className="relative block h-48 overflow-hidden bg-slate-100 sm:h-56"
               >
                 {product.imageUrl ? (
@@ -588,6 +596,7 @@ function FeaturedProducts() {
                     src={getImageUrl(product.imageUrl)}
                     alt={product.title}
                     fill
+                    sizes="(max-width: 768px) 0px, 320px"
                     className="object-cover transition duration-500 group-hover:scale-105"
                   />
                 ) : (
@@ -673,7 +682,7 @@ function FeaturedProducts() {
                         </span>
                       </>
                     ) : (
-                      <span>No reviews yet</span>
+                      <span className="hidden xl:block">No reviews yet</span>
                     )}
                   </div>
 

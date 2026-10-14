@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   Clock,
 } from "lucide-react";
+import Image from "next/image";
 
 import {
   getAdminReviews,
@@ -590,9 +591,11 @@ export default function AdminReviewsPage() {
                   <div className="mt-5 flex flex-col gap-4 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-3">
                       {review.product?.imageUrl ? (
-                        <img
+                        <Image
                           src={review.product.imageUrl}
                           alt={review.product.title}
+                          width={48}
+                          height={48}
                           className="h-12 w-12 shrink-0 rounded-xl border border-slate-100 bg-slate-50 object-cover"
                         />
                       ) : (

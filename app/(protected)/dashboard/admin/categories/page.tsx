@@ -16,6 +16,7 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
+import Image from "next/image";
 
 import {
   createCategory,
@@ -569,10 +570,12 @@ export default function AdminCategoriesPage() {
 
               <div className="aspect-square overflow-hidden rounded-2xl border border-slate-100 bg-slate-50">
                 {preview ? (
-                  <img
+                  <Image
                     src={preview}
                     alt="Category preview"
-                    className="h-full w-full object-cover"
+                    fill
+                    sizes="100vw"
+                    className="object-cover"
                   />
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center text-slate-400">
@@ -661,16 +664,20 @@ export default function AdminCategoriesPage() {
 
                   <div className="relative aspect-[4/3] bg-slate-50">
                     {isEditing && editingPreview ? (
-                      <img
+                      <Image
                         src={editingPreview}
                         alt={category.name}
-                        className="h-full w-full object-cover"
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+                        className="object-cover"
                       />
                     ) : category.imageUrl ? (
-                      <img
+                      <Image
                         src={getImageUrl(category.imageUrl)}
                         alt={category.name}
-                        className="h-full w-full object-cover"
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+                        className="object-cover"
                       />
                     ) : (
                       <div className="flex h-full flex-col items-center justify-center text-slate-400">

@@ -31,6 +31,8 @@ export type Product = {
   category?: ProductCategory;
   sizes?: string[];
   colors?: string[];
+  rating?: number | string | { rating?: number | string };
+  reviews?: number | string | Array<{ rating?: number | string }> | { count?: number | string; rating?: number | string };
 
   createdAt?: string;
 };

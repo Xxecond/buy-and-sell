@@ -13,12 +13,15 @@ import {
   Phone,
   CircleHelp,
   ChevronRight,
+  Search,
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/contexts/auth/authContext";
 import { Button } from "@/components/ui/button";
+import SearchBar from "@/components/SearchBar";
 
 interface HamburgerMenuProps {
   isOpen: boolean;
@@ -62,27 +65,30 @@ const links = [
 
 export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
   const { user, logout } = useAuth();
+  const router = useRouter();
 
   if (!isOpen) return null;
 
+  const handleSearch = (value: string) => {
+    const trimmed = value.trim();
+
+    if (!trimmed) return;
+
+    onClose();
+    router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex lg:hidden">
-      {/* Backdrop */}
       <div
         className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Drawer */}
       <aside className="relative flex h-full w-[82%] max-w-sm flex-col bg-white shadow-2xl sm:w-[360px]">
-        {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-5">
-          <Link
-            href="/"
-            onClick={onClose}
-            className="flex items-center gap-2.5"
-          >
+          <Link href="/" onClick={onClose} className="flex items-center gap-2.5">
             <Image
               src="/assets/logo.JPG"
               alt="Shoply Logo"
@@ -92,10 +98,7 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
             />
 
             <div>
-              <p className="text-base font-black tracking-tight text-emerald-700">
-                Shoply
-              </p>
-
+              <p className="text-base font-black tracking-tight text-emerald-700">Shoply</p>
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                 Marketplace
               </p>
@@ -112,7 +115,20 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
           </button>
         </div>
 
-        {/* Navigation */}
+        <div className="border-b border-slate-100 px-4 py-4">
+          <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+            <Search size={12} />
+            Search
+          </div>
+
+          <SearchBar
+            onSubmit={handleSearch}
+            placeholder="Search products..."
+            compact
+            className="border-slate-200"
+          />
+        </div>
+
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5">
           <div className="mb-3 px-2">
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
@@ -149,12 +165,10 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
           </nav>
         </div>
 
-        {/* Bottom section */}
         <div className="max-h-[60vh] shrink-0 overflow-y-auto border-t border-slate-100 bg-slate-50/70 px-4 pt-4 pb-20 [padding-bottom:calc(1.5rem+env(safe-area-inset-bottom))]">
           {user ? (
             <div className="space-y-3">
-              {/* User information */}
-              <div className="flex items-center gap-3 rounded-2xl  p-3 shadow-sm">
+              <div className="flex items-center gap-3 rounded-2xl p-3 shadow-sm">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
                   <User size={19} />
                 </div>
@@ -170,7 +184,6 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
                 </div>
               </div>
 
-              {/* Buyer */}
               {user.role === "Buyer" && (
                 <Link
                   href="/dashboard"
@@ -182,7 +195,6 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
                 </Link>
               )}
 
-              {/* Seller */}
               {user.role === "SELLER" && (
                 <Link
                   href="/dashboard/seller"
@@ -194,7 +206,6 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
                 </Link>
               )}
 
-              {/* Admin */}
               {user.role === "ADMIN" && (
                 <Link
                   href="/dashboard/admin"
@@ -206,7 +217,6 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
                 </Link>
               )}
 
-              {/* Logout */}
               <Button
                 variant="outline"
                 type="button"
@@ -214,7 +224,7 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
                   logout();
                   onClose();
                 }}
-                className=" border-red-100  text-sm font-bold text-red-600 transition hover:bg-red-600 hover:text-white"
+                className="border-red-100 text-sm font-bold text-red-600 transition hover:bg-red-600 hover:text-white"
               >
                 <LogOut size={17} />
                 Logout
@@ -223,16 +233,13 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
           ) : (
             <div className="space-y-3">
               <Link href="/auth/login" onClick={onClose} className="block">
-                <Button
-                  variant="outline"
-                  className=" font-bold text-slate-700 "
-                >
+                <Button variant="outline" className="font-bold text-slate-700">
                   Login
                 </Button>
               </Link>
 
               <Link href="/auth/signup" onClick={onClose} className="block">
-                <Button variant="special" className=" font-bold shadow-sm">
+                <Button variant="special" className="font-bold shadow-sm">
                   Create Account
                 </Button>
               </Link>

@@ -20,10 +20,13 @@ const ProductCard = ({ product }: ProductCardProps) => {
       {/* Image */}
       <div className="relative aspect-square overflow-hidden bg-slate-100">
         {imageUrl ? (
-          <img
+          <Image
             src={imageUrl}
             alt={product.title}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            className="object-cover transition duration-500 group-hover:scale-105"
+            unoptimized={imageUrl.startsWith("blob:")}
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-slate-400">

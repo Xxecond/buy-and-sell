@@ -27,6 +27,7 @@ import {
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
+import Image from "next/image";
 
 type HeroSlide = {
   id: number;
@@ -762,9 +763,11 @@ export default function HeroSectionAdminPage() {
 
                 {backgroundPreview && (
                   <div className="mt-4">
-                    <img
+                    <Image
                       src={backgroundPreview}
                       alt="Background preview"
+                      width={960}
+                      height={220}
                       className="h-44 w-full rounded-xl border border-slate-200 bg-white object-cover"
                     />
 
@@ -828,9 +831,11 @@ export default function HeroSectionAdminPage() {
 
                 {foregroundPreview && (
                   <div className="mt-4">
-                    <img
+                    <Image
                       src={foregroundPreview}
                       alt="Foreground preview"
+                      width={960}
+                      height={220}
                       className="h-44 w-full rounded-xl border border-slate-200 bg-white object-contain"
                     />
 
@@ -1162,19 +1167,23 @@ export default function HeroSectionAdminPage() {
                   {/* Slide Preview */}
                   <div className="relative flex h-52 items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 p-4">
                     {slide.backgroundImageUrl && (
-                      <img
+                      <Image
                         src={resolveImageUrl(slide.backgroundImageUrl)}
                         alt=""
-                        className="absolute inset-0 h-full w-full object-cover opacity-35"
+                        fill
+                        sizes="(max-width: 1280px) 100vw, 50vw"
+                        className="object-cover opacity-35"
                       />
                     )}
 
                     <div className="absolute inset-0 bg-gradient-to-r from-slate-950/60 via-transparent to-emerald-950/20" />
 
                     {slide.foregroundImageUrl ? (
-                      <img
+                      <Image
                         src={resolveImageUrl(slide.foregroundImageUrl)}
                         alt={slide.title}
+                        fill
+                        sizes="(max-width: 1280px) 100vw, 50vw"
                         className="relative z-10 h-full max-w-[55%] object-contain"
                       />
                     ) : (

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   Package,
@@ -11,37 +11,29 @@ import {
   ShoppingBag,
   RefreshCw,
 } from "lucide-react";
-import { getMyProducts, deleteProduct } from "@/features/product/services/prod";
+import { useQueryClient } from "@tanstack/react-query";
+import { deleteProduct } from "@/features/product/services/prod";
 import { getImageUrl } from "@/lib/imageUrl";
+import Image from "next/image";
 
+import { useMyProducts } from "@/features/product/hooks/useMyProducts";
+import { queryKeys } from "@/lib/react-query/queryKeys";
 import { Product } from "@/features/product/type";
 
 export default function SellerProductsPage() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const {
+    data: products = [],
+    isLoading: loading,
+    error: queryError,
+  } = useMyProducts();
   const [deletingId, setDeletingId] = useState<number | null>(null);
-  const fetchProducts = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await getMyProducts();
-      if (!Array.isArray(data)) {
-        throw new Error("The server returned an unexpected product response.");
-      }
-      setProducts(data);
-    } catch (error) {
-      console.error("Failed to fetch products:", error);
-      setError(
-        "We couldn't load your products. Please check your connection and try again.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => {
-    void fetchProducts();
-  }, [fetchProducts]);
+
+  const error =
+    queryError instanceof Error
+      ? queryError.message
+      : "We couldn't load your products. Please check your connection and try again.";
+
   const handleDelete = async (id: number) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this product? This action cannot be undone.",
@@ -50,9 +42,9 @@ export default function SellerProductsPage() {
     try {
       setDeletingId(id);
       await deleteProduct(id);
-      setProducts((currentProducts) =>
-        currentProducts.filter((product) => product.id !== id),
-      );
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.products.myProducts,
+      });
     } catch (error) {
       console.error("Failed to delete product:", error);
       window.alert("Failed to delete this product. Please try again.");
@@ -60,6 +52,7 @@ export default function SellerProductsPage() {
       setDeletingId(null);
     }
   };
+
   const getProductStatus = (product: Product) => {
     if (product.status === "REJECTED") {
       return {
@@ -91,7 +84,6 @@ export default function SellerProductsPage() {
         className: "bg-emerald-50 text-emerald-700",
       };
     }
-    // Compatibility with older products that may not have a status field.
     if (product.stock <= 0) {
       return {
         label: "Out of stock",
@@ -109,9 +101,7 @@ export default function SellerProductsPage() {
       className: "bg-yellow-50 text-yellow-700",
     };
   };
-  // ==========================================
-  // LOADING
-  // ==========================================
+
   if (loading) {
     return (
       <div className="min-h-[400px] bg-gray-50 p-6 lg:p-8">
@@ -124,12 +114,10 @@ export default function SellerProductsPage() {
       </div>
     );
   }
+
   return (
     <div className="min-h-screen bg-gray-50 p-4 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-7xl">
-        {/* ==========================================
-            HEADER
-        ========================================== */}
         <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="mb-3 flex items-center gap-2">
@@ -155,9 +143,7 @@ export default function SellerProductsPage() {
             Add Product
           </Link>
         </div>
-        {/* ==========================================
-            ERROR STATE
-        ========================================== */}
+
         {error && (
           <div
             role="alert"
@@ -166,7 +152,11 @@ export default function SellerProductsPage() {
             <p className="text-sm text-red-700">{error}</p>
             <button
               type="button"
-              onClick={() => void fetchProducts()}
+              onClick={() =>
+                void queryClient.invalidateQueries({
+                  queryKey: queryKeys.products.myProducts,
+                })
+              }
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100"
             >
               <RefreshCw size={15} />
@@ -174,9 +164,7 @@ export default function SellerProductsPage() {
             </button>
           </div>
         )}
-        {/* ==========================================
-            STATS
-        ========================================== */}
+
         <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-3">
@@ -185,9 +173,7 @@ export default function SellerProductsPage() {
               </div>
               <div>
                 <p className="text-xs text-gray-500">Total Products</p>
-                <p className="text-lg font-bold text-gray-900">
-                  {products.length}
-                </p>
+                <p className="text-lg font-bold text-gray-900">{products.length}</p>
               </div>
             </div>
           </div>
@@ -218,158 +204,81 @@ export default function SellerProductsPage() {
             </div>
           </div>
         </div>
-        {/* ==========================================
-            EMPTY STATE
-        ========================================== */}
-        {!error && products.length === 0 ? (
-          <div className="rounded-2xl border border-gray-200 bg-white p-10 text-center shadow-sm sm:p-16">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50">
-              <Package size={30} className="text-emerald-700" />
-            </div>
-            <h2 className="mt-5 text-lg font-semibold text-gray-900">
-              No products yet
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
-              You haven&apos;t added any products to your store yet. Add your
-              first product and start building your catalog.
-            </p>
-            <Link
-              href="/dashboard/seller/products/new"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800"
-            >
-              <Plus size={18} />
-              Add your first product
-            </Link>
-          </div>
-        ) : (
-          !error && (
-            /* ==========================================
-               PRODUCT LIST
-            ========================================== */
-            <div className="space-y-4">
-              {products.map((product) => {
-                const primaryImage =
-                  product.images?.find((image) => image.isPrimary)?.url ||
-                  product.images?.[0]?.url ||
-                  product.imageUrl;
-                const imageCount =
-                  product.images?.length || (product.imageUrl ? 1 : 0);
-                const status = getProductStatus(product);
-                return (
-                  <div
-                    key={product.id}
-                    className="group rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:shadow-md sm:p-5"
-                  >
-                    <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                      {/* Product image */}
-                      <Link
-                        href={`/shop/product/${product.id}`}
-                        aria-label={`View ${product.title}`}
-                        className="relative h-28 w-full shrink-0 overflow-hidden rounded-xl bg-gray-100 sm:h-28 sm:w-28"
+
+        <div className="space-y-4">
+          {products.map((product) => {
+            const status = getProductStatus(product);
+            const primaryImage = product.images?.find((image) => image.isPrimary)?.url ?? product.imageUrl;
+
+            return (
+              <article
+                key={product.id}
+                className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+              >
+                <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+                    {primaryImage ? (
+                      <Image
+                        src={getImageUrl(primaryImage)}
+                        alt={product.title}
+                        fill
+                        className="object-cover"
+                        sizes="96px"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-gray-300">
+                        <ImageIcon size={24} />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <h2 className="line-clamp-1 text-lg font-bold text-gray-900">
+                          {product.title}
+                        </h2>
+                        <p className="mt-1 text-sm text-gray-500">
+                          {product.category?.name || "Uncategorized"}
+                        </p>
+                      </div>
+                      <span
+                        className={`inline-flex w-fit rounded-full px-2.5 py-1 text-[11px] font-semibold ${status.className}`}
                       >
-                        {primaryImage ? (
-                          <img
-                            src={getImageUrl(primaryImage)}
-                            alt={product.title}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center">
-                            <ImageIcon size={26} className="text-gray-300" />
-                          </div>
-                        )}
-                        {imageCount > 1 && (
-                          <span className="absolute bottom-2 right-2 rounded-full bg-black/70 px-2 py-1 text-[10px] font-medium text-white">
-                            {imageCount} photos
-                          </span>
-                        )}
-                      </Link>
-                      {/* Product details */}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div>
-                            <h2 className="line-clamp-2 text-base font-semibold text-gray-900 sm:text-lg">
-                              {product.title}
-                            </h2>
-                            {product.category?.name && (
-                              <p className="mt-1 text-sm text-gray-500">
-                                {product.category.name}
-                              </p>
-                            )}
-                          </div>
-                          {/* Product status */}
-                          <span
-                            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${status.className}`}
-                          >
-                            {status.label}
-                          </span>
-                        </div>
-                        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-                          <div>
-                            <p className="text-xs text-gray-400">Price</p>
-                            <p className="font-bold text-gray-900">
-                              GH₵
-                              {Number(product.price).toLocaleString("en-GH")}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-xs text-gray-400">Stock</p>
-                            <p
-                              className={`font-semibold ${
-                                product.stock <= 0
-                                  ? "text-red-600"
-                                  : "text-gray-800"
-                              }`}
-                            >
-                              {product.stock}
-                            </p>
-                          </div>
-                          {imageCount > 0 && (
-                            <div>
-                              <p className="text-xs text-gray-400">Images</p>
-                              <p className="font-semibold text-gray-800">
-                                {imageCount}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      {/* Actions */}
-                      <div className="flex w-full gap-2 sm:w-auto sm:flex-col">
-                        <Link
-                          href={`/dashboard/seller/products/${product.id}/edit`}
-                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 sm:flex-none"
-                        >
-                          <Pencil size={16} />
-                          Edit
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => void handleDelete(product.id)}
-                          disabled={deletingId === product.id}
-                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
-                        >
-                          {deletingId === product.id ? (
-                            <>
-                              <Loader2 size={16} className="animate-spin" />
-                              Deleting
-                            </>
-                          ) : (
-                            <>
-                              <Trash2 size={16} />
-                              Delete
-                            </>
-                          )}
-                        </button>
-                      </div>
+                        {status.label}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-gray-600">
+                      <span>Stock: {product.stock}</span>
+                      <span>•</span>
+                      <span>GH₵ {Number(product.price).toFixed(2)}</span>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )
-        )}
+
+                  <div className="flex items-center gap-2 sm:self-start">
+                    <Link
+                      href={`/dashboard/seller/products/${product.id}/edit`}
+                      className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 transition hover:border-emerald-200 hover:text-emerald-700"
+                    >
+                      <Pencil size={15} />
+                      Edit
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(product.id)}
+                      disabled={deletingId === product.id}
+                      className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <Trash2 size={15} />
+                      {deletingId === product.id ? "Deleting..." : "Delete"}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
