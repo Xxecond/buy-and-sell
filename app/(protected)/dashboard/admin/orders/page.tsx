@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { getAdminOrders } from "@/features/order/services/adminOrder";
+import HeaderCard from "@/components/admin/HeaderCard";
 
 type OrderItem = {
   id: number;
@@ -237,29 +238,11 @@ export default function AdminOrdersPage() {
   return (
     <main className="min-h-full">
       {/* Page Header */}
-      <section className="mb-7 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 px-5 py-7 text-white shadow-sm sm:px-7 sm:py-8 lg:px-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="mb-3 flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15">
-                <ClipboardList size={17} className="text-emerald-400" />
-              </div>
-
-              <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">
-                Admin Center
-              </span>
-            </div>
-
-            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-              Orders
-            </h1>
-
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
-              Monitor customer orders, payments, deliveries, and seller activity
-              across your marketplace.
-            </p>
-          </div>
-
+      <HeaderCard
+        icon={ClipboardList}
+        title="Orders"
+        description="Monitor customer orders, payments, deliveries, and seller activity across your marketplace."
+        rightContent={
           <div className="flex flex-wrap items-center gap-3">
             <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-sm">
               <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
@@ -280,8 +263,8 @@ export default function AdminOrdersPage() {
               Refresh
             </button>
           </div>
-        </div>
-      </section>
+        }
+      />
 
       {/* Error Message */}
       {error && (

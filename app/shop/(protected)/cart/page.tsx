@@ -19,6 +19,8 @@ import {
 import { getImageUrl } from "@/lib/imageUrl";
 import { useCart } from "@/contexts/cart/cartContext";
 import { Button } from "@/components/ui/button";
+import PageHeaderCard from "@/components/layout/PageHaderCard";
+import HeaderCard from "@/components/admin/HeaderCard";
 
 export default function CartPage() {
   const { items, loading, updateItem, removeItem, clear } = useCart();
@@ -144,35 +146,15 @@ export default function CartPage() {
             <span className="font-semibold text-emerald-700">Cart</span>
           </nav>
 
-          <section className="relative mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-6 py-8 shadow-sm sm:px-10 sm:py-10">
-            <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-emerald-100/60 blur-3xl" />
-
-            <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">
-                  Your Shopping Bag
-                </p>
-
-                <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                  Shopping Cart
-                </h1>
-
-                <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
-                  Review your items and get everything ready for checkout.
-                </p>
-
-                <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white/80 px-3 py-1.5 text-sm font-semibold text-emerald-800">
-                  <ShoppingCart size={15} />
-                  Your cart is currently empty
-                </div>
-              </div>
-
-              <div className="hidden h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/80 shadow-sm sm:flex">
-                <ShoppingBag size={30} className="text-emerald-700" />
-              </div>
-            </div>
-          </section>
-
+          <PageHeaderCard
+            eyebrow="Your Shopping Bag"
+            title="Shopping Cart"
+            description="Review your items and get everything ready for checkout."
+            icon={<ShoppingBag size={32} />}
+            gradient="from-emerald-50 via-white to-teal-50"
+            iconBackground="bg-emerald-50"
+            iconColor="text-emerald-700"
+          />
           <div className="flex min-h-[35vh] items-center justify-center">
             <div className="w-full max-w-md rounded-3xl border border-slate-100 bg-white px-6 py-12 text-center shadow-sm sm:px-10">
               <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-emerald-50">
@@ -230,42 +212,17 @@ export default function CartPage() {
         </nav>
 
         {/* PAGE HEADER — CHECKOUT STRUCTURE, CART COLORS */}
-        <section className="relative mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-6 py-8 shadow-sm sm:px-10 sm:py-10">
-          <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-emerald-100/60 blur-3xl" />
-
-          <div className="pointer-events-none absolute -bottom-28 right-32 h-64 w-64 rounded-full bg-teal-100/50 blur-3xl" />
-
-          <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">
-                Your Shopping Bag
-              </p>
-
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                Shopping Cart
-              </h1>
-
-              <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
-                Review your items, check your quantities, and get everything
-                ready for checkout.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3 self-start rounded-2xl border border-emerald-100 bg-white/80 px-4 py-3 shadow-sm sm:self-auto">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50">
-                <ShoppingBag className="h-5 w-5 text-emerald-700" />
-              </div>
-
-              <div>
-                <p className="text-xs font-medium text-slate-500">Your cart</p>
-
-                <p className="mt-0.5 text-lg font-bold text-slate-900">
-                  {cartCount} {cartCount === 1 ? "item" : "items"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
+        <PageHeaderCard
+          eyebrow="Your Shopping Bag"
+          title="Shopping Cart"
+          description="Review your items, check your quantities, and get everything ready for checkout."
+          icon={<ShoppingBag size={32} />}
+          count={cartCount}
+          countLabel="item"
+          gradient="from-emerald-50 via-white to-teal-50"
+          iconBackground="bg-emerald-50"
+          iconColor="text-emerald-700"
+        />
 
         {/* MAIN LAYOUT */}
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">

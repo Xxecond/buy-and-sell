@@ -27,6 +27,8 @@ import {
   type SellerRequest,
 } from "@/features/seller/services/seller";
 
+import HeaderCard from "@/components/admin/HeaderCard";
+
 type Filter = "ALL" | "PENDING" | "APPROVED" | "REJECTED";
 
 export default function AdminSellerRequestsPage() {
@@ -190,49 +192,28 @@ export default function AdminSellerRequestsPage() {
   return (
     <div className="min-h-full space-y-7">
       {/* Page Header */}
-      <section className="mb-7 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 px-5 py-7 text-white shadow-sm sm:px-7 sm:py-8 lg:px-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="mb-3 flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15">
-                <Store size={17} className="text-emerald-400" />
-              </div>
+      <HeaderCard
+        icon={Store}
+        title="Seller Requests"
+        description="Review seller applications, evaluate business information, and manage who can sell on your marketplace."
+        rightContent={
+          <div className="hidden rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm sm:block">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+              Application Status
+            </p>
 
-              <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">
-                Admin Center
+            <div className="mt-2 flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+
+              <span className="text-sm font-semibold text-white">
+                {stats.pending > 0
+                  ? `${stats.pending} Pending Review`
+                  : "All Requests Reviewed"}
               </span>
             </div>
-
-            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-              Seller Requests
-            </h1>
-
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
-              Review seller applications, evaluate business information, and
-              manage who can sell on your marketplace.
-            </p>
           </div>
-
-          <div className="hidden shrink-0 sm:flex">
-            <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm">
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                Application Status
-              </p>
-
-              <div className="mt-2 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-
-                <span className="text-sm font-semibold text-white">
-                  {stats.pending > 0
-                    ? `${stats.pending} Pending Review`
-                    : "All Requests Reviewed"}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
+        }
+      />
       {/* Notifications */}
       {notice && (
         <div

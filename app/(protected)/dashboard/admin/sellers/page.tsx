@@ -27,15 +27,23 @@ import {
   type SellerRequestStatus,
 } from "@/features/seller/services/seller";
 
+import HeaderCard from "@/components/admin/HeaderCard";
 type Filter = "ALL" | SellerRequestStatus;
 
 export default function AdminSellersPage() {
-  const { data: requests = [], isLoading: loading, error } = useSellerRequests();
+  const {
+    data: requests = [],
+    isLoading: loading,
+    error,
+  } = useSellerRequests();
   const [processingId, setProcessingId] = useState<number | null>(null);
   const [filter, setFilter] = useState<Filter>("PENDING");
   const [notice, setNotice] = useState("");
 
-  const handleDecision = async (id: number, status: "APPROVED" | "REJECTED") => {
+  const handleDecision = async (
+    id: number,
+    status: "APPROVED" | "REJECTED",
+  ) => {
     try {
       setProcessingId(id);
       setNotice("");
@@ -57,9 +65,12 @@ export default function AdminSellersPage() {
   const stats = useMemo(
     () => ({
       total: requests.length,
-      pending: requests.filter((request) => request.status === "PENDING").length,
-      approved: requests.filter((request) => request.status === "APPROVED").length,
-      rejected: requests.filter((request) => request.status === "REJECTED").length,
+      pending: requests.filter((request) => request.status === "PENDING")
+        .length,
+      approved: requests.filter((request) => request.status === "APPROVED")
+        .length,
+      rejected: requests.filter((request) => request.status === "REJECTED")
+        .length,
     }),
     [requests],
   );
@@ -184,37 +195,26 @@ export default function AdminSellersPage() {
 
   return (
     <main className="min-h-full space-y-7">
-      <section className="mb-7 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 px-5 py-7 text-white shadow-sm sm:px-7 sm:py-8 lg:px-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="mb-3 flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15">
-                <Store size={17} className="text-emerald-400" />
-              </div>
-              <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">
-                Admin Center
-              </span>
-            </div>
-            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-              Seller Requests
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
-              Review seller applications, evaluate business information, and manage who can sell on your marketplace.
-            </p>
-          </div>
-          <div className="hidden shrink-0 sm:flex">
-            <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm">
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                Application Status
-              </p>
-              <div className="mt-2 flex items-center gap-3">
-                <div className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                <span className="text-sm font-semibold text-white">Live review queue</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeaderCard
+  icon={Store}
+  title="Seller Requests"
+  description="Review seller applications, evaluate business information, and manage who can sell on your marketplace."
+  rightContent={
+    <div className="hidden rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm sm:block">
+      <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+        Application Status
+      </p>
+
+      <div className="mt-2 flex items-center gap-3">
+        <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+
+        <span className="text-sm font-semibold text-white">
+          Live review queue
+        </span>
+      </div>
+    </div>
+  }
+/>
 
       {error ? (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -229,26 +229,41 @@ export default function AdminSellersPage() {
       ) : null}
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {statCards.map(({ icon: Icon, label, value, description, iconBg, iconColor }) => (
-          <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-            <div className="flex items-center justify-between">
-              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg}`}>
-                <Icon className={iconColor} size={20} />
+        {statCards.map(
+          ({ icon: Icon, label, value, description, iconBg, iconColor }) => (
+            <div
+              key={label}
+              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between">
+                <div
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg}`}
+                >
+                  <Icon className={iconColor} size={20} />
+                </div>
+                <ArrowUpRight size={18} className="text-slate-400" />
               </div>
-              <ArrowUpRight size={18} className="text-slate-400" />
+              <p className="mt-4 text-2xl font-black tracking-tight text-slate-900">
+                {value}
+              </p>
+              <p className="mt-1 text-sm font-semibold text-slate-800">
+                {label}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">{description}</p>
             </div>
-            <p className="mt-4 text-2xl font-black tracking-tight text-slate-900">{value}</p>
-            <p className="mt-1 text-sm font-semibold text-slate-800">{label}</p>
-            <p className="mt-1 text-xs text-slate-500">{description}</p>
-          </div>
-        ))}
+          ),
+        )}
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Filter</p>
-            <h2 className="mt-2 text-xl font-black text-slate-900">Request Queue</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+              Filter
+            </p>
+            <h2 className="mt-2 text-xl font-black text-slate-900">
+              Request Queue
+            </h2>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -272,14 +287,19 @@ export default function AdminSellersPage() {
         <div className="space-y-4">
           {filteredRequests.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-              <p className="text-sm text-slate-500">No seller applications match this filter.</p>
+              <p className="text-sm text-slate-500">
+                No seller applications match this filter.
+              </p>
             </div>
           ) : (
             filteredRequests.map((request) => {
               const statusStyles = getStatusStyles(request.status);
 
               return (
-                <article key={request.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+                <article
+                  key={request.id}
+                  className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5"
+                >
                   <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-3">
@@ -287,19 +307,27 @@ export default function AdminSellersPage() {
                           <UserPlus size={18} className="text-emerald-700" />
                         </div>
                         <div>
-                          <h3 className="text-base font-black text-slate-900">{request.businessName}</h3>
-                          <p className="text-xs text-slate-500">{request.businessType}</p>
+                          <h3 className="text-base font-black text-slate-900">
+                            {request.businessName}
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            {request.businessType}
+                          </p>
                         </div>
                       </div>
 
                       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         <div className="flex items-center gap-2 text-sm text-slate-600">
                           <User size={15} className="text-slate-400" />
-                          <span>{request.user?.name ?? "Unknown applicant"}</span>
+                          <span>
+                            {request.user?.name ?? "Unknown applicant"}
+                          </span>
                         </div>
                         <div className="flex items-center gap-2 text-sm text-slate-600">
                           <Mail size={15} className="text-slate-400" />
-                          <span>{request.user?.email ?? "No email provided"}</span>
+                          <span>
+                            {request.user?.email ?? "No email provided"}
+                          </span>
                         </div>
                         <div className="flex items-center gap-2 text-sm text-slate-600">
                           <Phone size={15} className="text-slate-400" />
@@ -311,7 +339,9 @@ export default function AdminSellersPage() {
                         </div>
                         <div className="flex items-center gap-2 text-sm text-slate-600 sm:col-span-2 xl:col-span-3">
                           <Clock size={15} className="text-slate-400" />
-                          <span>Submitted on {formatDate(request.createdAt)}</span>
+                          <span>
+                            Submitted on {formatDate(request.createdAt)}
+                          </span>
                         </div>
                       </div>
 
@@ -321,7 +351,9 @@ export default function AdminSellersPage() {
                     </div>
 
                     <div className="flex flex-col gap-3 xl:min-w-[180px] xl:items-end">
-                      <span className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-bold ${statusStyles.badge}`}>
+                      <span
+                        className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-bold ${statusStyles.badge}`}
+                      >
                         {request.status}
                       </span>
 
@@ -330,7 +362,9 @@ export default function AdminSellersPage() {
                           <button
                             type="button"
                             disabled={processingId === request.id}
-                            onClick={() => void handleDecision(request.id, "APPROVED")}
+                            onClick={() =>
+                              void handleDecision(request.id, "APPROVED")
+                            }
                             className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60"
                           >
                             <Check size={14} />
@@ -339,7 +373,9 @@ export default function AdminSellersPage() {
                           <button
                             type="button"
                             disabled={processingId === request.id}
-                            onClick={() => void handleDecision(request.id, "REJECTED")}
+                            onClick={() =>
+                              void handleDecision(request.id, "REJECTED")
+                            }
                             className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-60"
                           >
                             <X size={14} />
@@ -347,7 +383,9 @@ export default function AdminSellersPage() {
                           </button>
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-500">Already reviewed</span>
+                        <span className="text-xs text-slate-500">
+                          Already reviewed
+                        </span>
                       )}
                     </div>
                   </div>

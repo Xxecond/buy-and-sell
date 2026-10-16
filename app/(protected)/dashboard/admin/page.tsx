@@ -16,6 +16,7 @@ import {
 import { useAdminOrders } from "@/features/admin/hooks/useAdminOrders";
 import { useAdminStats } from "@/features/admin/hooks/useAdminStats";
 import { useSellerRequests } from "@/features/seller/hooks/useSellerRequests";
+import HeaderCard from "@/components/admin/HeaderCard";
 
 type Stats = {
   totalUsers: number;
@@ -54,8 +55,16 @@ type SellerRequest = {
   };
 };
 export default function AdminOverviewPage() {
-  const { data: statsData, isLoading: statsLoading, error: statsError } = useAdminStats();
-  const { data: recentOrders = [], isLoading: ordersLoading, error: ordersError } = useAdminOrders();
+  const {
+    data: statsData,
+    isLoading: statsLoading,
+    error: statsError,
+  } = useAdminStats();
+  const {
+    data: recentOrders = [],
+    isLoading: ordersLoading,
+    error: ordersError,
+  } = useAdminOrders();
   const {
     data: recentRequests = [],
     isLoading: requestsLoading,
@@ -65,7 +74,10 @@ export default function AdminOverviewPage() {
   const stats = (statsData ?? null) as Stats | null;
   const loading = statsLoading || ordersLoading || requestsLoading;
   const recentOrdersList = (recentOrders ?? []).slice(0, 5) as Order[];
-  const recentRequestsList = (recentRequests ?? []).slice(0, 5) as SellerRequest[];
+  const recentRequestsList = (recentRequests ?? []).slice(
+    0,
+    5,
+  ) as SellerRequest[];
   const error = statsError || ordersError || requestsError;
 
   const formatCurrency = (value: number | string) => {
@@ -165,40 +177,26 @@ export default function AdminOverviewPage() {
   return (
     <div className="min-h-full">
       {/* Page Header */}
-      <section className="mb-7 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 px-5 py-7 text-white shadow-sm sm:px-7 sm:py-8 lg:px-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="mb-3 flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15">
-                <BarChart3 size={17} className="text-emerald-400" />
-              </div>
-              <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">
-                Admin Center
+      <HeaderCard
+        icon={BarChart3}
+        title="Overview"
+        description="Monitor your marketplace, manage activity, and keep track of what's happening across the platform."
+        rightContent={
+          <div className="hidden rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm sm:block">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+              Platform Status
+            </p>
+
+            <div className="mt-2 flex items-center gap-3">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+
+              <span className="text-sm font-semibold text-white">
+                Live and healthy
               </span>
             </div>
-            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-              Overview
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
-              Monitor your marketplace, manage activity, and keep track of
-              what&apos;s happening across the platform.
-            </p>
           </div>
-          <div className="hidden shrink-0 sm:flex">
-            <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm">
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                Platform Status
-              </p>
-              <div className="mt-2 flex items-center gap-3">
-                <div className="flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                <span className="text-sm font-semibold text-white">
-                  Live and healthy
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+        }
+      />
 
       {error ? (
         <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -207,24 +205,30 @@ export default function AdminOverviewPage() {
       ) : null}
 
       <section className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {statCards.map(({ icon: Icon, label, value, description, iconBg, iconColor }) => (
-          <div
-            key={label}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-          >
-            <div className="flex items-center justify-between">
-              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg}`}>
-                <Icon className={iconColor} size={20} />
+        {statCards.map(
+          ({ icon: Icon, label, value, description, iconBg, iconColor }) => (
+            <div
+              key={label}
+              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between">
+                <div
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg}`}
+                >
+                  <Icon className={iconColor} size={20} />
+                </div>
+                <ArrowUpRight size={18} className="text-slate-400" />
               </div>
-              <ArrowUpRight size={18} className="text-slate-400" />
+              <p className="mt-4 text-2xl font-black tracking-tight text-slate-900">
+                {value}
+              </p>
+              <p className="mt-1 text-sm font-semibold text-slate-800">
+                {label}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">{description}</p>
             </div>
-            <p className="mt-4 text-2xl font-black tracking-tight text-slate-900">
-              {value}
-            </p>
-            <p className="mt-1 text-sm font-semibold text-slate-800">{label}</p>
-            <p className="mt-1 text-xs text-slate-500">{description}</p>
-          </div>
-        ))}
+          ),
+        )}
       </section>
 
       <section className="grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
@@ -343,7 +347,9 @@ export default function AdminOverviewPage() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-slate-500">No seller requests at the moment.</p>
+            <p className="text-sm text-slate-500">
+              No seller requests at the moment.
+            </p>
           )}
         </div>
       </section>
@@ -369,10 +375,15 @@ export default function AdminOverviewPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
                 <Users size={18} />
               </div>
-              <ArrowUpRight size={16} className="text-slate-400 group-hover:text-emerald-700" />
+              <ArrowUpRight
+                size={16}
+                className="text-slate-400 group-hover:text-emerald-700"
+              />
             </div>
             <p className="mt-4 text-base font-bold text-slate-900">Users</p>
-            <p className="mt-1 text-xs text-slate-500">View and manage accounts</p>
+            <p className="mt-1 text-xs text-slate-500">
+              View and manage accounts
+            </p>
           </Link>
 
           <Link
@@ -383,10 +394,15 @@ export default function AdminOverviewPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-100 text-purple-700">
                 <ShoppingBag size={18} />
               </div>
-              <ArrowUpRight size={16} className="text-slate-400 group-hover:text-emerald-700" />
+              <ArrowUpRight
+                size={16}
+                className="text-slate-400 group-hover:text-emerald-700"
+              />
             </div>
             <p className="mt-4 text-base font-bold text-slate-900">Orders</p>
-            <p className="mt-1 text-xs text-slate-500">Monitor purchases and fulfillment</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Monitor purchases and fulfillment
+            </p>
           </Link>
 
           <Link
@@ -397,10 +413,15 @@ export default function AdminOverviewPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
                 <Package size={18} />
               </div>
-              <ArrowUpRight size={16} className="text-slate-400 group-hover:text-emerald-700" />
+              <ArrowUpRight
+                size={16}
+                className="text-slate-400 group-hover:text-emerald-700"
+              />
             </div>
             <p className="mt-4 text-base font-bold text-slate-900">Products</p>
-            <p className="mt-1 text-xs text-slate-500">Review catalog listings</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Review catalog listings
+            </p>
           </Link>
 
           <Link
@@ -411,10 +432,17 @@ export default function AdminOverviewPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
                 <UserPlus size={18} />
               </div>
-              <ArrowUpRight size={16} className="text-slate-400 group-hover:text-emerald-700" />
+              <ArrowUpRight
+                size={16}
+                className="text-slate-400 group-hover:text-emerald-700"
+              />
             </div>
-            <p className="mt-4 text-base font-bold text-slate-900">Seller Requests</p>
-            <p className="mt-1 text-xs text-slate-500">Approve or reject applicants</p>
+            <p className="mt-4 text-base font-bold text-slate-900">
+              Seller Requests
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Approve or reject applicants
+            </p>
           </Link>
         </div>
       </section>

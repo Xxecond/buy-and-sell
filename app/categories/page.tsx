@@ -13,6 +13,7 @@ import {
 import { useCategories } from "@/features/category/hooks/useCategories";
 import type { ProductCategory } from "@/features/product/type";
 import { getImageUrl } from "@/lib/imageUrl";
+import HeaderStat from "@/components/layout/HeaderStat";
 
 interface Category extends ProductCategory {
   imageUrl?: string | null;
@@ -61,48 +62,31 @@ export default function CategoriesPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800">
-        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
-        <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-teal-300/10 blur-3xl" />
-        <div className="absolute right-[15%] top-1/2 hidden h-24 w-24 rounded-full border border-white/10 lg:block" />
-        <div className="absolute left-[10%] top-10 hidden h-12 w-12 rounded-full border border-white/10 lg:block" />
-
-        <div className="relative mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
-          <div className="max-w-2xl">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3.5 py-1.5 backdrop-blur-sm">
-              <Sparkles size={14} className="text-emerald-300" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-100">
-                Find your style
-              </span>
-            </div>
-
-            <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Explore Categories
-            </h1>
-
-            <p className="mt-4 max-w-xl text-base leading-7 text-emerald-100/90 sm:text-lg">
-              Discover fashion that fits your style. Explore clothing, shoes,
-              watches, and more, all organized to help you find exactly what you
-              need.
-            </p>
-
-            {!loading && !error && (
-              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-emerald-200">
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-300" />
-                  {normalizedCategories.length}{" "}
-                  {normalizedCategories.length === 1 ? "category" : "categories"}
-                </div>
-                <div className="flex items-center gap-2">
-                  <ShoppingBag size={15} className="text-emerald-300" />
-                  {totalProducts} {totalProducts === 1 ? "product" : "products"} listed
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
+      <HeaderStat
+        eyebrow="Find your style"
+        title="Explore Categories"
+        description="Discover fashion that fits your style. Explore clothing, shoes, watches, and more, all organized to help you find exactly what you need."
+        icon={Sparkles}
+        stats={
+          !loading && !error
+            ? [
+                {
+                  label:
+                    normalizedCategories.length === 1
+                      ? "category"
+                      : "categories",
+                  value: normalizedCategories.length,
+                },
+                {
+                  label:
+                    totalProducts === 1 ? "product listed" : "products listed",
+                  value: totalProducts,
+                  icon: ShoppingBag,
+                },
+              ]
+            : []
+        }
+      />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-12 lg:py-10">
         <div className="mb-8 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-col gap-5">

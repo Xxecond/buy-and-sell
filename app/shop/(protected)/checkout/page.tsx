@@ -26,6 +26,7 @@ import { initializeMockPayment } from "@/features/payment/services/payment";
 import { createOrder } from "@/features/order/services/order";
 import { Button } from "@/components/ui/button";
 import type { PaymentMethod } from "@/features/order/type";
+import PageHeaderCard from "@/components/layout/PageHaderCard";
 
 type DeliveryDetails = {
   recipientName: string;
@@ -310,47 +311,27 @@ export default function CheckoutPage() {
           <span className="font-semibold text-emerald-700">Checkout</span>
         </nav>
 
-        {/* Header — matches the Products page design */}
-        <section className="mb-7 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 shadow-sm sm:mb-8 sm:p-8 lg:p-10">
-          <div className="relative">
-            {/* Decorative blur */}
-            <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-emerald-100/60 blur-3xl" />
-
-            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-              {/* Header content */}
-              <div>
-                <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-xs font-bold text-emerald-700 shadow-sm">
-                  <LockKeyhole className="h-3.5 w-3.5" />
-                  Secure checkout
-                </div>
-
-                <h1 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
-                  Complete your order
-                </h1>
-
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-                  Provide your delivery details, select your preferred payment
-                  method, and review your order.
-                </p>
-              </div>
-
-              {/* Item count card */}
-              <div className="shrink-0 rounded-2xl bg-white/80 px-5 py-3 shadow-sm backdrop-blur-sm">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Your order
-                </p>
-
-                <p className="mt-0.5 text-xl font-black text-slate-900">
-                  {cartCount}{" "}
-                  <span className="text-sm font-semibold text-slate-500">
-                    {cartCount === 1 ? "item" : "items"}
-                  </span>
-                </p>
-              </div>
-            </div>
+        <PageHeaderCard
+          eyebrow="Secure checkout"
+          title="Complete your order"
+          description="Provide your delivery details, select your preferred payment method, and review your order."
+          icon={<LockKeyhole size={25} />}
+          count={cartCount}
+          countLabel="item"
+          gradient="from-emerald-50 via-white to-teal-50"
+          iconBackground="bg-emerald-100"
+          iconColor="text-emerald-700"
+          className="rounded-3xl p-6 sm:p-8 lg:p-10"
+        >
+          <div className="rounded-2xl bg-white/80 px-5 py-3 shadow-sm backdrop-blur-sm">
+            <p className="mt-0.5 text-xl font-black text-slate-900">
+              {cartCount}{" "}
+              <span className="text-sm font-semibold text-slate-500">
+                {cartCount === 1 ? "item" : "items"}
+              </span>
+            </p>
           </div>
-        </section>
-
+        </PageHeaderCard>
         <form onSubmit={handleSubmit}>
           <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
             {/* Left column */}

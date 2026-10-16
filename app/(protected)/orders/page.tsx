@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { useOrders } from "@/features/order/hooks/useOrders";
 import type { Order } from "@/features/order/type";
 import { getImageUrl } from "@/lib/imageUrl";
+import PageHeaderCard from "@/components/layout/PageHaderCard";
 
 const getStatusDetails = (status: string) => {
   switch (status.toUpperCase()) {
@@ -106,55 +107,23 @@ export default function OrdersPage() {
   return (
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-7xl px-5 py-7 sm:py-10 lg:px-8 lg:py-12">
-        <section className="relative mb-8 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 shadow-sm sm:p-8">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-emerald-100/60 blur-3xl" />
-
-          <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-                <Link
-                  href="/dashboard"
-                  className="font-medium text-slate-500 transition hover:text-emerald-700"
-                >
-                  My Account
-                </Link>
-
-                <span className="text-slate-300">/</span>
-
-                <span className="font-semibold text-slate-700">My Orders</span>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <div className="hidden h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 sm:flex">
-                  <ShoppingBag size={23} className="text-emerald-700" />
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                    Shopping Activity
-                  </p>
-
-                  <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-                    My Orders
-                  </h1>
-                </div>
-              </div>
-
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-                Keep track of your purchases, check order statuses, and follow
-                your deliveries from one place.
-              </p>
-            </div>
-
-            <Link
-              href="/shop/products"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
-            >
-              <ShoppingBag size={17} />
-              Continue Shopping
-            </Link>
-          </div>
-        </section>
+        <PageHeaderCard
+  eyebrow="Shopping Activity"
+  title="My Orders"
+  description="Keep track of your purchases, check order statuses, and follow your deliveries from one place."
+  icon={<Package size={25} />}
+  gradient="from-emerald-50 via-white to-teal-50"
+  iconBackground="bg-emerald-100"
+  iconColor="text-emerald-700"
+>
+  <Link
+    href="/shop/products"
+    className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
+  >
+    <ShoppingBag size={17} />
+    Continue Shopping
+  </Link>
+</PageHeaderCard>
 
         {!loading && !errorMessage && ordersList.length > 0 && (
           <section className="mb-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">

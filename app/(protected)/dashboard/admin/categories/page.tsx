@@ -26,6 +26,7 @@ import {
 
 import { getAllCategories } from "@/features/category/services/category";
 import { getImageUrl } from "@/lib/imageUrl";
+import HeaderCard from "@/components/admin/HeaderCard";
 
 interface Category {
   id: number;
@@ -290,48 +291,27 @@ export default function AdminCategoriesPage() {
 
   return (
     <div className="min-h-full space-y-7">
-      {/* PAGE HEADER */}
+      <HeaderCard
+  icon={Layers3}
+  title="Categories"
+  description="Organize your marketplace products by creating and managing product categories."
+  rightContent={
+    <div className="hidden rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm sm:block">
+      <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+        Marketplace
+      </p>
 
-      <section className="mb-7 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 px-5 py-7 text-white shadow-sm sm:px-7 sm:py-8 lg:px-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="mb-3 flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15">
-                <Layers3 size={17} className="text-emerald-400" />
-              </div>
+      <div className="mt-2 flex items-center gap-2">
+        <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
 
-              <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">
-                Admin Center
-              </span>
-            </div>
-
-            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-              Categories
-            </h1>
-
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
-              Organize your marketplace products by creating and managing
-              product categories.
-            </p>
-          </div>
-
-          <div className="hidden shrink-0 sm:flex">
-            <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm">
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                Marketplace
-              </p>
-
-              <div className="mt-2 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-
-                <span className="text-sm font-semibold text-white">
-                  Category Management
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+        <span className="text-sm font-semibold text-white">
+          Category Management
+        </span>
+      </div>
+    </div>
+  }
+/>
+      
 
       {/* NOTIFICATIONS */}
 

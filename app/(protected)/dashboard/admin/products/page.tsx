@@ -20,6 +20,7 @@ import {
   getPendingProducts,
   updateProductStatus,
 } from "@/features/product/services/adminProd";
+import HeaderCard from "@/components/admin/HeaderCard";
 
 import { getImageUrl } from "@/lib/imageUrl";
 
@@ -111,30 +112,12 @@ export default function AdminProductsPage() {
   return (
     <div className="min-h-full">
       {/* Page Header */}
-      <section className="mb-7 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 px-5 py-7 text-white shadow-sm sm:px-7 sm:py-8 lg:px-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="mb-3 flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15">
-                <ShieldCheck size={17} className="text-emerald-400" />
-              </div>
-
-              <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">
-                Admin Center
-              </span>
-            </div>
-
-            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-              Product Approvals
-            </h1>
-
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
-              Review seller submissions, verify product information, and decide
-              which products can appear on your marketplace.
-            </p>
-          </div>
-
-          <div className="hidden shrink-0 sm:flex">
+      <HeaderCard
+        icon={ShieldCheck}
+        title="Product Approvals"
+        description="Review seller submissions, verify product information, and decide which products can appear on your marketplace."
+        rightContent={
+          <div className="hidden shrink-0 sm:block">
             <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm">
               <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
                 Pending Reviews
@@ -151,9 +134,8 @@ export default function AdminProductsPage() {
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
+        }
+      />
       {/* Success Notification */}
       {notice && (
         <div

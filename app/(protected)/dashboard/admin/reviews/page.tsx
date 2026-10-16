@@ -26,6 +26,8 @@ import {
   type AdminReview,
 } from "@/features/review/services/rev";
 
+import HeaderCard from "@/components/admin/HeaderCard";
+
 export default function AdminReviewsPage() {
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,9 +36,7 @@ export default function AdminReviewsPage() {
   const [ratingFilter, setRatingFilter] = useState("ALL");
   const [notice, setNotice] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [confirmReview, setConfirmReview] = useState<AdminReview | null>(
-    null,
-  );
+  const [confirmReview, setConfirmReview] = useState<AdminReview | null>(null);
 
   const loadReviews = useCallback(async () => {
     setLoading(true);
@@ -79,8 +79,7 @@ export default function AdminReviewsPage() {
         String(review.id).includes(searchTerm);
 
       const matchesRating =
-        ratingFilter === "ALL" ||
-        review.rating === Number(ratingFilter);
+        ratingFilter === "ALL" || review.rating === Number(ratingFilter);
 
       return matchesSearch && matchesRating;
     });
@@ -172,37 +171,13 @@ export default function AdminReviewsPage() {
   return (
     <div className="min-h-full space-y-7">
       {/* Page Header */}
-      <section className="mb-7 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 px-5 py-7 text-white shadow-sm sm:px-7 sm:py-8 lg:px-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="mb-3 flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15">
-                <MessageSquare
-                  size={17}
-                  className="text-emerald-400"
-                />
-              </div>
-
-              <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">
-                Admin Center
-              </span>
-            </div>
-
-            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-              Customer Reviews
-            </h1>
-
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
-              Monitor customer feedback, review product ratings, and manage
-              inappropriate reviews across your marketplace.
-            </p>
-          </div>
-
+      <HeaderCard
+        icon={MessageSquare}
+        title="Customer Reviews"
+        description="Monitor customer feedback, review product ratings, and manage inappropriate reviews across your marketplace."
+        rightContent={
           <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-sm">
-            <ShieldCheck
-              size={21}
-              className="text-emerald-400"
-            />
+            <ShieldCheck size={21} className="text-emerald-400" />
 
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
@@ -214,8 +189,8 @@ export default function AdminReviewsPage() {
               </p>
             </div>
           </div>
-        </div>
-      </section>
+        }
+      />
 
       {/* Notifications */}
       {notice && (
@@ -223,10 +198,7 @@ export default function AdminReviewsPage() {
           role="status"
           className="flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
         >
-          <CheckCircle2
-            size={18}
-            className="mt-0.5 shrink-0"
-          />
+          <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
 
           <p className="flex-1 font-medium">{notice}</p>
 
@@ -246,10 +218,7 @@ export default function AdminReviewsPage() {
           role="alert"
           className="flex items-start gap-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"
         >
-          <AlertCircle
-            size={18}
-            className="mt-0.5 shrink-0"
-          />
+          <AlertCircle size={18} className="mt-0.5 shrink-0" />
 
           <p className="flex-1">{error}</p>
 
@@ -308,10 +277,7 @@ export default function AdminReviewsPage() {
                     <div
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconBg}`}
                     >
-                      <Icon
-                        size={18}
-                        className={iconColor}
-                      />
+                      <Icon size={18} className={iconColor} />
                     </div>
 
                     <BarChart3
@@ -427,9 +393,7 @@ export default function AdminReviewsPage() {
                 {filteredReviews.length}
               </span>{" "}
               of{" "}
-              <span className="font-bold text-slate-800">
-                {reviews.length}
-              </span>{" "}
+              <span className="font-bold text-slate-800">{reviews.length}</span>{" "}
               reviews
             </p>
 
@@ -464,10 +428,7 @@ export default function AdminReviewsPage() {
         ) : error && reviews.length === 0 ? (
           <div className="rounded-2xl border border-slate-100 bg-white px-5 py-14 text-center shadow-sm">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50">
-              <AlertCircle
-                size={25}
-                className="text-red-500"
-              />
+              <AlertCircle size={25} className="text-red-500" />
             </div>
 
             <h3 className="mt-4 text-base font-bold text-slate-900">
@@ -490,16 +451,11 @@ export default function AdminReviewsPage() {
         ) : filteredReviews.length === 0 ? (
           <div className="rounded-2xl border border-slate-100 bg-white px-5 py-14 text-center shadow-sm">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-50">
-              <MessageSquare
-                size={25}
-                className="text-slate-300"
-              />
+              <MessageSquare size={25} className="text-slate-300" />
             </div>
 
             <h3 className="mt-4 text-base font-bold text-slate-900">
-              {reviews.length === 0
-                ? "No reviews yet"
-                : "No matching reviews"}
+              {reviews.length === 0 ? "No reviews yet" : "No matching reviews"}
             </h3>
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
@@ -600,10 +556,7 @@ export default function AdminReviewsPage() {
                         />
                       ) : (
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-50">
-                          <Package
-                            size={20}
-                            className="text-slate-400"
-                          />
+                          <Package size={20} className="text-slate-400" />
                         </div>
                       )}
 
@@ -644,10 +597,7 @@ export default function AdminReviewsPage() {
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
-            if (
-              event.target === event.currentTarget &&
-              deletingId === null
-            ) {
+            if (event.target === event.currentTarget && deletingId === null) {
               setConfirmReview(null);
             }
           }}
@@ -660,10 +610,7 @@ export default function AdminReviewsPage() {
           >
             <div className="flex items-start justify-between">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-50">
-                <Trash2
-                  size={22}
-                  className="text-red-600"
-                />
+                <Trash2 size={22} className="text-red-600" />
               </div>
 
               <button
@@ -731,10 +678,7 @@ export default function AdminReviewsPage() {
               >
                 {deletingId === confirmReview.id ? (
                   <>
-                    <RefreshCw
-                      size={16}
-                      className="animate-spin"
-                    />
+                    <RefreshCw size={16} className="animate-spin" />
                     Deleting...
                   </>
                 ) : (

@@ -22,6 +22,7 @@ import { useCart } from "@/contexts/cart/cartContext";
 import { getImageUrl } from "@/lib/imageUrl";
 import { useProducts } from "@/features/product/hooks/useProducts";
 import { useCategories } from "@/features/category/hooks/useCategories";
+import PageHeaderCard from "@/components/layout/PageHaderCard";
 
 type Category = {
   id: number;
@@ -112,10 +113,8 @@ export default function ProductsPage() {
     error: productsError,
   } = useProducts(filters);
 
-  const {
-    data: categories = [],
-    isLoading: categoriesLoading,
-  } = useCategories();
+  const { data: categories = [], isLoading: categoriesLoading } =
+    useCategories();
 
   const error = productsError
     ? "We couldn't load the products. Please try again."
@@ -209,44 +208,28 @@ export default function ProductsPage() {
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         {/* Header */}
-        <section className="mb-7 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 shadow-sm sm:mb-8 sm:p-8 lg:p-10">
-          <div className="relative">
-            <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-emerald-100/60 blur-3xl" />
+        <PageHeaderCard
+          eyebrow="Shop with confidence"
+          title="Discover Products"
+          description="Explore clothing, shoes, watches, fashion and more from sellers across the marketplace."
+          icon={<Sparkles size={27} />}
+          gradient="from-emerald-50 via-white to-teal-50"
+          iconBackground="bg-emerald-100"
+          iconColor="text-emerald-700"
+          className="mb-7 rounded-3xl p-6 sm:mb-8 sm:p-8 lg:p-10"
+        >
+          {!loading && (
+            <div className="shrink-0 rounded-2xl bg-white/80 px-5 py-3 shadow-sm backdrop-blur-sm">
 
-            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-xs font-bold text-emerald-700 shadow-sm">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Shop with confidence
-                </div>
-
-                <h1 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
-                  Discover Products
-                </h1>
-
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-                  Explore clothing, shoes, watches, fashion and more from
-                  sellers across the marketplace.
-                </p>
-              </div>
-
-              {!loading && (
-                <div className="shrink-0 rounded-2xl bg-white/80 px-5 py-3 shadow-sm backdrop-blur-sm">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Available
-                  </p>
-
-                  <p className="mt-0.5 text-xl font-black text-slate-900">
-                    {products.length}{" "}
-                    <span className="text-sm font-semibold text-slate-500">
-                      {products.length === 1 ? "product" : "products"}
-                    </span>
-                  </p>
-                </div>
-              )}
+              <p className="mt-0.5 text-xl font-black text-slate-900">
+                {products.length}{" "}
+                <span className="text-sm font-semibold text-slate-500">
+                  {products.length === 1 ? "product" : "products"}
+                </span>
+              </p>
             </div>
-          </div>
-        </section>
+          )}
+        </PageHeaderCard>
 
         {/* Filters */}
         <section className="mb-8 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
@@ -548,7 +531,10 @@ export default function ProductsPage() {
                           )}
                         </div>
 
-                        <Link href={`/shop/product/${product.id}`} className="block">
+                        <Link
+                          href={`/shop/product/${product.id}`}
+                          className="block"
+                        >
                           <h3 className="line-clamp-2 text-base font-black text-slate-900">
                             {product.title}
                           </h3>

@@ -13,7 +13,6 @@ import {
   Phone,
   CircleHelp,
   ChevronRight,
-  Search,
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -21,7 +20,7 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/contexts/auth/authContext";
 import { Button } from "@/components/ui/button";
-import SearchBar from "@/components/SearchBar";
+
 
 interface HamburgerMenuProps {
   isOpen: boolean;
@@ -69,15 +68,6 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
 
   if (!isOpen) return null;
 
-  const handleSearch = (value: string) => {
-    const trimmed = value.trim();
-
-    if (!trimmed) return;
-
-    onClose();
-    router.push(`/search?q=${encodeURIComponent(trimmed)}`);
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex lg:hidden">
       <div
@@ -96,7 +86,6 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
               height={38}
               className="rounded-xl object-cover shadow-sm"
             />
-
             <div>
               <p className="text-base font-black tracking-tight text-emerald-700">Shoply</p>
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
@@ -114,21 +103,6 @@ export default function HamburgerMenu({ isOpen, onClose }: HamburgerMenuProps) {
             <X size={20} />
           </button>
         </div>
-
-        <div className="border-b border-slate-100 px-4 py-4">
-          <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-            <Search size={12} />
-            Search
-          </div>
-
-          <SearchBar
-            onSubmit={handleSearch}
-            placeholder="Search products..."
-            compact
-            className="border-slate-200"
-          />
-        </div>
-
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5">
           <div className="mb-3 px-2">
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">

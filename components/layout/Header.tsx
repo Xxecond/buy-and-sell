@@ -2,7 +2,6 @@
 
 import {
   ShoppingCart,
-  Search,
   Menu,
   User,
   Package,
@@ -90,19 +89,6 @@ export default function Header({
 
       {/* Right icons */}
       <div className="flex items-center gap-3">
-        {/* Search */}
-        <button
-          onClick={onSearchClick}
-          className="p-1"
-          type="button"
-          aria-label="Search"
-        >
-          <Search
-            size={22}
-            className="text-gray-700 transition hover:text-emerald-700"
-          />
-        </button>
-
         {/* Notifications - logged-in users only */}
         {mounted && user && <NotificationBell />}
 

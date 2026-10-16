@@ -118,7 +118,6 @@ export default function WishlistPage() {
 
             {items.length > 0 && (
               <div className="flex w-fit items-center gap-2 rounded-full border border-emerald-100 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm">
-                <Heart size={16} className="text-emerald-600" />
                 <span>
                   {items.length} {items.length === 1 ? "item" : "items"}
                 </span>
@@ -209,21 +208,13 @@ export default function WishlistPage() {
                         />
                       </Link>
 
-                      {/* Wishlist indicator */}
-                      <div className="absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur-sm">
-                        <Heart
-                          size={15}
-                          className="fill-emerald-600 text-emerald-600"
-                        />
-                      </div>
-
                       {/* Remove button */}
                       <button
                         type="button"
                         onClick={() => handleRemove(product.id)}
                         disabled={isRemoving}
                         aria-label={`Remove ${product.title} from wishlist`}
-                        className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-500 opacity-100 shadow-sm backdrop-blur-sm transition hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-60 sm:opacity-0 sm:group-hover:opacity-100"
+                        className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-500 shadow-sm backdrop-blur-sm transition hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {isRemoving ? (
                           <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-t-emerald-600" />
@@ -280,22 +271,12 @@ export default function WishlistPage() {
                       {/* Actions */}
                       <div className="mt-4 flex gap-2">
                         <Link
-                          href={`/shop/products/${product.id}`}
+                          href={`/shop/product/${product.id}`}
                           className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-800 sm:text-sm"
                         >
                           <Package size={15} />
                           View Product
                         </Link>
-
-                        <button
-                          type="button"
-                          onClick={() => handleRemove(product.id)}
-                          disabled={isRemoving}
-                          aria-label={`Remove ${product.title}`}
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50 sm:hidden"
-                        >
-                          <Trash2 size={16} />
-                        </button>
                       </div>
                     </div>
                   </article>

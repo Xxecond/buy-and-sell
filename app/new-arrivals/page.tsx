@@ -15,6 +15,7 @@ import {
 import { useProducts } from "@/features/product/hooks/useProducts";
 import type { Product } from "@/features/product/type";
 import { getImageUrl } from "@/lib/imageUrl";
+import HeaderStat from "@/components/layout/HeaderStat";
 
 const getProductImage = (product: Product): string => {
   const primaryImage = product.images?.find((image) => image.isPrimary);
@@ -78,7 +79,11 @@ export default function NewArrivalsPage() {
   const [sortBy, setSortBy] = useState("Newest First");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  const { data: products = [], isLoading: loading, error } = useProducts({
+  const {
+    data: products = [],
+    isLoading: loading,
+    error,
+  } = useProducts({
     sort: "newest",
   });
 
@@ -109,7 +114,10 @@ export default function NewArrivalsPage() {
       if (sortBy === "Most Popular") {
         return (getProductRating(b) ?? 0) - (getProductRating(a) ?? 0);
       }
-      return new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime();
+      return (
+        new Date(b.createdAt ?? 0).getTime() -
+        new Date(a.createdAt ?? 0).getTime()
+      );
     });
   }, [products, selectedCategory, sortBy]);
 
@@ -120,37 +128,25 @@ export default function NewArrivalsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800">
-        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
-        <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-teal-300/10 blur-3xl" />
-        <div className="absolute right-[15%] top-1/2 hidden h-24 w-24 rounded-full border border-white/10 lg:block" />
-        <div className="absolute left-[10%] top-10 hidden h-12 w-12 rounded-full border border-white/10 lg:block" />
-
-        <div className="relative mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
-          <div className="max-w-2xl">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3.5 py-1.5 backdrop-blur-sm">
-              <Sparkles size={14} className="text-emerald-300" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-100">
-                Freshly added
-              </span>
-            </div>
-            <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
-              New Arrivals
-            </h1>
-            <p className="mt-4 max-w-xl text-base leading-7 text-emerald-100/90 sm:text-lg">
-              Discover the latest products just added to our marketplace. Find
-              something new, fresh, and made for you.
-            </p>
-            {!loading && !error && (
-              <div className="mt-7 flex items-center gap-2 text-sm text-emerald-200">
-                <span className="h-2 w-2 rounded-full bg-emerald-300" />
-                {products.length}{" "}
-                {products.length === 1 ? "product" : "products"} available
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
+      <HeaderStat
+        eyebrow="Freshly added"
+        title="New Arrivals"
+        description="Discover the latest products just added to our marketplace. Find something new, fresh, and made for you."
+        icon={Sparkles}
+        stats={
+          !loading && !error
+            ? [
+                {
+                  label:
+                    products.length === 1
+                      ? "product available"
+                      : "products available",
+                  value: products.length,
+                },
+              ]
+            : []
+        }
+      />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-12 lg:py-10">
         <div className="mb-8 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
@@ -235,7 +231,10 @@ export default function NewArrivalsPage() {
               )}
 
               <div className="flex items-center gap-2">
-                <label htmlFor="sort-products" className="text-sm text-gray-500">
+                <label
+                  htmlFor="sort-products"
+                  className="text-sm text-gray-500"
+                >
                   Sort by
                 </label>
                 <select
@@ -381,7 +380,10 @@ export default function NewArrivalsPage() {
                     </div>
 
                     <div className="mb-2 flex items-center gap-1">
-                      <Star size={14} className="fill-current text-yellow-400" />
+                      <Star
+                        size={14}
+                        className="fill-current text-yellow-400"
+                      />
                       <span className="text-sm text-gray-600">
                         {rating !== null ? rating.toFixed(1) : "New"}
                       </span>
