@@ -219,7 +219,7 @@ export default function ProductDetailPage() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
           <div className="min-w-0">
             <div className="relative overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
-              <div className="relative flex h-[390px] items-center justify-center bg-slate-100 sm:h-[520px]">
+              <div className="relative flex aspect-[4/3] lg:aspect-square items-center justify-center bg-slate-100">
                 {currentImageUrl ? (
                   <Image
                     src={currentImageUrl}

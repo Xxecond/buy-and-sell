@@ -402,14 +402,12 @@ function Categories() {
         </div>
       ) : categories.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white py-12 text-center">
-          <Package className="mx-auto h-8 w-8 text-slate-300" />
-
           <p className="mt-3 text-sm font-semibold text-slate-600">
             No categories available yet.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
           {categories.slice(0, 8).map((category) => (
             <Link
               key={category.id}
@@ -418,12 +416,12 @@ function Categories() {
                 .replace(/[^a-z0-9]/g, "-")}`}
               className="group overflow-hidden rounded-2xl border border-slate-100 bg-white text-center shadow-sm transition hover:-translate-y-1 hover:border-emerald-100 hover:shadow-md"
             >
-              <div className="relative h-28 w-full overflow-hidden bg-emerald-50">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-emerald-50">
                 <Image
                   src={getImageUrl(category.imageUrl)}
                   alt={category.name}
                   fill
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 12vw"
+                  sizes="(min-width: 1280px) 250px, (min-width: 768px) 200px, 100vw"
                   className="object-cover transition duration-500 group-hover:scale-105"
                 />
               </div>
@@ -545,16 +543,14 @@ function FeaturedProducts() {
             >
               <Link
                 href={`/shop/product/${product.id}`}
-                className="relative block h-48 overflow-hidden bg-slate-100 sm:h-56"
+                className="relative block aspect-square overflow-hidden bg-slate-100 "
               >
                 <Image
                   src={getImageUrl(product.imageUrl)}
                   alt={product.title}
                   fill
-                  sizes="(max-width: 768px) 50vw, 320px"
                   className="object-cover transition duration-500 group-hover:scale-105"
                 />
-
                 <button
                   type="button"
                   aria-label={
