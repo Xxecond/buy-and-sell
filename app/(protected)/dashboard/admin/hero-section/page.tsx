@@ -292,6 +292,7 @@ export default function HeroSectionAdminPage() {
       setMessage(
         result?.message ||
           (editingId
+
             ? "Hero images updated successfully."
             : "Hero images uploaded successfully."),
       );
@@ -707,10 +708,6 @@ export default function HeroSectionAdminPage() {
 
                 <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <h3 className="font-bold text-slate-900">
-                      {slide.title || `Hero Slide #${slide.id}`}
-                    </h3>
-
                     <p className="mt-1 text-xs text-slate-500">
                       Slide ID: {slide.id}
                     </p>
