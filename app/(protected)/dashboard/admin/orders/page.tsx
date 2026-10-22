@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 
 import { getAdminOrders } from "@/features/order/services/adminOrder";
-import HeaderCard from "@/components/admin/HeaderCard";
+import HeaderCard from "@/components/cards/AdminHeroCard";
 
 type OrderItem = {
   id: number;

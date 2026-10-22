@@ -19,8 +19,8 @@ import {
 import { getImageUrl } from "@/lib/imageUrl";
 import { useCart } from "@/contexts/cart/cartContext";
 import { Button } from "@/components/ui/button";
-import PageHeaderCard from "@/components/layout/PageHaderCard";
-import HeaderCard from "@/components/admin/HeaderCard";
+import PageHeaderCard from "@/components/cards/HeroCard";
+import HeaderCard from "@/components/cards/AdminHeroCard";
 
 export default function CartPage() {
   const { items, loading, updateItem, removeItem, clear } = useCart();
@@ -404,15 +404,21 @@ export default function CartPage() {
               </div>
 
               {/* CONTINUE SHOPPING */}
-              <div className="mt-6 border-t border-slate-100 pt-4">
-                <Link
-                  href="/shop/products"
-                  className="inline-flex items-center gap-2 rounded-xl py-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-800"
+
+              <Link
+                href="/shop/products"
+                className="inline-flex  w-full mt-4 items-center gap-2 rounded-xl text-sm font-semibold text-emerald-700 transition hover:text-emerald-800"
+              >
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="w-full"
+                  disabled={hasUnavailableItems}
                 >
                   <ArrowRight className="h-4 w-4 rotate-180" />
                   Continue shopping
-                </Link>
-              </div>
+                </Button>
+              </Link>
             </section>
           </div>
 

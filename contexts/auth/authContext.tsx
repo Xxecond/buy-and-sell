@@ -11,10 +11,8 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import {
   User,
-  SignupResponse,
-  ResendEmailResponse,
   AuthContextType,
-} from "./type";
+} from "./types";
 
 import {
   loginUser,

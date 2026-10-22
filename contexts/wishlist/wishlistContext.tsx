@@ -58,19 +58,23 @@ export const WishlistProvider = ({ children }: { children: ReactNode }) => {
   });
 
   const refreshWishlist = useCallback(async () => {
+    if (authLoading) {
+      return;
+    }
+
     if (!user) {
       queryClient.setQueryData(queryKeys.wishlist.all, []);
       return;
     }
 
     await refetch();
-  }, [queryClient, refetch, user]);
+  }, [authLoading, queryClient, refetch, user]);
 
   useEffect(() => {
-    if (!user) {
+    if (!authLoading && !user) {
       queryClient.setQueryData(queryKeys.wishlist.all, []);
     }
-  }, [queryClient, user]);
+  }, [authLoading, queryClient, user]);
 
   const toggleWishlist = async (productId: number) => {
     if (!user) {

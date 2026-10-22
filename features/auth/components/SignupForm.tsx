@@ -24,11 +24,16 @@ export default function SignupForm() {
   const [message, setMessage] = useState("");
   const { signup, loading } = useAuth();
   const { startPolling, polling } = Polling();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setMessage("");
+
+    if (isSubmitting || polling) return;
+
+    setIsSubmitting(true);
 
     if (password !== confirmPassword) {
       setError("Passwords do not match");
@@ -46,6 +51,8 @@ export default function SignupForm() {
       startPolling(response.data.verificationCheckId);
     } catch (err: unknown) {
       setError(typeof err === "string" ? err : "Signup failed");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -168,10 +175,10 @@ export default function SignupForm() {
       <Button
         type="submit"
         variant="special"
-        disabled={loading || polling}
+        disabled={isSubmitting || polling || loading}
         className="w-full"
       >
-        {loading ? (
+        {isSubmitting ? (
           <>Creating account...</>
         ) : polling ? (
           <>

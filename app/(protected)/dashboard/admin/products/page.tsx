@@ -20,7 +20,7 @@ import {
   getPendingProducts,
   updateProductStatus,
 } from "@/features/product/services/adminProd";
-import HeaderCard from "@/components/admin/HeaderCard";
+import HeaderCard from "@/components/cards/AdminHeroCard";
 
 import { getImageUrl } from "@/lib/imageUrl";
 

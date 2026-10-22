@@ -12,7 +12,7 @@ interface HeaderCardProps {
   stats?: HeaderStat[];
   className?: string;
 }
-export default function HeaderStat({
+export default function NavHeroCard({
   eyebrow,
   title,
   description,
@@ -22,7 +22,7 @@ export default function HeaderStat({
 }: HeaderCardProps) {
   return (
     <section
-      className={`relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 ${className}`}
+      className={`relative isolate overflow-hidden  bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-200 ${className}`}
     >
       {/* Decorative backgrounds */}
       <div

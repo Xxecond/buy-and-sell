@@ -50,19 +50,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   });
 
   const refreshCart = useCallback(async () => {
+    if (authLoading) {
+      return;
+    }
+
     if (!user) {
       queryClient.setQueryData(queryKeys.cart.all, null);
       return;
     }
 
     await refetch();
-  }, [queryClient, refetch, user]);
+  }, [authLoading, queryClient, refetch, user]);
 
   useEffect(() => {
-    if (!user) {
+    if (!authLoading && !user) {
       queryClient.setQueryData(queryKeys.cart.all, null);
     }
-  }, [queryClient, user]);
+  }, [authLoading, queryClient, user]);
 
   // =========================
   // ADD ITEM

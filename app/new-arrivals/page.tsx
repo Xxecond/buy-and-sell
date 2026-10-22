@@ -13,9 +13,9 @@ import {
 } from "lucide-react";
 
 import { useProducts } from "@/features/product/hooks/useProducts";
-import type { Product } from "@/features/product/type";
+import type { Product } from "@/features/product/types";
 import { getImageUrl } from "@/lib/imageUrl";
-import HeaderStat from "@/components/layout/HeaderStat";
+import HeaderStat from "@/components/cards/NavHeroCard";
 
 const getProductImage = (product: Product): string => {
   const primaryImage = product.images?.find((image) => image.isPrimary);

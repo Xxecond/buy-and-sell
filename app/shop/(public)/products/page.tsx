@@ -6,6 +6,7 @@ import {
   Heart,
   ShoppingCart,
   ChevronDown,
+  TriangleAlert,
   Package,
   Search,
   X,
@@ -14,47 +15,16 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 
-import { ProductFilters } from "@/features/product/type";
+import { ProductFilters } from "@/features/product/types";
 
 import { useWishlist } from "@/contexts/wishlist/wishlistContext";
 import { useCart } from "@/contexts/cart/cartContext";
-
+import { useAuth } from "@/contexts/auth/authContext";
 import { getImageUrl } from "@/lib/imageUrl";
 import { useProducts } from "@/features/product/hooks/useProducts";
 import { useCategories } from "@/features/category/hooks/useCategories";
-import PageHeaderCard from "@/components/layout/PageHaderCard";
-
-type Category = {
-  id: number;
-  name: string;
-  imageUrl?: string | null;
-  imagePublicId?: string | null;
-};
-
-type Product = {
-  id: number;
-  title: string;
-  description: string;
-  price: number | string;
-  available: boolean;
-  stock: number;
-  imageUrl: string;
-
-  category?: {
-    id: number;
-    name: string;
-  };
-
-  images?: {
-    id: number;
-    url: string;
-    publicId?: string | null;
-    sortOrder: number;
-    isPrimary: boolean;
-  }[];
-
-  createdAt?: string;
-};
+import PageHeaderCard from "@/components/cards/HeroCard";
+import { Product } from "@/features/product/types";
 
 type SortValue = "price_asc" | "price_desc" | "newest" | undefined;
 
@@ -94,6 +64,7 @@ export default function ProductsPage() {
   const [addedProduct, setAddedProduct] = useState<number | null>(null);
 
   const { addItem } = useCart();
+  const { user } = useAuth();
 
   const { toggleWishlist, isWishlisted } = useWishlist();
 
@@ -123,6 +94,12 @@ export default function ProductsPage() {
   /*
    * Add product to cart
    */
+  const sellerId = products[0]?.sellerId;
+
+  const loggedInUser = user?.id;
+
+  const seller = sellerId === loggedInUser;
+
   const handleAddToCart = async (product: Product) => {
     if (!product.available || product.stock <= 0) {
       return;
@@ -136,7 +113,7 @@ export default function ProductsPage() {
       setTimeout(() => {
         setAddedProduct(null);
       }, 1500);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to add product to cart:", error);
     }
   };
@@ -220,7 +197,6 @@ export default function ProductsPage() {
         >
           {!loading && (
             <div className="shrink-0 rounded-2xl bg-white/80 px-5 py-3 shadow-sm backdrop-blur-sm">
-
               <p className="mt-0.5 text-xl font-black text-slate-900">
                 {products.length}{" "}
                 <span className="text-sm font-semibold text-slate-500">
@@ -480,7 +456,7 @@ export default function ProductsPage() {
                     key={product.id}
                     className="group overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"
                   >
-                    <div className="relative aspect-[4/4.2] overflow-hidden bg-slate-100">
+                    <div className="relative aspect-[3/4] lg:aspect-square overflow-hidden bg-slate-100">
                       <Link href={`/shop/product/${product.id}`}>
                         <Image
                           src={getImageUrl(product.imageUrl)}
@@ -491,24 +467,26 @@ export default function ProductsPage() {
                         />
                       </Link>
 
-                      <button
-                        type="button"
-                        onClick={() => toggleWishlist(product.id)}
-                        className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-sm transition hover:scale-105"
-                        aria-label={
-                          isWishlistedItem
-                            ? "Remove from wishlist"
-                            : "Add to wishlist"
-                        }
-                      >
-                        <Heart
-                          className={`h-4 w-4 ${
+                      {!seller && (
+                        <button
+                          type="button"
+                          onClick={() => toggleWishlist(product.id)}
+                          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-sm transition hover:scale-105"
+                          aria-label={
                             isWishlistedItem
-                              ? "fill-rose-500 text-rose-500"
-                              : "text-slate-500"
-                          }`}
-                        />
-                      </button>
+                              ? "Remove from wishlist"
+                              : "Add to wishlist"
+                          }
+                        >
+                          <Heart
+                            className={`h-4 w-4 ${
+                              isWishlistedItem
+                                ? "fill-rose-500 text-rose-500"
+                                : "text-slate-500"
+                            }`}
+                          />
+                        </button>
+                      )}
 
                       {!product.available || product.stock <= 0 ? (
                         <div className="absolute inset-x-0 bottom-0 bg-slate-900/70 px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-white">
@@ -548,7 +526,7 @@ export default function ProductsPage() {
                           </p>
                         </div>
 
-                        <button
+                        {!seller && (<button
                           type="button"
                           onClick={() => handleAddToCart(product)}
                           className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
@@ -560,7 +538,7 @@ export default function ProductsPage() {
                         >
                           <ShoppingCart className="h-3.5 w-3.5" />
                           {isAdded ? "Added" : "Add"}
-                        </button>
+                        </button>)}
                       </div>
                     </div>
                   </article>

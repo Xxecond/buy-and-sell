@@ -1,5 +1,5 @@
 // lib/index.ts
-export * from './type';
+export * from './types';
 export { default as api } from './api';
 
 export {

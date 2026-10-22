@@ -10,7 +10,7 @@ interface HeaderCardProps {
   className?: string;
 }
 
-export default function HeaderCard({
+export default function AdminHeroCard({
   eyebrow = "Admin Center",
   title,
   description,

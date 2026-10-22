@@ -27,7 +27,7 @@ import {
   type SellerRequest,
 } from "@/features/seller/services/seller";
 
-import HeaderCard from "@/components/admin/HeaderCard";
+import HeaderCard from "@/components/cards/AdminHeroCard";
 
 type Filter = "ALL" | "PENDING" | "APPROVED" | "REJECTED";
 

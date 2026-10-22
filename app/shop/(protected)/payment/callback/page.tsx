@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { verifyMockPayment } from "@/features/payment/services/payment";
 import { useCart } from "@/contexts/cart/cartContext";
+import { useNotifications } from "@/contexts/notification/notificationContext";
 type PaymentStatus = "loading" | "success" | "failed";
 type VerificationResult = {
   paid: boolean;
@@ -101,6 +102,7 @@ export default function PaymentCallbackPage() {
   const searchParams = useSearchParams();
   const reference = searchParams.get("reference");
   const { refreshCart } = useCart();
+  const { refreshNotifications } = useNotifications();
   const [status, setStatus] = useState<PaymentStatus>("loading");
   const [message, setMessage] = useState("Verifying your payment...");
   // Reuse the same verification request for the same reference.
@@ -161,13 +163,15 @@ export default function PaymentCallbackPage() {
       // Refresh the cart in the background.
       if (!refreshedReferencesRef.current.has(reference)) {
         refreshedReferencesRef.current.add(reference);
-        void refreshCartRef.current().catch((error: unknown) => {
-          console.error(
-            "Could not refresh cart after successful payment:",
-            error,
-          );
-        });
+        await Promise.allSettled([
+          refreshCartRef.current(),
+          refreshNotifications(),
+        ]);
       }
+      // Trigger a notification refresh immediately.
+      void refreshNotifications().catch((error: unknown) => {
+        console.error("Could not refresh notifications:", error);
+      });
     });
     return () => {
       active = false;

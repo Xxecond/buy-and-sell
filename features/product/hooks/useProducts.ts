@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { getAllProducts } from "@/features/product/services/prod";
-import type { Product, ProductFilters } from "@/features/product/type";
+import type { Product, ProductFilters } from "@/features/product/types";
 import { queryKeys } from "@/lib/react-query/queryKeys";
 
 export function useProducts(filters: ProductFilters = {}) {

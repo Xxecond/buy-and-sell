@@ -35,10 +35,10 @@ export default function loginPage() {
           <div className="flex justify-center w-full pt-2">
             <LoginForm className="text-black" />
           </div>
-          <div className="pt-2  flex flex-col space-y-6 items-center w-full">
+          <div className="pt-2 flex flex-col space-y-6 items-center w-full">
             <div className="flex items-center justify-end w-5/6 max-[350px]:w-[78%] ">
-              <span className="flex-1 bg-emerald-600 h-[2px]  "></span>
-              <span className="text-sm whitespace-nowrap">OR LOGIN WITH</span>
+              <span className="flex-1 bg-emerald-600 h-[2px]"></span>
+              <span className="text-sm whitespace-nowrap mx-5">OR LOGIN WITH</span>
 
               <span className="flex-1 bg-emerald-600 h-[2px]"></span>
             </div>
@@ -67,10 +67,7 @@ export default function loginPage() {
               </a>
 
               {/* FACEBOOK */}
-              <a
-                href="/api/auth/facebook"
-                aria-label="Continue with Facebook"
-              >
+              <a href="/api/auth/facebook" aria-label="Continue with Facebook">
                 <div className="cursor-pointer flex flex-col items-center justify-center">
                   <div className="w-15 h-10 md:w-18 md:h-12 bg-blue-600 text-white rounded-lg flex justify-center items-center max-[350px]:h-8 max-[350px]:w-12">
                     <FaFacebook className="w-6 h-6 md:w-8 md:h-8" />

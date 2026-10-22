@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
-import { Product } from "@/features/product/type";
+import { Product } from "@/features/product/types";
 import { getImageUrl } from "@/lib/imageUrl";
 type ProductCardProps = {
   product: Product;

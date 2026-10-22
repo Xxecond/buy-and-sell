@@ -19,10 +19,15 @@ export default function LoginForm({ className }: LoginFormProps) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); 
     setError("");
+
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
 
     try {
       await login(email, password);
@@ -30,6 +35,8 @@ export default function LoginForm({ className }: LoginFormProps) {
       router.push("/");
     } catch (err: unknown) {
       setError(typeof err === "string" ? err : "Login failed");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -82,11 +89,11 @@ export default function LoginForm({ className }: LoginFormProps) {
 
       <Button
         type="submit"
-        disabled={loading}
+        disabled={isSubmitting}
         variant={"special"}
         className="w-full "
       >
-        {loading ? "Logging in..." : "Login"}
+        {isSubmitting ? "Logging in..." : "Login"}
       </Button>
     </form>
   );

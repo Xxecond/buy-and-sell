@@ -22,7 +22,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cancelOrder, getOrderById } from "@/features/order/services/order";
 import { getImageUrl } from "@/lib/imageUrl";
 
-import { Order, OrderItemStatus } from "@/features/order/type";
+import { Order, OrderItemStatus } from "@/features/order/types";
 import { queryKeys } from "@/lib/react-query/queryKeys";
 
 const orderStatusLabels: Record<string, string> = {
@@ -90,7 +90,11 @@ export default function OrderDetailPage() {
   const queryClient = useQueryClient();
 
   const orderId = Number(params.id);
-  const { data: order, isLoading: loading, error } = useQuery<Order | null>({
+  const {
+    data: order,
+    isLoading: loading,
+    error,
+  } = useQuery<Order | null>({
     queryKey: queryKeys.orders.detail(orderId),
     queryFn: () => getOrderById(orderId),
     enabled: !!orderId,
@@ -242,7 +246,8 @@ export default function OrderDetailPage() {
                     <span className="text-slate-300">•</span>
 
                     <span>
-                      {order.items.length} {order.items.length === 1 ? "item" : "items"}
+                      {order.items.length}{" "}
+                      {order.items.length === 1 ? "item" : "items"}
                     </span>
                   </div>
                 </div>
@@ -251,22 +256,18 @@ export default function OrderDetailPage() {
 
             <div className="flex flex-col items-start gap-3 sm:items-end">
               <div
+                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-bold ${getStatusStyles(order.paymentStatus)}`}
+              >
+                <StatusIcon size={15} />
+                {order.paymentStatus}
+              </div>
+
+              <div
                 className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-bold ${getStatusStyles(order.status)}`}
               >
                 <StatusIcon size={15} />
                 {status}
               </div>
-
-              {canCancel && (
-                <button
-                  type="button"
-                  onClick={handleCancelOrder}
-                  disabled={cancelling}
-                  className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {cancelling ? "Cancelling..." : "Cancel Order"}
-                </button>
-              )}
             </div>
           </div>
         </section>
@@ -310,19 +311,17 @@ export default function OrderDetailPage() {
                         {item.product.title}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
-                        Qty: {item.quantity} • GH₵ {Number(item.price).toFixed(2)} each
+                        Qty: {item.quantity} • GH₵{" "}
+                        {Number(item.price).toFixed(2)} each
                       </p>
                     </div>
 
                     <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-                      <span
-                        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${getStatusStyles(item.status)}`}
-                      >
-                        {itemStatusLabels[item.status] || item.status}
-                      </span>
-
                       <p className="text-sm font-black text-slate-900">
-                        GH₵ {Number(Number(item.price) * Number(item.quantity || 0)).toFixed(2)}
+                        GH₵{" "}
+                        {Number(
+                          Number(item.price) * Number(item.quantity || 0),
+                        ).toFixed(2)}
                       </p>
                     </div>
                   </div>
@@ -428,7 +427,9 @@ export default function OrderDetailPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Order ID</span>
-                  <span className="font-semibold text-slate-900">#{order.id}</span>
+                  <span className="font-semibold text-slate-900">
+                    #{order.id}
+                  </span>
                 </div>
               </div>
             </section>

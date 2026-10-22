@@ -24,7 +24,7 @@ import { getProductsByCategory } from "@/features/product/services/prod";
 import ReviewSection from "@/features/review/services/component/ReviewSection";
 import { useProductReviews } from "@/features/review/hooks/useProductReviews";
 import ProductRating from "@/features/review/components/ProductRating";
-import { Product } from "@/features/product/type";
+import { Product } from "@/features/product/types";
 import Image from "next/image";
 import { useProduct } from "@/features/product/hooks/useProduct";
 
@@ -176,7 +176,7 @@ export default function ProductDetailPage() {
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to Products
+            All Products
           </Link>
         </div>
       </main>
@@ -213,7 +213,7 @@ export default function ProductDetailPage() {
           className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-emerald-700"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Products
+          All Products
         </Link>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
@@ -373,11 +373,12 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="overflow-hidden mt-8 flex flex-col gap-3 sm:flex-row">
               <Button
                 onClick={handleAddToCart}
+                variant="outline"
                 disabled={isOutOfStock || cartLoading}
-                className="flex-1 rounded-2xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800"
+                className="flex-1 rounded-2xl"
               >
                 <ShoppingCart className="mr-2 h-4 w-4" />
                 {cartLoading ? "Adding..." : addedToCart ? "Added to Cart" : "Add to Cart"}
@@ -386,7 +387,7 @@ export default function ProductDetailPage() {
               <Button
                 variant="outline"
                 onClick={handleWishlist}
-                className="rounded-2xl border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:border-slate-300"
+                className="flex-1 rounded-xl "
               >
                 <Heart
                   className={`mr-2 h-4 w-4 ${
@@ -400,8 +401,8 @@ export default function ProductDetailPage() {
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Button
                 onClick={handleBuyNow}
-                variant="secondary"
-                className="flex-1 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-bold text-white hover:bg-slate-800"
+                variant="special"
+                className="flex-1 rounded-xl"
               >
                 Buy Now
               </Button>

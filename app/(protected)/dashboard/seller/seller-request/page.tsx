@@ -20,6 +20,7 @@ import {
   SellerRequest,
 } from "@/features/seller/services/seller";
 import { useAuth } from "@/contexts/auth/authContext";
+import { Button } from "@/components/ui/button";
 const benefits = [
   {
     icon: Store,
@@ -585,10 +586,11 @@ export default function SellerRequestPage() {
                   </div>
                 </div>
                 {/* Submit */}
-                <button
+                <Button
                   type="submit"
+                  variant="special"
                   disabled={submitting}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full"
                 >
                   {submitting ? (
                     <>
@@ -601,7 +603,7 @@ export default function SellerRequestPage() {
                       <ArrowRight size={17} />
                     </>
                   )}
-                </button>
+                </Button>
               </form>
             </div>
           </div>

@@ -14,8 +14,9 @@ import {
 import { useSearchParams } from "next/navigation";
 
 import { useProducts } from "@/features/product/hooks/useProducts";
-import type { Product } from "@/features/product/type";
+import type { Product } from "@/features/product/types";
 import { getImageUrl } from "@/lib/imageUrl";
+import { Button } from "@/components/ui/button";
 
 const getProductImage = (product: Product) => {
   const primaryImage = product.images?.find((image) => image.isPrimary);
@@ -373,8 +374,6 @@ function SearchContent() {
                               </p>
                             )}
                           </div>
-
-                          <ArrowRight className="hidden h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-1 group-hover:text-emerald-600 sm:block" />
                         </div>
 
                         <p className="mt-2 text-base font-black text-slate-900 sm:text-lg">
@@ -401,7 +400,7 @@ function SearchContent() {
                         </div>
                       </div>
 
-                      <div className="hidden shrink-0 sm:block">
+                      <div className="shrink-0">
                         <span
                           className={`inline-flex rounded-full px-3 py-1.5 text-[11px] font-bold ${
                             isAvailable
@@ -414,21 +413,13 @@ function SearchContent() {
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 sm:hidden">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${
-                          isAvailable
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-slate-100 text-slate-500"
-                        }`}
-                      >
-                        {isAvailable ? "Available" : "Unavailable"}
-                      </span>
-
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                    <div className="mt-3 flex flex-col  items-start gap-3 justify-between border-t border-slate-100 pt-3">
+                      <Button 
+                      variant="special"
+                      className="font-bold">
                         View product
                         <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
+                      </Button>
                     </div>
                   </Link>
                 );

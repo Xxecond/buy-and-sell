@@ -26,7 +26,7 @@ import {
   type AdminReview,
 } from "@/features/review/services/rev";
 
-import HeaderCard from "@/components/admin/HeaderCard";
+import HeaderCard from "@/components/cards/AdminHeroCard";
 
 export default function AdminReviewsPage() {
   const [reviews, setReviews] = useState<AdminReview[]>([]);

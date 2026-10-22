@@ -25,8 +25,8 @@ import { getImageUrl } from "@/lib/imageUrl";
 import { initializeMockPayment } from "@/features/payment/services/payment";
 import { createOrder } from "@/features/order/services/order";
 import { Button } from "@/components/ui/button";
-import type { PaymentMethod } from "@/features/order/type";
-import PageHeaderCard from "@/components/layout/PageHaderCard";
+import type { PaymentMethod } from "@/features/order/types";
+import PageHeaderCard from "@/components/cards/HeroCard";
 
 type DeliveryDetails = {
   recipientName: string;
@@ -574,14 +574,6 @@ export default function CheckoutPage() {
                       </p>
                     </div>
                   </div>
-
-                  <Link
-                    href="/shop/cart"
-                    className="inline-flex items-center gap-1 self-start text-sm font-semibold text-emerald-700 transition hover:text-emerald-800 sm:self-center"
-                  >
-                    Edit cart
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
                 </div>
 
                 <div className="divide-y divide-slate-100">
@@ -758,8 +750,9 @@ export default function CheckoutPage() {
                 <div className="px-5 pb-6 sm:px-6">
                   <Button
                     type="submit"
+                    variant="special"
                     disabled={processing || hasUnavailableItems}
-                    className="h-12 w-full rounded-xl bg-emerald-700 font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                    className=" w-full shadow-sm transitiondisabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {processing ? (
                       <>
@@ -778,8 +771,10 @@ export default function CheckoutPage() {
                     href="/shop/cart"
                     className="mt-4 flex items-center justify-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
                   >
-                    <ArrowLeft className="h-4 w-4" />
-                    Return to cart
+                    <Button variant="outline">
+                      <ArrowLeft className="h-4 w-4" />
+                      Return to cart
+                    </Button>
                   </Link>
 
                   <div className="mt-6 flex items-start justify-center gap-2 border-t border-slate-100 pt-5 text-center">

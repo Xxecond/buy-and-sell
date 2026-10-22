@@ -211,7 +211,7 @@ export default function CategoryProductsPage({ params }: PageProps) {
         </div>
 
         {/* Category Hero */}
-        <section className="relative overflow-hidden rounded-3xl bg-slate-900">
+        <section className="relative overflow-hidden rounded-3xl ">
           {categoryImage && (
             <Image
               src={categoryImage}
@@ -219,7 +219,7 @@ export default function CategoryProductsPage({ params }: PageProps) {
               fill
               priority
               sizes="100vw"
-              className="object-cover opacity-30"
+              className="object-cover opacity-30 translate-x-20 md:translate-x-30 lg:translate-x-40 "
             />
           )}
 

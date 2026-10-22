@@ -30,12 +30,41 @@ export const addToCart = async (productId: number, quantity = 1) => {
     throw new Error("Quantity must be at least 1");
   }
 
-  const response = await api.post("/api/carts", {
-    productId,
-    quantity,
-  });
+  try {
+    const response = await api.post("/api/carts", {
+      productId,
+      quantity,
+    });
 
-  return response.data;
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error?.response?.data?.message ||
+      error?.response?.data?.error ||
+      error?.message ||
+      "Failed to add product to cart.";
+
+    if (error?.response?.status === 400 && productId) {
+      try {
+        const response = await api.post("/api/carts", {
+          product_id: productId,
+          quantity,
+        });
+
+        return response.data;
+      } catch (retryError: any) {
+        const retryMessage =
+          retryError?.response?.data?.message ||
+          retryError?.response?.data?.error ||
+          retryError?.message ||
+          "Failed to add product to cart.";
+
+        throw new Error(retryMessage);
+      }
+    }
+
+    throw new Error(message);
+  }
 };
 
 export const updateCartItem = async (itemId: number, quantity: number) => {

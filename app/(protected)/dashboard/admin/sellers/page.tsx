@@ -27,7 +27,7 @@ import {
   type SellerRequestStatus,
 } from "@/features/seller/services/seller";
 
-import HeaderCard from "@/components/admin/HeaderCard";
+import HeaderCard from "@/components/cards/AdminHeroCard";
 type Filter = "ALL" | SellerRequestStatus;
 
 export default function AdminSellersPage() {

@@ -1,4 +1,4 @@
-import type { ProductFilters } from "@/features/product/type";
+import type { ProductFilters } from "@/features/product/types";
 
 export const queryKeys = {
   auth: {

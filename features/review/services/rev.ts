@@ -23,8 +23,6 @@ export type ProductReviewsResponse = {
   reviews: Review[];
 };
 
-
-
 export type AdminReview = {
   id: number;
   rating: number;
@@ -60,7 +58,6 @@ export const getProductReviews = async (
 
   return response.data;
 };
-
 
 export const createReview = async (
   productId: number,

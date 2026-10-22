@@ -14,7 +14,7 @@ interface PageHeaderCardProps {
   className?: string;
   children?: ReactNode;
 }
-export default function PageHeaderCard({
+export default function HeroCard({
   eyebrow,
   title,
   description,

@@ -70,7 +70,7 @@ export default function AboutPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       {/* HERO */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800">
+      <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-600 to-emerald-800">
         <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-teal-300/10 blur-3xl" />
         <div className="absolute right-[15%] top-1/2 hidden h-24 w-24 rounded-full border border-white/10 lg:block" />

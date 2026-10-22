@@ -1,51 +1,33 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, Check, PackagePlus, Plus, Upload, X } from "lucide-react";
 
-import {
-  ArrowLeft,
-  Check,
-  ImagePlus,
-  PackagePlus,
-  Plus,
-  Upload,
-  X,
-} from "lucide-react";
+import { Button } from "@/components/ui";
+import SellerHeroCard from "@/components/cards/sellerHeroCard";
 
 import {
   createProduct,
   uploadProductImagesForCreation,
 } from "@/features/product/services/prod";
 
-import { getAllCategories } from "@/features/category/services/category";
-
-import Image from "next/image";
-import { useQuery } from "@tanstack/react-query";
-import { queryKeys } from "@/lib/react-query/queryKeys";
+import { useCategories } from "@/features/category/hooks/useCategories";
 
 export default function CreateProductPage() {
   const router = useRouter();
 
-  const {
-    data: categories = [],
-    isLoading: loadingCategories,
-  } = useQuery({
-    queryKey: queryKeys.categories.all,
-    queryFn: getAllCategories,
-    staleTime: 1000 * 60 * 10,
-    gcTime: 1000 * 60 * 30,
-  });
+  const { data: categories = [], isLoading: loadingCategories } =
+    useCategories();
 
   const [loading, setLoading] = useState(false);
-
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
-
   const [colors, setColors] = useState<string[]>([]);
   const [colorInput, setColorInput] = useState("");
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const [form, setForm] = useState({
     title: "",
@@ -70,10 +52,12 @@ export default function CreateProductPage() {
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >,
   ) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+
+    setForm((current) => ({
+      ...current,
+      [name]: value,
+    }));
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -83,7 +67,7 @@ export default function CreateProductPage() {
     if (files.length === 0) return;
 
     if (selectedImages.length + files.length > 6) {
-      alert("You can upload a maximum of 6 images in total.");
+      setErrorMessage("You can upload a maximum of 6 images in total.");
       input.value = "";
       return;
     }
@@ -93,7 +77,7 @@ export default function CreateProductPage() {
     );
 
     if (invalidFile) {
-      alert("Only JPG, PNG, and WebP images are allowed.");
+      setErrorMessage("Only JPG, PNG, and WebP images are allowed.");
       input.value = "";
       return;
     }
@@ -101,11 +85,12 @@ export default function CreateProductPage() {
     const oversizedFile = files.find((file) => file.size > 5 * 1024 * 1024);
 
     if (oversizedFile) {
-      alert("Each image must be 5MB or smaller.");
+      setErrorMessage("Each image must be 5MB or smaller.");
       input.value = "";
       return;
     }
 
+    setErrorMessage("");
     setSelectedImages((current) => [...current, ...files]);
     input.value = "";
   };
@@ -119,9 +104,7 @@ export default function CreateProductPage() {
   const addColor = () => {
     const color = colorInput.trim();
 
-    if (!color) {
-      return;
-    }
+    if (!color) return;
 
     const alreadyExists = colors.some(
       (existingColor) => existingColor.toLowerCase() === color.toLowerCase(),
@@ -129,12 +112,10 @@ export default function CreateProductPage() {
 
     if (alreadyExists) {
       setColorInput("");
-
       return;
     }
 
     setColors((current) => [...current, color]);
-
     setColorInput("");
   };
 
@@ -145,40 +126,115 @@ export default function CreateProductPage() {
   const handleColorKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-
       addColor();
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage("");
 
-    if (!form.title || !form.description || !form.price || !form.categoryId || !form.stock) {
-      alert("Please fill in all required fields.");
+    if (
+      !form.title.trim() ||
+      !form.description.trim() ||
+      !form.price ||
+      !form.categoryId ||
+      form.stock === ""
+    ) {
+      setErrorMessage("Please fill in all required fields.");
+      return;
+    }
+
+    if (Number(form.price) < 0 || !Number.isFinite(Number(form.price))) {
+      setErrorMessage("Please enter a valid product price.");
+      return;
+    }
+
+    if (!Number.isInteger(Number(form.stock)) || Number(form.stock) < 0) {
+      setErrorMessage("Stock quantity must be a non-negative whole number.");
+      return;
+    }
+
+    if (selectedImages.length === 0) {
+      setErrorMessage("Please upload at least one product image.");
       return;
     }
 
     try {
       setLoading(true);
 
-      const uploadedImages = await uploadProductImagesForCreation(selectedImages);
+      // Step 1: Upload the selected images.
+      const uploadResponse =
+        await uploadProductImagesForCreation(selectedImages);
 
+      // Step 2: Extract the uploaded image objects.
+      const uploadedImages = Array.isArray(uploadResponse)
+        ? uploadResponse
+        : uploadResponse?.images;
+
+      if (!Array.isArray(uploadedImages) || uploadedImages.length === 0) {
+        throw new Error(
+          "Image upload completed, but no image data was returned.",
+        );
+      }
+
+      // Step 3: Normalize the image data for the backend.
+      const images = uploadedImages
+        .map((image: any) => {
+          if (typeof image === "string") {
+            return {
+              url: image,
+              publicId: null,
+            };
+          }
+
+          const url =
+            image?.url ||
+            image?.secure_url ||
+            image?.secureUrl ||
+            image?.imageUrl;
+
+          return {
+            url,
+            publicId: image?.publicId || image?.public_id || null,
+          };
+        })
+        .filter(
+          (image: { url?: string | null }) =>
+            typeof image.url === "string" && image.url.trim() !== "",
+        );
+
+      if (images.length === 0) {
+        throw new Error(
+          "The upload endpoint returned image data, but no valid image URL was found.",
+        );
+      }
+
+      // Step 4: Prepare the product payload.
       const productPayload = {
-        title: form.title,
-        description: form.description,
+        title: form.title.trim(),
+        description: form.description.trim(),
         price: Number(form.price),
         categoryId: Number(form.categoryId),
         stock: Number(form.stock),
         colors,
-        imageUrls: uploadedImages?.images || uploadedImages || [],
+        imageUrl: images[0].url,
+        images,
       };
 
-      await createProduct(productPayload as any);
+      // Step 5: Create the product.
+      await createProduct(productPayload);
 
+      // Step 6: Redirect after successful creation.
       router.push("/dashboard/seller/products");
     } catch (error) {
       console.error("Failed to create product:", error);
-      alert("Failed to create product. Please check the form and try again.");
+
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Failed to create product. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -186,69 +242,75 @@ export default function CreateProductPage() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <Link
-          href="/dashboard/seller/products"
-          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
-        >
-          <ArrowLeft size={16} />
-          Back to products
-        </Link>
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        <SellerHeroCard
+          eyebrow="Seller Center"
+          title="Add New Product"
+          description="Showcase your product with clear details, accurate pricing, and quality images."
+          icon={PackagePlus}
+        />
 
         <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
-          <div className="bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-6 py-8 sm:px-8">
-            <div className="flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100">
-                <PackagePlus size={26} className="text-emerald-700" />
+          <form onSubmit={handleSubmit} className="space-y-8 p-5 sm:p-8">
+            {errorMessage && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+              >
+                {errorMessage}
               </div>
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                  Seller Center
-                </p>
-                <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-                  Add New Product
-                </h1>
-              </div>
-            </div>
-          </div>
+            )}
 
-          <form onSubmit={handleSubmit} className="space-y-8 p-6 sm:p-8">
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-8 lg:grid-cols-2">
               <div className="space-y-5">
                 <div>
-                  <label htmlFor="title" className="mb-2 block text-sm font-semibold text-slate-700">
-                    Product title
+                  <label
+                    htmlFor="title"
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+                    Product title <span className="text-red-500">*</span>
                   </label>
+
                   <input
                     id="title"
                     name="title"
                     value={form.title}
                     onChange={handleChange}
                     placeholder="e.g. Premium Leather Backpack"
+                    required
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="description" className="mb-2 block text-sm font-semibold text-slate-700">
-                    Description
+                  <label
+                    htmlFor="description"
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+                    Description <span className="text-red-500">*</span>
                   </label>
+
                   <textarea
                     id="description"
                     name="description"
                     value={form.description}
                     onChange={handleChange}
                     rows={5}
-                    placeholder="Describe your product..."
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                    placeholder="Describe the product, its features, condition, and other useful details..."
+                    required
+                    className="w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
                   />
                 </div>
 
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="price" className="mb-2 block text-sm font-semibold text-slate-700">
-                      Price (GH₵)
+                    <label
+                      htmlFor="price"
+                      className="mb-2 block text-sm font-semibold text-slate-700"
+                    >
+                      Price (GH₵) <span className="text-red-500">*</span>
                     </label>
+
                     <input
                       id="price"
                       name="price"
@@ -257,39 +319,58 @@ export default function CreateProductPage() {
                       step="0.01"
                       value={form.price}
                       onChange={handleChange}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                      placeholder="0.00"
+                      required
+                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="stock" className="mb-2 block text-sm font-semibold text-slate-700">
-                      Stock quantity
+                    <label
+                      htmlFor="stock"
+                      className="mb-2 block text-sm font-semibold text-slate-700"
+                    >
+                      Stock quantity <span className="text-red-500">*</span>
                     </label>
+
                     <input
                       id="stock"
                       name="stock"
                       type="number"
                       min="0"
+                      step="1"
                       value={form.stock}
                       onChange={handleChange}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                      placeholder="0"
+                      required
+                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="categoryId" className="mb-2 block text-sm font-semibold text-slate-700">
-                    Category
+                  <label
+                    htmlFor="categoryId"
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+                    Category <span className="text-red-500">*</span>
                   </label>
+
                   <select
                     id="categoryId"
                     name="categoryId"
                     value={form.categoryId}
                     onChange={handleChange}
                     disabled={loadingCategories}
+                    required
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 disabled:cursor-not-allowed disabled:bg-slate-50"
                   >
-                    <option value="">Select category</option>
+                    <option value="">
+                      {loadingCategories
+                        ? "Loading categories..."
+                        : "Select category"}
+                    </option>
+
                     {categories.map((category: any) => (
                       <option key={category.id} value={category.id}>
                         {category.name}
@@ -299,91 +380,173 @@ export default function CreateProductPage() {
                 </div>
               </div>
 
-              <div className="space-y-5">
+              <div className="space-y-6">
                 <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700">
-                    Product images
-                  </label>
-                  <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4">
-                    <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-6 text-center transition hover:border-emerald-200 hover:bg-emerald-50/30">
-                      <Upload size={22} className="text-emerald-700" />
-                      <div>
-                        <p className="text-sm font-semibold text-slate-800">Upload images</p>
-                        <p className="mt-1 text-xs text-slate-500">JPG, PNG, or WebP · up to 5MB each</p>
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <label className="block text-sm font-semibold text-slate-700">
+                      Product images <span className="text-red-500">*</span>
+                    </label>
+
+                    <span className="text-xs font-medium text-slate-500">
+                      {selectedImages.length}/6 images
+                    </span>
+                  </div>
+
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-3 sm:p-4">
+                    <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-7 text-center transition hover:border-emerald-300 hover:bg-emerald-50/40">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50">
+                        <Upload size={22} className="text-emerald-700" />
                       </div>
-                      <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
+
+                      <div>
+                        <p className="text-sm font-semibold text-slate-800">
+                          Upload product images
+                        </p>
+
+                        <p className="mt-1 text-xs leading-5 text-slate-500">
+                          JPG, PNG, or WebP
+                          <br />
+                          Maximum 5MB per image, up to 6 images
+                        </p>
+                      </div>
+
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        disabled={selectedImages.length >= 6 || loading}
+                        onChange={handleImageChange}
+                        className="hidden"
+                      />
                     </label>
                   </div>
+
+                  <p className="mt-2 text-xs leading-5 text-slate-500">
+                    Use clear, well-lit images to help customers understand what
+                    you are selling.
+                  </p>
                 </div>
 
                 {imagePreviews.length > 0 && (
-                  <div className="grid grid-cols-3 gap-3">
-                    {imagePreviews.map((preview, index) => (
-                      <div key={`${preview}-${index}`} className="group relative aspect-square overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
-                        <Image src={preview} alt={`Preview ${index + 1}`} fill className="object-cover" sizes="120px" />
-                        <button
-                          type="button"
-                          onClick={() => removeSelectedImage(index)}
-                          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-sm transition hover:bg-red-50 hover:text-red-600"
-                          aria-label={`Remove image ${index + 1}`}
+                  <div>
+                    <h2 className="mb-3 text-sm font-semibold text-slate-700">
+                      Image previews
+                    </h2>
+
+                    <div className="grid grid-cols-3 gap-3">
+                      {imagePreviews.map((preview, index) => (
+                        <div
+                          key={`${preview}-${index}`}
+                          className="group relative aspect-square overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
                         >
-                          <X size={14} />
-                        </button>
-                      </div>
-                    ))}
+                          <Image
+                            src={preview}
+                            alt={`Product image ${index + 1}`}
+                            fill
+                            unoptimized
+                            className="object-contain p-1"
+                            sizes="(max-width: 640px) 30vw, 150px"
+                          />
+
+                          <span className="absolute bottom-2 left-2 rounded-md bg-slate-900/70 px-2 py-1 text-[10px] font-semibold text-white">
+                            Image {index + 1}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => removeSelectedImage(index)}
+                            disabled={loading}
+                            aria-label={`Remove image ${index + 1}`}
+                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <X size={15} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 
                 <div>
-                  <label htmlFor="colorInput" className="mb-2 block text-sm font-semibold text-slate-700">
-                    Colors
+                  <label
+                    htmlFor="colorInput"
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+                    Available colors
+                    <span className="ml-2 font-normal text-slate-400">
+                      (Optional)
+                    </span>
                   </label>
+
                   <div className="flex gap-2">
                     <input
                       id="colorInput"
                       value={colorInput}
                       onChange={(e) => setColorInput(e.target.value)}
                       onKeyDown={handleColorKeyDown}
-                      placeholder="Add a color"
-                      className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                      placeholder="e.g. Black, White, Navy Blue"
+                      disabled={loading}
+                      className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 disabled:bg-slate-50"
                     />
-                    <button
+
+                    <Button
                       type="button"
                       onClick={addColor}
-                      className="inline-flex items-center justify-center rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-800"
+                      variant="special"
+                      disabled={!colorInput.trim() || loading}
+                      aria-label="Add color"
+                      className="w-auto shrink-0 px-4"
                     >
-                      <Plus size={16} />
-                    </button>
+                      <Plus size={17} />
+                    </Button>
                   </div>
 
-                  {colors.length > 0 && (
+                  {colors.length > 0 ? (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {colors.map((color) => (
-                        <span key={color} className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+                        <span
+                          key={color}
+                          className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 py-1.5 pl-3 pr-1.5 text-xs font-semibold text-emerald-800"
+                        >
                           {color}
-                          <button type="button" onClick={() => removeColor(color)} className="text-emerald-700 hover:text-emerald-900">
-                            <X size={12} />
+
+                          <button
+                            type="button"
+                            onClick={() => removeColor(color)}
+                            disabled={loading}
+                            aria-label={`Remove ${color}`}
+                            className="flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-emerald-100 hover:text-red-600 disabled:opacity-50"
+                          >
+                            <X size={13} />
                           </button>
                         </span>
                       ))}
                     </div>
+                  ) : (
+                    <p className="mt-2 text-xs text-slate-500">
+                      Add the available colors customers can choose from.
+                    </p>
                   )}
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-6">
-              <button
+            <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-end">
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => router.back()}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300"
+                disabled={loading}
+                className="w-full sm:w-auto"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+
+              <Button
                 type="submit"
-                disabled={loading}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-emerald-600/80"
+                variant="special"
+                disabled={loading || loadingCategories}
+                className="w-full sm:w-auto"
               >
                 {loading ? (
                   <>
@@ -396,7 +559,7 @@ export default function CreateProductPage() {
                     Publish Product
                   </>
                 )}
-              </button>
+              </Button>
             </div>
           </form>
         </section>

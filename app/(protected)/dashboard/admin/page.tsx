@@ -16,7 +16,7 @@ import {
 import { useAdminOrders } from "@/features/admin/hooks/useAdminOrders";
 import { useAdminStats } from "@/features/admin/hooks/useAdminStats";
 import { useSellerRequests } from "@/features/seller/hooks/useSellerRequests";
-import HeaderCard from "@/components/admin/HeaderCard";
+import HeaderCard from "@/components/cards/AdminHeroCard";
 
 type Stats = {
   totalUsers: number;

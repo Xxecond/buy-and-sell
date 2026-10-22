@@ -14,6 +14,8 @@ import {
   Users,
 } from "lucide-react";
 
+import SellerHeroCard from "@/components/cards/sellerHeroCard";
+
 const salesStats = [
   {
     label: "Total Revenue",
@@ -49,10 +51,6 @@ const salesStats = [
   },
 ];
 
-//const recentSales = [
-// Real sales will be connected here later.
-//];
-
 const chartData = [
   { month: "Jan", value: 0 },
   { month: "Feb", value: 0 },
@@ -67,51 +65,33 @@ const chartData = [
 ];
 
 export default function SalesPages() {
-  const maxValue = Math.max(...chartData.map((item) => item.value), 1);
+  const maxValue = Math.max(...chartData.map(({ value }) => value), 1);
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-7xl px-5 py-7 sm:py-10 lg:px-8 lg:py-12">
+      <div className="mx-auto max-w-7xl px-5 lg:px-8 ">
         {/* Header */}
-        <section className="relative mb-8 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 shadow-sm sm:p-8">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-emerald-100/60 blur-3xl" />
-
-          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <div className="mb-2 flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100">
-                  <BarChart3 size={17} className="text-emerald-700" />
-                </span>
-
-                <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                  Seller Analytics
-                </p>
-              </div>
-
-              <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl lg:text-4xl">
-                Sales Overview
-              </h1>
-
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-                Track your sales, revenue, orders, and customer activity from
-                one place.
-              </p>
-            </div>
-
+        <SellerHeroCard
+          eyebrow="Seller Analytics"
+          title="Sales Overview"
+          description="Track your sales, revenue, orders, and customer activity from one place."
+          icon={BarChart3}
+          rightContent={
             <button
               type="button"
-              className="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-emerald-200 hover:text-emerald-700"
+              className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
             >
               <CalendarDays size={17} />
               This Year
             </button>
-          </div>
-        </section>
+          }
+        />
 
-        {/* Stats */}
-        <section className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+        {/* Sales Statistics */}
+        <section className="mb-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {salesStats.map((stat) => {
             const Icon = stat.icon;
+            const ChangeIcon = stat.positive ? ArrowUpRight : ArrowDownRight;
 
             return (
               <div
@@ -130,11 +110,7 @@ export default function SalesPages() {
                         : "bg-red-50 text-red-600"
                     }`}
                   >
-                    {stat.positive ? (
-                      <ArrowUpRight size={12} />
-                    ) : (
-                      <ArrowDownRight size={12} />
-                    )}
+                    <ChangeIcon size={12} />
                     {stat.change}
                   </span>
                 </div>
@@ -155,9 +131,9 @@ export default function SalesPages() {
           })}
         </section>
 
-        {/* Main Analytics */}
+        {/* Revenue Chart and Sales Summary */}
         <section className="grid gap-6 lg:grid-cols-3">
-          {/* Sales Chart */}
+          {/* Revenue Chart */}
           <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6 lg:col-span-2">
             <div className="mb-7 flex items-start justify-between gap-4">
               <div>
@@ -176,7 +152,6 @@ export default function SalesPages() {
               </div>
             </div>
 
-            {/* Chart */}
             <div className="relative">
               <div className="flex h-64 items-end gap-2 sm:gap-4">
                 {chartData.map((item) => {
@@ -192,10 +167,8 @@ export default function SalesPages() {
                     >
                       <div className="relative flex flex-1 items-end">
                         <div
-                          className="w-full rounded-t-lg bg-emerald-100 transition-all duration-300 group-hover:bg-emerald-200"
-                          style={{
-                            height: `${height}%`,
-                          }}
+                          className="relative w-full rounded-t-lg bg-emerald-100 transition-colors duration-300 group-hover:bg-emerald-200"
+                          style={{ height: `${height}%` }}
                         >
                           {item.value > 0 && (
                             <div className="absolute -top-7 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white group-hover:block">
@@ -235,12 +208,15 @@ export default function SalesPages() {
 
             <div className="space-y-4">
               <div className="rounded-xl bg-slate-50 p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-sm text-slate-500">
                     Average Order Value
                   </span>
 
-                  <CircleDollarSign size={17} className="text-emerald-600" />
+                  <CircleDollarSign
+                    size={17}
+                    className="shrink-0 text-emerald-600"
+                  />
                 </div>
 
                 <p className="mt-2 text-xl font-black text-slate-900">
@@ -249,22 +225,22 @@ export default function SalesPages() {
               </div>
 
               <div className="rounded-xl bg-slate-50 p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-sm text-slate-500">
                     Conversion Rate
                   </span>
 
-                  <TrendingUp size={17} className="text-emerald-600" />
+                  <TrendingUp size={17} className="shrink-0 text-emerald-600" />
                 </div>
 
                 <p className="mt-2 text-xl font-black text-slate-900">0%</p>
               </div>
 
               <div className="rounded-xl bg-slate-50 p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-sm text-slate-500">Pending Orders</span>
 
-                  <Package size={17} className="text-emerald-600" />
+                  <Package size={17} className="shrink-0 text-emerald-600" />
                 </div>
 
                 <p className="mt-2 text-xl font-black text-slate-900">0</p>
@@ -296,66 +272,36 @@ export default function SalesPages() {
 
             <Link
               href="/dashboard/seller/orders"
-              className="flex w-fit items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+              className="flex w-fit items-center gap-1.5 text-sm font-semibold text-emerald-700 transition hover:text-emerald-800"
             >
               View All
               <ChevronRight size={16} />
             </Link>
           </div>
 
-          {/*recentSales.length === 0 ? (
-            <div className="px-5 py-14 text-center sm:py-16">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-slate-50">
-                <ShoppingBag size={28} className="text-slate-300" />
-              </div>
-
-              <h3 className="mt-4 font-bold text-slate-800">No sales yet</h3>
-
-              <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-slate-500">
-                Once customers purchase your products, your recent sales will
-                appear here.
-              </p>
-
-              <Link
-                href="/dashboard/seller/products"
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-800"
-              >
-                Manage Products
-                <ArrowUpRight size={16} />
-              </Link>
+          <div className="px-5 py-12 text-center sm:py-14">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50">
+              <ShoppingBag size={25} className="text-emerald-600" />
             </div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {/*recentSales.map((sale) => (
-                <div
-                  key={sale.id}
-                  className="flex items-center justify-between gap-4 p-5"
-                >
-                  <div>
-                    <p className="font-semibold text-slate-800">
-                      {sale.product}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Order #{sale.orderId} · {sale.date}
-                    </p>
-                  </div>
 
-                  <div className="text-right">
-                    <p className="font-bold text-slate-900">
-                      GH₵ {sale.amount.toFixed(2)}
-                    </p>
+            <h3 className="mt-4 font-bold text-slate-800">No sales yet</h3>
 
-                    <span className="mt-1 inline-flex rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">
-                      {sale.status}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )*/}
+            <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-slate-500">
+              Once customers purchase your products, your recent sales will
+              appear here.
+            </p>
+
+            <Link
+              href="/dashboard/seller/products"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-800"
+            >
+              Manage Products
+              <ArrowUpRight size={16} />
+            </Link>
+          </div>
         </section>
 
-        {/* Bottom Info */}
+        {/* Seller Call to Action */}
         <section className="mt-6 rounded-2xl bg-slate-900 p-6 text-white sm:p-7">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>

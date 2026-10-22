@@ -16,9 +16,9 @@ import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
 import { useOrders } from "@/features/order/hooks/useOrders";
-import type { Order } from "@/features/order/type";
+import type { Order } from "@/features/order/types";
 import { getImageUrl } from "@/lib/imageUrl";
-import PageHeaderCard from "@/components/layout/PageHaderCard";
+import PageHeaderCard from "@/components/cards/HeroCard";
 
 const getStatusDetails = (status: string) => {
   switch (status.toUpperCase()) {
@@ -116,13 +116,6 @@ export default function OrdersPage() {
   iconBackground="bg-emerald-100"
   iconColor="text-emerald-700"
 >
-  <Link
-    href="/shop/products"
-    className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
-  >
-    <ShoppingBag size={17} />
-    Continue Shopping
-  </Link>
 </PageHeaderCard>
 
         {!loading && !errorMessage && ordersList.length > 0 && (
@@ -258,12 +251,7 @@ export default function OrdersPage() {
 
                       <div className="flex flex-wrap items-center gap-3">
                         <div className="text-left lg:text-right">
-                          <p className="text-xs text-slate-500">Total</p>
-                          <p className="text-lg font-black text-slate-900">
-                            {formatCurrency(order.totalPrice)}
-                          </p>
                         </div>
-
                         <Link
                           href={`/orders/${order.id}`}
                           className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:border-emerald-200 hover:text-emerald-700"
@@ -296,18 +284,8 @@ export default function OrdersPage() {
                             <p className="truncate text-sm font-bold text-slate-900">
                               {item.product.title}
                             </p>
-                            <p className="mt-1 text-xs text-slate-500">
-                              Qty: {item.quantity} • {formatCurrency(item.price)} each
-                            </p>
                           </div>
-
                           <div className="flex items-center gap-2 sm:flex-col sm:items-end">
-                            <span className="text-xs text-slate-500">Item total</span>
-                            <p className="text-sm font-bold text-slate-900">
-                              {formatCurrency(
-                                Number(item.price || 0) * Number(item.quantity || 0),
-                              )}
-                            </p>
                           </div>
                         </div>
                       ))}
@@ -318,6 +296,13 @@ export default function OrdersPage() {
             })}
           </section>
         ) : null}
+                    <Link href="/shop/products" className=" w-full ">
+              <Button variant="special" className="mt-8">
+                Continue Shopping
+                <ArrowRight size={16} />
+              </Button>
+            </Link>
+
       </div>
     </main>
   );

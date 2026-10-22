@@ -7,85 +7,33 @@ import {
   useEffect,
   useState,
 } from "react";
+import Image from "next/image";
 import {
+  AlertCircle,
+  CheckCircle2,
   Image as ImageIcon,
   LayoutDashboard,
-  Plus,
   Pencil,
-  Trash2,
+  Plus,
   RefreshCw,
-  ArrowUp,
-  ArrowDown,
-  Eye,
-  EyeOff,
-  CheckCircle2,
-  AlertCircle,
-  X,
-  Layers,
-  Monitor,
   Save,
-  RotateCcw,
   ShieldCheck,
+  Trash2,
+  X,
 } from "lucide-react";
-import Image from "next/image";
-import HeaderCard from "@/components/admin/HeaderCard";
+
+import HeaderCard from "@/components/cards/AdminHeroCard";
+
 type HeroSlide = {
   id: number;
-  label: string | null;
-  title: string;
-  subtitle: string | null;
   backgroundImageUrl: string | null;
   foregroundImageUrl: string | null;
-  backgroundStyle: string;
-  primaryButtonText: string;
-  primaryButtonLink: string;
-  secondaryButtonText: string;
-  secondaryButtonLink: string;
-  displayOrder: number;
-  isActive: boolean;
-};
-
-type HeroSlideForm = {
-  label: string;
-  title: string;
-  subtitle: string;
-  backgroundStyle: string;
-  primaryButtonText: string;
-  primaryButtonLink: string;
-  secondaryButtonText: string;
-  secondaryButtonLink: string;
-  displayOrder: number;
-  isActive: boolean;
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-const initialForm: HeroSlideForm = {
-  label: "SHOPLY MARKETPLACE",
-  title: "",
-  subtitle: "",
-  backgroundStyle: "emerald",
-  primaryButtonText: "Shop Products",
-  primaryButtonLink: "/shop/products",
-  secondaryButtonText: "Explore Categories",
-  secondaryButtonLink: "/categories",
-  displayOrder: 0,
-  isActive: true,
-};
-
-const backgroundOptions = [
-  { value: "emerald", label: "Emerald" },
-  { value: "slate", label: "Slate" },
-  { value: "amber", label: "Amber" },
-  { value: "rose", label: "Rose" },
-  { value: "blue", label: "Blue" },
-  { value: "violet", label: "Violet" },
-];
-
 const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10";
-
-const labelClass = "mb-2 block text-sm font-semibold text-slate-700";
+  "block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:font-semibold file:text-emerald-800 transition hover:file:bg-emerald-100";
 
 const sectionCardClass =
   "rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7";
@@ -133,7 +81,7 @@ async function readResponse(response: Response) {
 
 export default function HeroSectionAdminPage() {
   const [slides, setSlides] = useState<HeroSlide[]>([]);
-  const [form, setForm] = useState<HeroSlideForm>(initialForm);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   const [backgroundFile, setBackgroundFile] = useState<File | null>(null);
   const [foregroundFile, setForegroundFile] = useState<File | null>(null);
@@ -141,7 +89,6 @@ export default function HeroSectionAdminPage() {
   const [backgroundPreview, setBackgroundPreview] = useState("");
   const [foregroundPreview, setForegroundPreview] = useState("");
 
-  const [editingId, setEditingId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -175,7 +122,7 @@ export default function HeroSectionAdminPage() {
     void fetchSlides();
   }, [fetchSlides]);
 
-  function clearImageInputs() {
+  function clearFileInputs() {
     const backgroundInput = document.getElementById(
       "backgroundImage",
     ) as HTMLInputElement | null;
@@ -189,37 +136,19 @@ export default function HeroSectionAdminPage() {
   }
 
   function resetForm() {
-    setForm({
-      ...initialForm,
-      displayOrder: slides.length,
-    });
-
     setEditingId(null);
     setBackgroundFile(null);
     setForegroundFile(null);
     setBackgroundPreview("");
     setForegroundPreview("");
-
-    clearImageInputs();
     setError("");
     setMessage("");
+
+    clearFileInputs();
   }
 
   function startEditing(slide: HeroSlide) {
     setEditingId(slide.id);
-
-    setForm({
-      label: slide.label ?? "",
-      title: slide.title,
-      subtitle: slide.subtitle ?? "",
-      backgroundStyle: slide.backgroundStyle,
-      primaryButtonText: slide.primaryButtonText,
-      primaryButtonLink: slide.primaryButtonLink,
-      secondaryButtonText: slide.secondaryButtonText,
-      secondaryButtonLink: slide.secondaryButtonLink,
-      displayOrder: slide.displayOrder,
-      isActive: slide.isActive,
-    });
 
     setBackgroundFile(null);
     setForegroundFile(null);
@@ -232,9 +161,9 @@ export default function HeroSectionAdminPage() {
       slide.foregroundImageUrl ? resolveImageUrl(slide.foregroundImageUrl) : "",
     );
 
-    clearImageInputs();
-    setMessage("");
+    clearFileInputs();
     setError("");
+    setMessage("");
 
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -267,43 +196,50 @@ export default function HeroSectionAdminPage() {
     const previewUrl = URL.createObjectURL(file);
 
     if (type === "background") {
+      if (backgroundPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(backgroundPreview);
+      }
+
       setBackgroundFile(file);
       setBackgroundPreview(previewUrl);
     } else {
+      if (foregroundPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(foregroundPreview);
+      }
+
       setForegroundFile(file);
       setForegroundPreview(previewUrl);
     }
   }
 
-  function handleFieldChange(
-    event: ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >,
-  ) {
-    const { name, value } = event.target;
+  function clearImage(type: "background" | "foreground") {
+    if (type === "background") {
+      if (backgroundPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(backgroundPreview);
+      }
 
-    if (name === "isActive") {
-      setForm((previous) => ({
-        ...previous,
-        isActive: value === "true",
-      }));
+      setBackgroundFile(null);
+      setBackgroundPreview("");
 
-      return;
+      const input = document.getElementById(
+        "backgroundImage",
+      ) as HTMLInputElement | null;
+
+      if (input) input.value = "";
+    } else {
+      if (foregroundPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(foregroundPreview);
+      }
+
+      setForegroundFile(null);
+      setForegroundPreview("");
+
+      const input = document.getElementById(
+        "foregroundImage",
+      ) as HTMLInputElement | null;
+
+      if (input) input.value = "";
     }
-
-    if (name === "displayOrder") {
-      setForm((previous) => ({
-        ...previous,
-        displayOrder: value === "" ? 0 : Number(value),
-      }));
-
-      return;
-    }
-
-    setForm((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -312,13 +248,19 @@ export default function HeroSectionAdminPage() {
     setError("");
     setMessage("");
 
-    if (!form.title.trim()) {
-      setError("Please enter a title for the hero slide.");
+    if (!editingId && !backgroundFile && !foregroundFile) {
+      setError("Please select at least one image to upload.");
       return;
     }
 
-    if (!Number.isInteger(form.displayOrder) || form.displayOrder < 0) {
-      setError("Display order must be a non-negative whole number.");
+    if (
+      editingId &&
+      !backgroundFile &&
+      !foregroundFile &&
+      !backgroundPreview &&
+      !foregroundPreview
+    ) {
+      setError("Please select at least one image.");
       return;
     }
 
@@ -326,17 +268,6 @@ export default function HeroSectionAdminPage() {
 
     try {
       const formData = new FormData();
-
-      formData.append("label", form.label);
-      formData.append("title", form.title);
-      formData.append("subtitle", form.subtitle);
-      formData.append("backgroundStyle", form.backgroundStyle);
-      formData.append("primaryButtonText", form.primaryButtonText);
-      formData.append("primaryButtonLink", form.primaryButtonLink);
-      formData.append("secondaryButtonText", form.secondaryButtonText);
-      formData.append("secondaryButtonLink", form.secondaryButtonLink);
-      formData.append("displayOrder", String(form.displayOrder));
-      formData.append("isActive", String(form.isActive));
 
       if (backgroundFile) {
         formData.append("backgroundImage", backgroundFile);
@@ -361,119 +292,22 @@ export default function HeroSectionAdminPage() {
       setMessage(
         result?.message ||
           (editingId
-            ? "Hero slide updated successfully."
-            : "Hero slide created successfully."),
+            ? "Hero images updated successfully."
+            : "Hero images uploaded successfully."),
       );
 
       resetForm();
       await fetchSlides();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to save hero slide.",
+        err instanceof Error ? err.message : "Unable to save hero images.",
       );
     } finally {
       setSaving(false);
     }
   }
 
-  async function toggleStatus(slide: HeroSlide) {
-    setError("");
-    setMessage("");
-    setBusyId(slide.id);
-
-    try {
-      const response = await fetch(
-        getHeroEndpoint(`/admin/${slide.id}/status`),
-        {
-          method: "PATCH",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            isActive: !slide.isActive,
-          }),
-        },
-      );
-
-      await readResponse(response);
-
-      setMessage(
-        `Slide ${slide.isActive ? "deactivated" : "activated"} successfully.`,
-      );
-
-      await fetchSlides();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Unable to change slide status.",
-      );
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function moveSlide(slide: HeroSlide, direction: -1 | 1) {
-    const orderedSlides = [...slides].sort(
-      (a, b) => a.displayOrder - b.displayOrder || a.id - b.id,
-    );
-
-    const currentIndex = orderedSlides.findIndex(
-      (item) => item.id === slide.id,
-    );
-
-    const targetIndex = currentIndex + direction;
-
-    if (targetIndex < 0 || targetIndex >= orderedSlides.length) {
-      return;
-    }
-
-    const reordered = [...orderedSlides];
-
-    [reordered[currentIndex], reordered[targetIndex]] = [
-      reordered[targetIndex],
-      reordered[currentIndex],
-    ];
-
-    setError("");
-    setMessage("");
-    setBusyId(slide.id);
-
-    try {
-      const response = await fetch(getHeroEndpoint("/admin/reorder"), {
-        method: "PATCH",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          slides: reordered.map((item, index) => ({
-            id: item.id,
-            displayOrder: index,
-          })),
-        }),
-      });
-
-      await readResponse(response);
-
-      setMessage("Slide order updated.");
-
-      await fetchSlides();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Unable to reorder slides.",
-      );
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   async function deleteSlide(slide: HeroSlide) {
-    const confirmed = window.confirm(
-      `Delete "${slide.title}"? This action cannot be undone.`,
-    );
-
-    if (!confirmed) return;
-
     setError("");
     setMessage("");
     setBusyId(slide.id);
@@ -491,7 +325,6 @@ export default function HeroSectionAdminPage() {
       }
 
       setMessage("Hero slide deleted successfully.");
-
       await fetchSlides();
     } catch (err) {
       setError(
@@ -504,11 +337,10 @@ export default function HeroSectionAdminPage() {
 
   return (
     <div className="min-h-full space-y-7">
-      {/* Page Header */}
       <HeaderCard
         icon={LayoutDashboard}
-        title="Homepage Hero Slider"
-        description="Manage your homepage banners, update their content, upload images, control visibility, and arrange the slide order."
+        title="Homepage Hero Images"
+        description="Upload and manage the background and foreground images displayed in your homepage hero slider."
         rightContent={
           <div className="hidden shrink-0 sm:block">
             <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm">
@@ -516,13 +348,9 @@ export default function HeroSectionAdminPage() {
                 Homepage
               </p>
 
-              <div className="mt-2 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-
-                <span className="text-sm font-semibold text-white">
-                  Banner Management
-                </span>
-              </div>
+              <p className="mt-2 text-sm font-semibold text-white">
+                Image Management
+              </p>
             </div>
           </div>
         }
@@ -569,7 +397,7 @@ export default function HeroSectionAdminPage() {
         </div>
       )}
 
-      {/* Create / Edit Form */}
+      {/* Image Upload Form */}
       <section className={sectionCardClass}>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -583,17 +411,17 @@ export default function HeroSectionAdminPage() {
 
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                {editingId !== null ? "Update Content" : "Create Content"}
+                {editingId !== null ? "Update Images" : "Upload Images"}
               </p>
 
               <h2 className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">
-                {editingId !== null ? "Edit Hero Slide" : "Create Hero Slide"}
+                {editingId !== null ? "Edit Hero Images" : "Add Hero Images"}
               </h2>
 
               <p className="mt-1 text-sm text-slate-500">
                 {editingId !== null
                   ? `Editing slide #${editingId}`
-                  : "Add a new banner to your homepage."}
+                  : "Select a background image, foreground image, or both."}
               </p>
             </div>
           </div>
@@ -610,408 +438,116 @@ export default function HeroSectionAdminPage() {
           )}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-7">
-          {/* Basic Information */}
-          <div>
-            <div className="mb-4">
-              <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                Section 01
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid gap-5 lg:grid-cols-2">
+            {/* Background Image */}
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 sm:p-5">
+              <div className="mb-4 flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
+                  <ImageIcon size={18} className="text-emerald-700" />
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Background Image
+                  </h3>
+
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    The image behind your hero content.
+                  </p>
+                </div>
+              </div>
+
+              <input
+                id="backgroundImage"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(event) => handleFileChange(event, "background")}
+                className={inputClass}
+              />
+
+              <p className="mt-2 text-xs leading-5 text-slate-400">
+                JPG, PNG, or WebP. Maximum size: 5 MB.
               </p>
 
-              <h3 className="mt-1 text-base font-bold text-slate-900">
-                Basic Information
-              </h3>
+              {backgroundPreview && (
+                <div className="mt-4">
+                  <Image
+                    src={backgroundPreview}
+                    alt="Background image preview"
+                    width={960}
+                    height={320}
+                    unoptimized
+                    className="h-44 w-full rounded-xl border border-slate-200 bg-white object-cover"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => clearImage("background")}
+                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:text-red-700"
+                  >
+                    <X size={13} />
+                    Clear selection
+                  </button>
+                </div>
+              )}
             </div>
 
-            <div className="grid gap-5 md:grid-cols-2">
-              <div>
-                <label htmlFor="label" className={labelClass}>
-                  Small Label
-                </label>
+            {/* Foreground Image */}
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 sm:p-5">
+              <div className="mb-4 flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50">
+                  <ImageIcon size={18} className="text-purple-600" />
+                </div>
 
-                <input
-                  id="label"
-                  name="label"
-                  value={form.label}
-                  onChange={handleFieldChange}
-                  maxLength={100}
-                  placeholder="SHOPLY MARKETPLACE"
-                  className={inputClass}
-                />
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Foreground Image
+                  </h3>
+
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    The image layered over your banner.
+                  </p>
+                </div>
               </div>
 
-              <div>
-                <label htmlFor="backgroundStyle" className={labelClass}>
-                  Background Gradient
-                </label>
+              <input
+                id="foregroundImage"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(event) => handleFileChange(event, "foreground")}
+                className={inputClass}
+              />
 
-                <select
-                  id="backgroundStyle"
-                  name="backgroundStyle"
-                  value={form.backgroundStyle}
-                  onChange={handleFieldChange}
-                  className={inputClass}
-                >
-                  {backgroundOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <p className="mt-2 text-xs leading-5 text-slate-400">
+                JPG, PNG, or WebP. Transparent PNG images are supported.
+              </p>
 
-              <div className="md:col-span-2">
-                <label htmlFor="title" className={labelClass}>
-                  Main Heading *
-                </label>
+              {foregroundPreview && (
+                <div className="mt-4">
+                  <Image
+                    src={foregroundPreview}
+                    alt="Foreground image preview"
+                    width={960}
+                    height={320}
+                    unoptimized
+                    className="h-44 w-full rounded-xl border border-slate-200 bg-white object-contain"
+                  />
 
-                <input
-                  id="title"
-                  name="title"
-                  required
-                  maxLength={200}
-                  value={form.title}
-                  onChange={handleFieldChange}
-                  placeholder="Find Your Everyday Style"
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label htmlFor="subtitle" className={labelClass}>
-                  Description
-                </label>
-
-                <textarea
-                  id="subtitle"
-                  name="subtitle"
-                  rows={3}
-                  maxLength={1000}
-                  value={form.subtitle}
-                  onChange={handleFieldChange}
-                  placeholder="Discover clothing, shoes and accessories..."
-                  className={`${inputClass} resize-y`}
-                />
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => clearImage("foreground")}
+                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:text-red-700"
+                  >
+                    <X size={13} />
+                    Clear selection
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Images */}
-          <div className="border-t border-slate-100 pt-7">
-            <div className="mb-4">
-              <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                Section 02
-              </p>
-
-              <h3 className="mt-1 text-base font-bold text-slate-900">
-                Hero Images
-              </h3>
-
-              <p className="mt-1 text-sm text-slate-500">
-                Upload the images displayed in your homepage banner.
-              </p>
-            </div>
-
-            <div className="grid gap-5 lg:grid-cols-2">
-              {/* Background Image */}
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 sm:p-5">
-                <div className="mb-4 flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
-                    <ImageIcon size={18} className="text-emerald-700" />
-                  </div>
-
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900">
-                      Background Image
-                    </h4>
-
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Image behind the hero content
-                    </p>
-                  </div>
-                </div>
-
-                <input
-                  id="backgroundImage"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(event) => handleFileChange(event, "background")}
-                  className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:font-semibold file:text-emerald-800 transition hover:file:bg-emerald-100"
-                />
-
-                <p className="mt-2 text-xs leading-5 text-slate-400">
-                  JPG, PNG, or WebP. Maximum size: 5 MB.
-                </p>
-
-                {backgroundPreview && (
-                  <div className="mt-4">
-                    <Image
-                      src={backgroundPreview}
-                      alt="Background preview"
-                      width={960}
-                      height={220}
-                      className="h-44 w-full rounded-xl border border-slate-200 bg-white object-cover"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBackgroundFile(null);
-                        setBackgroundPreview("");
-
-                        const input = document.getElementById(
-                          "backgroundImage",
-                        ) as HTMLInputElement | null;
-
-                        if (input) input.value = "";
-                      }}
-                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:text-red-700"
-                    >
-                      <X size={13} />
-                      Clear selection
-                    </button>
-
-                    {editingId !== null && (
-                      <p className="mt-2 text-xs leading-5 text-slate-500">
-                        Clearing this preview does not remove the saved image.
-                        Upload a replacement to change it.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Foreground Image */}
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 sm:p-5">
-                <div className="mb-4 flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50">
-                    <Layers size={18} className="text-purple-600" />
-                  </div>
-
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900">
-                      Foreground Image
-                    </h4>
-
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Image displayed over the banner
-                    </p>
-                  </div>
-                </div>
-
-                <input
-                  id="foregroundImage"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(event) => handleFileChange(event, "foreground")}
-                  className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:font-semibold file:text-emerald-800 transition hover:file:bg-emerald-100"
-                />
-
-                <p className="mt-2 text-xs leading-5 text-slate-400">
-                  Transparent PNG images can work especially well.
-                </p>
-
-                {foregroundPreview && (
-                  <div className="mt-4">
-                    <Image
-                      src={foregroundPreview}
-                      alt="Foreground preview"
-                      width={960}
-                      height={220}
-                      className="h-44 w-full rounded-xl border border-slate-200 bg-white object-contain"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setForegroundFile(null);
-                        setForegroundPreview("");
-
-                        const input = document.getElementById(
-                          "foregroundImage",
-                        ) as HTMLInputElement | null;
-
-                        if (input) input.value = "";
-                      }}
-                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:text-red-700"
-                    >
-                      <X size={13} />
-                      Clear selection
-                    </button>
-
-                    {editingId !== null && (
-                      <p className="mt-2 text-xs leading-5 text-slate-500">
-                        Clearing this preview does not remove the saved image.
-                        Upload a replacement to change it.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Buttons */}
-          <div className="border-t border-slate-100 pt-7">
-            <div className="mb-4">
-              <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                Section 03
-              </p>
-
-              <h3 className="mt-1 text-base font-bold text-slate-900">
-                Call-to-Action Buttons
-              </h3>
-            </div>
-
-            <div className="space-y-5">
-              <div className="rounded-2xl border border-slate-100 p-4 sm:p-5">
-                <div className="mb-4 flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-xs font-black text-emerald-700">
-                    1
-                  </span>
-
-                  <h4 className="text-sm font-bold text-slate-900">
-                    Primary Button
-                  </h4>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <label htmlFor="primaryButtonText" className={labelClass}>
-                      Button Text
-                    </label>
-
-                    <input
-                      id="primaryButtonText"
-                      name="primaryButtonText"
-                      value={form.primaryButtonText}
-                      onChange={handleFieldChange}
-                      maxLength={100}
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="primaryButtonLink" className={labelClass}>
-                      Button Link
-                    </label>
-
-                    <input
-                      id="primaryButtonLink"
-                      name="primaryButtonLink"
-                      value={form.primaryButtonLink}
-                      onChange={handleFieldChange}
-                      maxLength={500}
-                      placeholder="/shop/products"
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-slate-100 p-4 sm:p-5">
-                <div className="mb-4 flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-xs font-black text-slate-700">
-                    2
-                  </span>
-
-                  <h4 className="text-sm font-bold text-slate-900">
-                    Secondary Button
-                  </h4>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <label htmlFor="secondaryButtonText" className={labelClass}>
-                      Button Text
-                    </label>
-
-                    <input
-                      id="secondaryButtonText"
-                      name="secondaryButtonText"
-                      value={form.secondaryButtonText}
-                      onChange={handleFieldChange}
-                      maxLength={100}
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="secondaryButtonLink" className={labelClass}>
-                      Button Link
-                    </label>
-
-                    <input
-                      id="secondaryButtonLink"
-                      name="secondaryButtonLink"
-                      value={form.secondaryButtonLink}
-                      onChange={handleFieldChange}
-                      maxLength={500}
-                      placeholder="/categories"
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Display Settings */}
-          <div className="border-t border-slate-100 pt-7">
-            <div className="mb-4">
-              <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                Section 04
-              </p>
-
-              <h3 className="mt-1 text-base font-bold text-slate-900">
-                Display Settings
-              </h3>
-            </div>
-
-            <div className="grid gap-5 md:grid-cols-2">
-              <div>
-                <label htmlFor="displayOrder" className={labelClass}>
-                  Display Order
-                </label>
-
-                <input
-                  id="displayOrder"
-                  name="displayOrder"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={form.displayOrder}
-                  onChange={handleFieldChange}
-                  className={inputClass}
-                />
-
-                <p className="mt-2 text-xs text-slate-400">
-                  Lower numbers appear first.
-                </p>
-              </div>
-
-              <div>
-                <label htmlFor="isActive" className={labelClass}>
-                  Slide Visibility
-                </label>
-
-                <select
-                  id="isActive"
-                  name="isActive"
-                  value={String(form.isActive)}
-                  onChange={handleFieldChange}
-                  className={inputClass}
-                >
-                  <option value="true">Active — show on homepage</option>
-
-                  <option value="false">Inactive — hide from homepage</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Form Actions */}
-          <div className="flex flex-col gap-3 border-t border-slate-100 pt-6 sm:flex-row">
+          <div className="flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row">
             <button
               type="submit"
               disabled={saving}
@@ -1026,8 +562,8 @@ export default function HeroSectionAdminPage() {
               {saving
                 ? "Saving..."
                 : editingId !== null
-                  ? "Save Changes"
-                  : "Create Hero Slide"}
+                  ? "Save Image Changes"
+                  : "Upload Hero Images"}
             </button>
 
             <button
@@ -1036,14 +572,14 @@ export default function HeroSectionAdminPage() {
               disabled={saving}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-6 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60"
             >
-              <RotateCcw size={16} />
+              <X size={16} />
               Reset Form
             </button>
           </div>
         </form>
       </section>
 
-      {/* Existing Hero Slides */}
+      {/* Existing Slides */}
       <section>
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -1056,7 +592,7 @@ export default function HeroSectionAdminPage() {
             </h2>
 
             <p className="mt-1 text-sm text-slate-500">
-              Manage, reorder, activate, or remove your homepage banners.
+              Preview, update, or delete your existing hero images.
             </p>
           </div>
 
@@ -1071,40 +607,34 @@ export default function HeroSectionAdminPage() {
           </button>
         </div>
 
-        {/* Slide Count */}
         <div className="mb-5 flex items-center gap-3 rounded-2xl border border-slate-100 bg-white px-5 py-4 shadow-sm">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
-            <Monitor size={19} className="text-emerald-700" />
+            <ImageIcon size={19} className="text-emerald-700" />
           </div>
 
           <div>
             <p className="text-sm font-bold text-slate-900">
-              {slides.length} configured{" "}
-              {slides.length === 1 ? "slide" : "slides"}
+              {slides.length} {slides.length === 1 ? "slide" : "slides"}
             </p>
 
             <p className="mt-0.5 text-xs text-slate-500">
-              {slides.filter((slide) => slide.isActive).length} active ·{" "}
-              {slides.filter((slide) => !slide.isActive).length} inactive
+              Manage the images associated with your homepage banners.
             </p>
           </div>
         </div>
 
-        {/* Loading */}
         {loading ? (
           <div className="grid gap-5 xl:grid-cols-2">
-            {Array.from({ length: 2 }).map((_, index) => (
+            {[0, 1].map((item) => (
               <div
-                key={index}
-                className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm"
+                key={item}
+                className="animate-pulse overflow-hidden rounded-2xl border border-slate-100 bg-white"
               >
-                <div className="h-52 animate-pulse bg-slate-100" />
+                <div className="h-52 bg-slate-100" />
 
                 <div className="space-y-3 p-5">
-                  <div className="h-3 w-28 animate-pulse rounded bg-slate-100" />
-                  <div className="h-6 w-2/3 animate-pulse rounded bg-slate-100" />
-                  <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
-                  <div className="h-4 w-3/4 animate-pulse rounded bg-slate-100" />
+                  <div className="h-4 w-1/3 rounded bg-slate-100" />
+                  <div className="h-4 w-2/3 rounded bg-slate-100" />
                 </div>
               </div>
             ))}
@@ -1115,216 +645,119 @@ export default function HeroSectionAdminPage() {
               <ImageIcon size={25} className="text-slate-300" />
             </div>
 
-            <h3 className="mt-4 text-base font-bold text-slate-900">
-              No hero slides yet
+            <h3 className="mt-4 font-bold text-slate-900">
+              No hero slides found
             </h3>
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-              Create your first homepage banner using the form above. It will
-              appear here after it has been saved.
+              Upload your first background or foreground image using the form
+              above.
             </p>
-
-            <button
-              type="button"
-              onClick={() =>
-                document
-                  .getElementById("title")
-                  ?.scrollIntoView({ behavior: "smooth", block: "center" })
-              }
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
-            >
-              <Plus size={17} />
-              Create First Slide
-            </button>
           </div>
         ) : (
           <div className="grid gap-5 xl:grid-cols-2">
-            {[...slides]
-              .sort((a, b) => a.displayOrder - b.displayOrder || a.id - b.id)
-              .map((slide, index, orderedSlides) => (
-                <article
-                  key={slide.id}
-                  className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition duration-300 hover:border-slate-200 hover:shadow-md"
-                >
-                  {/* Slide Preview */}
-                  <div className="relative flex h-52 items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 p-4">
-                    {slide.backgroundImageUrl && (
-                      <Image
-                        src={resolveImageUrl(slide.backgroundImageUrl)}
-                        alt=""
-                        fill
-                        sizes="(max-width: 1280px) 100vw, 50vw"
-                        className="object-cover opacity-35"
-                      />
-                    )}
+            {slides.map((slide) => (
+              <article
+                key={slide.id}
+                className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition hover:border-slate-200 hover:shadow-md"
+              >
+                <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3 sm:p-4">
+                  <div>
+                    <p className="mb-2 text-xs font-bold text-slate-600">
+                      Background
+                    </p>
 
-                    <div className="absolute inset-0 bg-gradient-to-r from-slate-950/60 via-transparent to-emerald-950/20" />
-
-                    {slide.foregroundImageUrl ? (
-                      <Image
-                        src={resolveImageUrl(slide.foregroundImageUrl)}
-                        alt={slide.title}
-                        fill
-                        sizes="(max-width: 1280px) 100vw, 50vw"
-                        className="relative z-10 h-full max-w-[55%] object-contain"
-                      />
-                    ) : (
-                      <div className="relative z-10 flex h-24 w-24 items-center justify-center rounded-3xl border border-white/10 bg-white/10 backdrop-blur-sm">
-                        <ImageIcon size={38} className="text-emerald-300" />
-                      </div>
-                    )}
-
-                    <div className="absolute left-4 top-4 z-20 rounded-full border border-white/10 bg-slate-900/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur-sm">
-                      Order: {slide.displayOrder}
-                    </div>
-
-                    <div
-                      className={`absolute right-4 top-4 z-20 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide ${
-                        slide.isActive
-                          ? "bg-emerald-400 text-emerald-950"
-                          : "bg-slate-200 text-slate-700"
-                      }`}
-                    >
-                      {slide.isActive ? (
-                        <Eye size={12} />
+                    <div className="relative flex h-36 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white sm:h-44">
+                      {slide.backgroundImageUrl ? (
+                        <Image
+                          src={resolveImageUrl(slide.backgroundImageUrl)}
+                          alt="Hero background"
+                          fill
+                          unoptimized
+                          sizes="(max-width: 1280px) 50vw, 25vw"
+                          className="object-cover"
+                        />
                       ) : (
-                        <EyeOff size={12} />
+                        <ImageIcon size={28} className="text-slate-300" />
                       )}
-
-                      {slide.isActive ? "Active" : "Inactive"}
                     </div>
                   </div>
 
-                  {/* Slide Details */}
-                  <div className="p-5 sm:p-6">
-                    <div className="mb-4">
-                      {slide.label && (
-                        <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                          {slide.label}
-                        </p>
+                  <div>
+                    <p className="mb-2 text-xs font-bold text-slate-600">
+                      Foreground
+                    </p>
+
+                    <div className="relative flex h-36 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white sm:h-44">
+                      {slide.foregroundImageUrl ? (
+                        <Image
+                          src={resolveImageUrl(slide.foregroundImageUrl)}
+                          alt="Hero foreground"
+                          fill
+                          unoptimized
+                          sizes="(max-width: 1280px) 50vw, 25vw"
+                          className="object-contain"
+                        />
+                      ) : (
+                        <ImageIcon size={28} className="text-slate-300" />
                       )}
-
-                      <h3 className="mt-2 break-words text-xl font-black tracking-tight text-slate-900">
-                        {slide.title}
-                      </h3>
-
-                      {slide.subtitle && (
-                        <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-500">
-                          {slide.subtitle}
-                        </p>
-                      )}
                     </div>
+                  </div>
+                </div>
 
-                    {/* Slide Metadata */}
-                    <div className="mb-5 flex flex-wrap gap-2">
-                      <span className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">
-                        {slide.backgroundStyle} gradient
-                      </span>
+                <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-slate-900">
+                      {slide.title || `Hero Slide #${slide.id}`}
+                    </h3>
 
-                      <span className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">
-                        {slide.foregroundImageUrl
-                          ? "Foreground image"
-                          : "No foreground image"}
-                      </span>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Slide ID: {slide.id}
+                    </p>
 
-                      <span className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">
-                        {slide.backgroundImageUrl
-                          ? "Background image"
-                          : "No background image"}
-                      </span>
-                    </div>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {slide.backgroundImageUrl
+                        ? "Background uploaded"
+                        : "No background image"}
+                      {" · "}
+                      {slide.foregroundImageUrl
+                        ? "Foreground uploaded"
+                        : "No foreground image"}
+                    </p>
+                  </div>
 
-                    {/* Buttons Preview */}
-                    <div className="mb-5 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-                      <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                        Button Preview
-                      </p>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startEditing(slide)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
+                    >
+                      <Pencil size={14} />
+                      Edit Images
+                    </button>
 
-                      <div className="flex flex-wrap gap-2">
-                        {slide.primaryButtonText && (
-                          <span className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white">
-                            {slide.primaryButtonText}
-                          </span>
-                        )}
-
-                        {slide.secondaryButtonText && (
-                          <span className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700">
-                            {slide.secondaryButtonText}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
-                      <button
-                        type="button"
-                        onClick={() => startEditing(slide)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
-                      >
-                        <Pencil size={14} />
-                        Edit
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={busyId === slide.id}
-                        onClick={() => void toggleStatus(slide)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
-                      >
-                        {slide.isActive ? (
-                          <EyeOff size={14} />
-                        ) : (
-                          <Eye size={14} />
-                        )}
-
-                        {busyId === slide.id
-                          ? "Please wait..."
-                          : slide.isActive
-                            ? "Deactivate"
-                            : "Activate"}
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={busyId !== null || index === 0}
-                        onClick={() => void moveSlide(slide, -1)}
-                        className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-3 py-2.5 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                        aria-label={`Move ${slide.title} up`}
-                      >
-                        <ArrowUp size={14} />
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={
-                          busyId !== null || index === orderedSlides.length - 1
-                        }
-                        onClick={() => void moveSlide(slide, 1)}
-                        className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-3 py-2.5 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                        aria-label={`Move ${slide.title} down`}
-                      >
-                        <ArrowDown size={14} />
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={busyId === slide.id}
-                        onClick={() => void deleteSlide(slide)}
-                        className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-red-100 bg-white px-3 py-2.5 text-xs font-bold text-red-600 transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
-                      >
+                    <button
+                      type="button"
+                      disabled={busyId === slide.id}
+                      onClick={() => void deleteSlide(slide)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-red-100 bg-white px-3 py-2.5 text-xs font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {busyId === slide.id ? (
+                        <RefreshCw size={14} className="animate-spin" />
+                      ) : (
                         <Trash2 size={14} />
-                        Delete
-                      </button>
-                    </div>
+                      )}
+                      Delete
+                    </button>
                   </div>
-                </article>
-              ))}
+                </div>
+              </article>
+            ))}
           </div>
         )}
       </section>
 
-      {/* Footer Information */}
+      {/* Information */}
       <div className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50">
           <ShieldCheck size={19} className="text-emerald-700" />
@@ -1332,13 +765,14 @@ export default function HeroSectionAdminPage() {
 
         <div>
           <h3 className="text-sm font-bold text-slate-900">
-            Homepage Display Settings
+            Hero Image Management
           </h3>
 
           <p className="mt-1 text-xs leading-5 text-slate-500">
-            Only active slides should be displayed on the homepage. Use the
-            ordering controls to determine their sequence. Changes are saved
-            through your existing hero slide API.
+            Upload a background image, a foreground image, or both. When editing
+            an existing slide, only the images you select will be sent as
+            replacements. Clearing a preview does not delete an image already
+            saved on the server.
           </p>
         </div>
       </div>

@@ -4,9 +4,10 @@ import {
   Product,
   UpdateroductData,
   ProductFilters,
-} from "../type";
+} from "../types";
 
 export const getAllProducts = async (filters: ProductFilters = {}) => {
+
   const params = new URLSearchParams();
 
   if (filters.search) params.set("search", filters.search);

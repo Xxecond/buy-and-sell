@@ -22,19 +22,20 @@ import { useAuth } from "@/contexts/auth/authContext";
 import { useOrders } from "@/features/order/hooks/useOrders";
 import { useSellerRequest } from "@/features/seller/hooks/useSellerRequest";
 import { Button } from "@/components/ui";
-import PageHeaderCard from "@/components/layout/PageHaderCard";
+import PageHeaderCard from "@/components/cards/HeroCard";
+import { useWishlist } from "@/contexts/wishlist/wishlistContext";
 
 const quickActions = [
   {
     icon: Package,
     label: "My Orders",
-    href: "/orders",
+    href: "/shop/orders",
     desc: "Track your orders",
   },
   {
     icon: Heart,
     label: "Wishlist",
-    href: "/account/wishlist",
+    href: "/shop/wishlist",
     desc: "Saved items",
   },
   {
@@ -58,12 +59,14 @@ const quickActions = [
   {
     icon: Headphones,
     label: "Support",
-    href: "/support",
+    href: "/help",
     desc: "Get help",
   },
 ];
+
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { wishlist } = useWishlist();
   const firstName = user?.name?.split(" ")[0] || "User";
   const { data: ordersData = [], isLoading: loadingOrders } = useOrders();
   const isSellerApplicationEligible =
@@ -71,11 +74,14 @@ export default function DashboardPage() {
   const { data: sellerRequest, isLoading: loadingSellerRequest } =
     useSellerRequest(isSellerApplicationEligible);
 
+  const formatCurrency = (value: number) =>
+    `₵${value.toLocaleString("en-GH", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+
   const orders = ordersData.slice(0, 3);
   const sellerStatus = sellerRequest?.status ?? null;
-  // ==========================================
-  // ACTIVITY
-  // ==========================================
   const totalSpent = orders.reduce(
     (sum, order) => sum + Number(order.totalPrice || 0),
     0,
@@ -85,6 +91,31 @@ export default function DashboardPage() {
       sum + order.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
     0,
   );
+
+  const overviewStats = [
+    {
+      label: "Total Orders",
+      value: ordersData.length,
+      icon: ShoppingBag,
+      accent: "bg-emerald-50 text-emerald-700",
+      caption: "Orders placed",
+    },
+    {
+      label: "Total Spent",
+      value: formatCurrency(totalSpent),
+      icon: CreditCard,
+      accent: "bg-violet-50 text-violet-700",
+      caption: "Across recent orders",
+    },
+    {
+      label: "Saved Items",
+      value: wishlist.length,
+      icon: Heart,
+      accent: "bg-rose-50 text-rose-600",
+      caption: "Wishlist products",
+    },
+  ];
+
   return (
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-7xl px-5 py-7 sm:py-10 lg:px-8 lg:py-12">
@@ -102,6 +133,46 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           {/* Main Content */}
           <div className="min-w-0 lg:col-span-2">
+            <section className="mb-8">
+              <div className="mb-5">
+                <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
+                  Overview
+                </p>
+                <h2 className="mt-1 text-xl font-black text-slate-900 sm:text-2xl">
+                  Account Summary
+                </h2>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-3">
+                {overviewStats.map(
+                  ({ label, value, icon: Icon, accent, caption }) => (
+                    <div
+                      key={label}
+                      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div
+                          className={`flex h-11 w-11 items-center justify-center rounded-xl ${accent}`}
+                        >
+                          <Icon size={20} />
+                        </div>
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                          Live
+                        </span>
+                      </div>
+                      <p className="mt-4 text-2xl font-black tracking-tight text-slate-900">
+                        {value}
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-slate-800">
+                        {label}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">{caption}</p>
+                    </div>
+                  ),
+                )}
+              </div>
+            </section>
+
             {/* Quick Actions */}
             <section className="mb-8">
               <div className="mb-5">
@@ -153,7 +224,7 @@ export default function DashboardPage() {
                   </p>
                 </div>
                 <Link
-                  href="/orders"
+                  href="/shop/orders"
                   className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 transition hover:text-emerald-800 sm:text-sm"
                 >
                   View All
@@ -198,7 +269,7 @@ export default function DashboardPage() {
                 <div className="space-y-3 p-5 sm:p-6">
                   {orders.map((order) => (
                     <Link
-                      href={`/orders/${order.id}`}
+                      href={`/shop/orders/${order.id}`}
                       key={order.id}
                       className="group flex items-center justify-between gap-3 rounded-xl border border-slate-100 p-4 transition hover:border-emerald-100 hover:bg-emerald-50/30"
                     >
@@ -241,45 +312,6 @@ export default function DashboardPage() {
           </div>
           {/* Sidebar */}
           <aside className="space-y-6">
-            {/* Account Info */}
-            <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
-              <div className="mb-5 flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                    Account
-                  </p>
-                  <h3 className="mt-1 font-bold text-slate-900">
-                    Account Info
-                  </h3>
-                </div>
-                <Link
-                  href="/profile"
-                  className="text-xs font-bold text-emerald-700 transition hover:text-emerald-800"
-                >
-                  Edit
-                </Link>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-100">
-                  <span className="text-lg font-black text-emerald-700">
-                    {firstName[0]?.toUpperCase()}
-                  </span>
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate font-bold text-slate-800">
-                    {user?.name}
-                  </p>
-                  <p className="truncate text-sm text-slate-500">
-                    {user?.email}
-                  </p>
-                </div>
-              </div>
-              <Link href="/profile">
-                <Button variant="special" className="mt-5 w-full">
-                  Manage Profile
-                </Button>
-              </Link>
-            </section>
             {/* Activity */}
             <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
               <div className="mb-5">
@@ -457,10 +489,12 @@ export default function DashboardPage() {
                       </p>
                       <Link
                         href="/dashboard/seller/seller-request"
-                        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-800"
+                        className="mt-5 w-full"
                       >
-                        Apply Now
-                        <ArrowRight size={16} />
+                        <Button variant="special">
+                          Apply Now
+                          <ArrowRight size={16} />
+                        </Button>
                       </Link>
                     </section>
                   )}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
+
 import {
   ArrowLeft,
   Check,
@@ -24,7 +25,10 @@ import {
   deleteProductImage,
   setPrimaryProductImage,
 } from "@/features/product/services/prod";
-import { getAllCategories } from "@/features/category/services/category";
+
+import { useCategories } from "@/features/category/hooks/useCategories";
+import { Button } from "@/components/ui";
+import SellerHeroCard from "@/components/cards/sellerHeroCard";
 import { getImageUrl } from "@/lib/imageUrl";
 
 type ProductImage = {
@@ -64,7 +68,9 @@ export default function EditProductPage() {
 
   const productId = Number(params.id);
 
-  const [categories, setCategories] = useState<Category[]>([]);
+  const { data: categories = [], isLoading: loadingCategories } =
+    useCategories();
+
   const [images, setImages] = useState<ProductImage[]>([]);
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
 
@@ -76,7 +82,6 @@ export default function EditProductPage() {
   const [saving, setSaving] = useState(false);
 
   const [deletingImageId, setDeletingImageId] = useState<number | null>(null);
-
   const [settingPrimaryId, setSettingPrimaryId] = useState<number | null>(null);
 
   const [form, setForm] = useState({
@@ -87,17 +92,12 @@ export default function EditProductPage() {
     stock: "",
   });
 
+  // Fetch product details independently of categories.
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchProduct = async () => {
       try {
-        const [productData, categoriesData] = await Promise.all([
-          getMyProductById(productId),
-          getAllCategories(),
-        ]);
-
+        const productData = await getMyProductById(productId);
         const product = productData as Product;
-
-        setCategories(categoriesData);
 
         setImages(product.images || []);
 
@@ -123,13 +123,14 @@ export default function EditProductPage() {
       }
     };
 
-    if (!Number.isNaN(productId)) {
-      fetchData();
+    if (Number.isInteger(productId) && productId > 0) {
+      fetchProduct();
     } else {
       setLoading(false);
     }
   }, [productId]);
 
+  // Clean up image preview URLs.
   useEffect(() => {
     return () => {
       selectedImages.forEach((image) => {
@@ -270,22 +271,20 @@ export default function EditProductPage() {
     const price = Number(form.price);
     const stock = Number(form.stock);
 
-    if (Number.isNaN(price) || price < 0) {
+    if (form.price.trim() === "" || Number.isNaN(price) || price < 0) {
       alert("Please enter a valid price.");
       return;
     }
 
-    if (Number.isNaN(stock) || stock < 0) {
-      alert("Please enter a valid stock quantity.");
+    if (form.stock.trim() === "" || !Number.isInteger(stock) || stock < 0) {
+      alert("Please enter a valid whole-number stock quantity.");
       return;
     }
 
     try {
       setSaving(true);
 
-      /*
-       * Upload newly selected images first.
-       */
+      // Upload newly selected images first.
       if (selectedImages.length > 0) {
         await uploadProductImages(
           productId,
@@ -293,10 +292,7 @@ export default function EditProductPage() {
         );
       }
 
-      /*
-       * Get the latest product images after
-       * uploading the new ones.
-       */
+      // Fetch the latest images after uploading.
       const updatedProduct = (await getMyProductById(productId)) as Product;
 
       const updatedImages = updatedProduct.images || [];
@@ -306,15 +302,7 @@ export default function EditProductPage() {
         updatedImages[0]?.url ||
         "";
 
-      /*
-       * IMPORTANT:
-       *
-       * We intentionally do NOT send `available`
-       * here.
-       *
-       * Product approval is controlled by the
-       * admin, not the seller.
-       */
+      // Do not send `available`; admin approval remains unchanged.
       await updateProduct(productId, {
         title: form.title.trim(),
         description: form.description.trim(),
@@ -324,9 +312,7 @@ export default function EditProductPage() {
         stock,
       });
 
-      /*
-       * Clean up local preview URLs.
-       */
+      // Clean up local preview URLs.
       selectedImages.forEach((image) => {
         URL.revokeObjectURL(image.preview);
       });
@@ -390,7 +376,6 @@ export default function EditProductPage() {
 
           <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
             <div className="h-[500px] animate-pulse rounded-2xl bg-white shadow-sm" />
-
             <div className="h-[500px] animate-pulse rounded-2xl bg-white shadow-sm" />
           </div>
         </div>
@@ -415,28 +400,13 @@ export default function EditProductPage() {
           </button>
         </div>
 
-        {/* Header */}
-        <section className="mb-8 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 shadow-sm sm:p-8">
-          <div className="flex items-start gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-100">
-              <Package size={27} className="text-emerald-700" />
-            </div>
-
-            <div>
-              <p className="mb-1 text-xs font-bold uppercase tracking-widest text-emerald-700">
-                Seller Center
-              </p>
-
-              <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-                Edit Product
-              </h1>
-
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-                Update your product details, pricing, stock and images.
-              </p>
-            </div>
-          </div>
-        </section>
+        {/* Seller Hero */}
+        <SellerHeroCard
+          eyebrow="Product Management"
+          title="Edit Product"
+          description="Keep your listing accurate and appealing. Update product details, manage photos, adjust pricing, and maintain your inventory."
+          icon={Package}
+        />
 
         <form onSubmit={handleSubmit}>
           <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
@@ -461,8 +431,7 @@ export default function EditProductPage() {
                     </div>
 
                     <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
-                      {images.length + selectedImages.length}
-                      /6
+                      {images.length + selectedImages.length}/6
                     </span>
                   </div>
                 </div>
@@ -614,7 +583,6 @@ export default function EditProductPage() {
                 </div>
 
                 <div className="space-y-5">
-                  {/* Title */}
                   <div>
                     <label
                       htmlFor="title"
@@ -634,7 +602,6 @@ export default function EditProductPage() {
                     />
                   </div>
 
-                  {/* Description */}
                   <div>
                     <label
                       htmlFor="description"
@@ -716,12 +683,17 @@ export default function EditProductPage() {
                       name="categoryId"
                       value={form.categoryId}
                       onChange={handleChange}
-                      className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                      disabled={loadingCategories}
+                      className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 disabled:cursor-not-allowed disabled:bg-slate-50"
                       required
                     >
-                      <option value="">Select category</option>
+                      <option value="">
+                        {loadingCategories
+                          ? "Loading categories..."
+                          : "Select category"}
+                      </option>
 
-                      {categories.map((category) => (
+                      {categories.map((category: Category) => (
                         <option key={category.id} value={category.id}>
                           {category.name}
                         </option>
@@ -743,6 +715,7 @@ export default function EditProductPage() {
                       name="stock"
                       type="number"
                       min="0"
+                      step="1"
                       value={form.stock}
                       onChange={handleChange}
                       placeholder="0"
@@ -806,20 +779,22 @@ export default function EditProductPage() {
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                  <button
+                <div className="mt-5 flex flex-col justify-end gap-2 sm:flex-row">
+                  <Button
+                    variant="outline"
                     type="button"
                     onClick={() => router.back()}
                     disabled={saving}
-                    className="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm font-bold text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="w-auto text-white"
                   >
                     Cancel
-                  </button>
+                  </Button>
 
-                  <button
+                  <Button
                     type="submit"
                     disabled={saving}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    variant="special"
+                    className="w-auto"
                   >
                     {saving ? (
                       <>
@@ -832,7 +807,7 @@ export default function EditProductPage() {
                         Save Changes
                       </>
                     )}
-                  </button>
+                  </Button>
                 </div>
               </section>
             </div>

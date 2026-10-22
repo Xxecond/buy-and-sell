@@ -11,9 +11,9 @@ import {
 } from "lucide-react";
 
 import { useCategories } from "@/features/category/hooks/useCategories";
-import type { ProductCategory } from "@/features/product/type";
+import type { ProductCategory } from "@/features/product/types";
 import { getImageUrl } from "@/lib/imageUrl";
-import HeaderStat from "@/components/layout/HeaderStat";
+import HeaderStat from "@/components/cards/NavHeroCard";
 
 interface Category extends ProductCategory {
   imageUrl?: string | null;

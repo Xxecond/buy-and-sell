@@ -1,4 +1,4 @@
-import { OrderData,Order } from "../type";
+import { OrderData,Order } from "../types";
 
 import api from "@/lib/api";
 
