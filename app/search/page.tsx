@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -11,12 +11,13 @@ import {
   ArrowRight,
   ShoppingBag,
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 
 import { useProducts } from "@/features/product/hooks/useProducts";
 import type { Product } from "@/features/product/types";
 import { getImageUrl } from "@/lib/imageUrl";
 import { Button } from "@/components/ui/button";
+import { addRecentSearch, readSearchHistory } from "@/lib/searchHistory";
 
 const getProductImage = (product: Product) => {
   const primaryImage = product.images?.find((image) => image.isPrimary);
@@ -30,13 +31,24 @@ const formatPrice = (price: number | string) => {
 
 function SearchContent() {
   const searchParams = useSearchParams();
-  const [query, setQuery] = useState(searchParams.get("q") ?? "");
+  const router = useRouter();
+  const initialQuery = searchParams.get("q") ?? "";
+  const [query, setQuery] = useState(initialQuery);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+
+  useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery]);
+
+  useEffect(() => {
+    setRecentSearches(readSearchHistory());
+  }, []);
 
   const {
     data: products = [] as Product[],
     isLoading: loading,
     error,
-  } = useProducts();
+  } = useProducts({ search: query.trim() || undefined });
 
   const results = useMemo(() => {
     const searchTerm = query.trim().toLowerCase();
@@ -59,6 +71,21 @@ function SearchContent() {
   }, [products, query]);
 
   const hasQuery = query.trim().length > 0;
+
+  const handleSearchSubmit = (nextQuery: string) => {
+    const trimmed = nextQuery.trim();
+
+    if (!trimmed) {
+      setQuery("");
+      router.push("/search");
+      return;
+    }
+
+    const updatedHistory = addRecentSearch(trimmed);
+    setRecentSearches(updatedHistory);
+    setQuery(trimmed);
+    router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+  };
 
   const errorMessage =
     error instanceof Error
@@ -100,14 +127,22 @@ function SearchContent() {
               type="search"
               placeholder="Search products, categories..."
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                const nextValue = event.target.value;
+                setQuery(nextValue);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  handleSearchSubmit(query);
+                }
+              }}
               className="min-w-0 flex-1 bg-transparent text-sm font-medium text-slate-800 outline-none placeholder:text-slate-400 sm:text-base"
             />
 
             {hasQuery && (
               <button
                 type="button"
-                onClick={() => setQuery("")}
+                onClick={() => handleSearchSubmit("")}
                 aria-label="Clear search"
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
               >
@@ -117,10 +152,24 @@ function SearchContent() {
           </div>
 
           {!hasQuery && !loading && (
-            <p className="mt-3 px-1 text-xs text-slate-400">
-              Try searching for products such as &quot;shirt&quot;,
-              &quot;watch&quot;, or &quot;shoes&quot;.
-            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {recentSearches.length > 0 ? (
+                recentSearches.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => handleSearchSubmit(item)}
+                    className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-200"
+                  >
+                    {item}
+                  </button>
+                ))
+              ) : (
+                <p className="text-xs text-slate-400">
+                  Try searching for products such as "shirt", "watch", or "shoes".
+                </p>
+              )}
+            </div>
           )}
         </section>
 
@@ -209,44 +258,41 @@ function SearchContent() {
           </section>
         )}
 
-        {!loading &&
-          !error &&
-          query.trim().length > 1 &&
-          results.length === 0 && (
-            <section className="rounded-3xl border border-slate-100 bg-white px-6 py-14 text-center shadow-sm sm:py-16">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-50">
-                <ShoppingBag className="h-7 w-7 text-slate-300" />
-              </div>
+        {!loading && !error && query.trim().length > 1 && results.length === 0 && (
+          <section className="rounded-3xl border border-slate-100 bg-white px-6 py-14 text-center shadow-sm sm:py-16">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-50">
+              <ShoppingBag className="h-7 w-7 text-slate-300" />
+            </div>
 
-              <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
-                No matches
-              </p>
+            <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
+              No matches
+            </p>
 
-              <h2 className="mt-1 text-xl font-black text-slate-900">
-                No results found
-              </h2>
+            <h2 className="mt-1 text-xl font-black text-slate-900">
+              No results found
+            </h2>
 
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-                We couldn&apos;t find any products matching{" "}
-                <span className="font-semibold text-slate-700">
-                  &quot;{query}&quot;
-                </span>
-                .
-              </p>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+              We couldn&apos;t find any products matching{" "}
+              <span className="font-semibold text-slate-700">
+                &quot;{query}&quot;
+              </span>
+              .
+            </p>
 
-              <p className="mt-3 text-xs text-slate-400">
-                Try a different product name, description, or category.
-              </p>
+            <p className="mt-3 text-xs text-slate-400">
+              Try a different product name, description, or category.
+            </p>
 
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                className="mt-6 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
-              >
-                Clear Search
-              </button>
-            </section>
-          )}
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="mt-6 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+            >
+              Clear Search
+            </button>
+          </section>
+        )}
 
         {!loading && !error && results.length > 0 && (
           <section>
@@ -413,10 +459,8 @@ function SearchContent() {
                       </div>
                     </div>
 
-                    <div className="mt-3 flex flex-col  items-start gap-3 justify-between border-t border-slate-100 pt-3">
-                      <Button 
-                      variant="special"
-                      className="font-bold">
+                    <div className="mt-3 flex flex-col items-start gap-3 justify-between border-t border-slate-100 pt-3">
+                      <Button variant="special" className="font-bold">
                         View product
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Button>
