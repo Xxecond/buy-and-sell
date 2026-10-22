@@ -617,7 +617,6 @@ export default function HeroSectionAdminPage() {
             <p className="text-sm font-bold text-slate-900">
               {slides.length} {slides.length === 1 ? "slide" : "slides"}
             </p>
-
             <p className="mt-0.5 text-xs text-slate-500">
               Manage the images associated with your homepage banners.
             </p>

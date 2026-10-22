@@ -278,7 +278,7 @@ export default function CreateProductPage() {
                     onChange={handleChange}
                     placeholder="e.g. Premium Leather Backpack"
                     required
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                    className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                   />
                 </div>
 
@@ -321,7 +321,7 @@ export default function CreateProductPage() {
                       onChange={handleChange}
                       placeholder="0.00"
                       required
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                     />
                   </div>
 
@@ -343,7 +343,7 @@ export default function CreateProductPage() {
                       onChange={handleChange}
                       placeholder="0"
                       required
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                     />
                   </div>
                 </div>
@@ -486,7 +486,7 @@ export default function CreateProductPage() {
                       onKeyDown={handleColorKeyDown}
                       placeholder="e.g. Black, White, Navy Blue"
                       disabled={loading}
-                      className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 disabled:bg-slate-50"
+                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                     />
 
                     <Button

@@ -488,7 +488,7 @@ export default function DashboardPage() {
                         the platform.
                       </p>
                       <Link
-                        href="/dashboard/seller/seller-request"
+                        href="/dashboard/seller-request"
                         className="mt-5 w-full"
                       >
                         <Button variant="special">

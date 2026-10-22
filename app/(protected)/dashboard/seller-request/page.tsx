@@ -51,9 +51,12 @@ export default function SellerRequestPage() {
     phone: "",
     address: "",
   });
+
+  const UserId = user?.id;
   useEffect(() => {
     const loadSellerRequest = async () => {
       try {
+        console.log("touched", UserId);
         const data = await getSellerRequest();
         setRequest(data);
       } catch (error) {
@@ -435,7 +438,7 @@ export default function SellerRequestPage() {
                         businessName: e.target.value,
                       }))
                     }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                    className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                   />
                 </div>
                 {/* Business Type */}
@@ -456,7 +459,7 @@ export default function SellerRequestPage() {
                         businessType: e.target.value,
                       }))
                     }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+    className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                   >
                     <option value="">Select a category</option>
                     {[
@@ -486,6 +489,8 @@ export default function SellerRequestPage() {
                   <input
                     id="phone"
                     type="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     required
                     placeholder="+233 24 000 0000"
                     value={form.phone}
@@ -495,7 +500,7 @@ export default function SellerRequestPage() {
                         phone: e.target.value,
                       }))
                     }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                    className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                   />
                   <p className="mt-1.5 text-xs text-slate-400">
                     Use a phone number where our team can reach you if needed.
@@ -522,7 +527,7 @@ export default function SellerRequestPage() {
                         address: e.target.value,
                       }))
                     }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                    className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                   />
                   <p className="mt-1.5 text-xs text-slate-400">
                     Provide the location where your business operates.
@@ -548,7 +553,7 @@ export default function SellerRequestPage() {
                         description: e.target.value,
                       }))
                     }
-                    className="w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+          className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                   />
                   <p className="mt-1.5 text-xs text-slate-400">
                     Give us enough information to understand what your business

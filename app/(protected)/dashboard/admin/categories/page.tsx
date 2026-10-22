@@ -387,7 +387,7 @@ export default function AdminCategoriesPage() {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="e.g. Shoes"
-                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
               />
               <div className="mt-5">
                 <label className="mb-2 block text-sm font-semibold text-slate-700">
@@ -589,7 +589,7 @@ export default function AdminCategoriesPage() {
                           onChange={(event) =>
                             setEditingName(event.target.value)
                           }
-                          className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                          className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                         />
                         {editingImage && (
                           <p className="mt-2 break-all text-xs text-emerald-700">

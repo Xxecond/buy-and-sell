@@ -597,7 +597,7 @@ export default function EditProductPage() {
                       value={form.title}
                       onChange={handleChange}
                       placeholder="e.g. Classic Leather Watch"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                       required
                     />
                   </div>
@@ -663,7 +663,7 @@ export default function EditProductPage() {
                         value={form.price}
                         onChange={handleChange}
                         placeholder="0.00"
-                        className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-14 pr-4 text-sm font-semibold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                        className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                         required
                       />
                     </div>
@@ -719,7 +719,7 @@ export default function EditProductPage() {
                       value={form.stock}
                       onChange={handleChange}
                       placeholder="0"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                       required
                     />
                   </div>
