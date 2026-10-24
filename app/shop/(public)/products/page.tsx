@@ -467,7 +467,7 @@ export default function ProductsPage() {
                         />
                       </Link>
 
-                      {!seller && (
+                      {!seller  && (
                         <button
                           type="button"
                           onClick={() => toggleWishlist(product.id)}
@@ -526,19 +526,21 @@ export default function ProductsPage() {
                           </p>
                         </div>
 
-                        {!seller && (<button
-                          type="button"
-                          onClick={() => handleAddToCart(product)}
-                          className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
-                            isAdded
-                              ? "bg-emerald-700 text-white shadow-sm"
-                              : "bg-slate-900 text-white hover:bg-slate-800"
-                          }`}
-                          disabled={!product.available || product.stock <= 0}
-                        >
-                          <ShoppingCart className="h-3.5 w-3.5" />
-                          {isAdded ? "Added" : "Add"}
-                        </button>)}
+                        {!seller && loggedInUser && (
+                          <button
+                            type="button"
+                            onClick={() => handleAddToCart(product)}
+                            className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
+                              isAdded
+                                ? "bg-emerald-700 text-white shadow-sm"
+                                : "bg-slate-900 text-white hover:bg-slate-800"
+                            }`}
+                            disabled={!product.available || product.stock <= 0}
+                          >
+                            <ShoppingCart className="h-3.5 w-3.5" />
+                            {isAdded ? "Added" : "Add"}
+                          </button>
+                        )}
                       </div>
                     </div>
                   </article>

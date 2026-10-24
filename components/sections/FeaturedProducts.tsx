@@ -117,7 +117,7 @@ export default function FeaturedProducts() {
                   className="object-cover transition duration-500 group-hover:scale-105"
                 />
 
-                {!seller && (
+                {!seller && loggedInUser && (
                   <button
                     type="button"
                     aria-label={

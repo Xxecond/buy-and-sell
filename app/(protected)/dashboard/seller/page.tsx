@@ -118,7 +118,6 @@ export default function SellerDashboardPage() {
       iconColor: "text-red-600",
     },
   ];
-  const isSellerRequestPending = sellerRequest?.status === "PENDING";
   return (
     <div className="min-h-full">
       <SellerHeroCard
@@ -140,12 +139,6 @@ export default function SellerDashboardPage() {
           </div>
         }
       />
-      {isSellerRequestPending && !loadingSellerRequest && (
-        <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          Your seller request is still pending review. You can continue updating
-          your store profile once approved.
-        </div>
-      )}
       {productsError && (
         <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           Unable to load your products. Please refresh and try again.

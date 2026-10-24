@@ -9,6 +9,7 @@ import {
   LogOut,
   Shield,
   Search,
+  Heart,
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -16,6 +17,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/auth/authContext";
 import { useState, useEffect, useRef } from "react";
 import NotificationBell from "@/features/notification/components/NotificationBell";
+import { useWishlist } from "@/contexts/wishlist/wishlistContext";
 
 interface HeaderProps {
   onSearchClick: () => void;
@@ -46,6 +48,7 @@ export default function Header({
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [mounted, setMounted] = useState(false);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
+  const { wishlistCount } = useWishlist();
 
   useEffect(() => {
     setMounted(true);
@@ -128,8 +131,24 @@ export default function Header({
       <div className="flex items-center gap-3">
         {mounted && user ? (
           <>
+            <Link
+              href="/shop/wishlist"
+              aria-label={`Wishlist${wishlistCount > 0 ? `, ${wishlistCount} items` : ""}`}
+              className="relative inline-flex items-center"
+            >
+              <Heart
+                size={22}
+                className="text-gray-600 transition-colors hover:text-emerald-700"
+              />
+
+              {wishlistCount > 0 && (
+                <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-700 px-1 text-[10px] font-bold text-white">
+                  {wishlistCount > 99 ? "99+" : wishlistCount}
+                </span>
+              )}
+            </Link>
             {/* Notifications */}
-            <div className="hidden lg:block">
+            <div>
               <NotificationBell />
             </div>
 

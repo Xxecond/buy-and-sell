@@ -298,7 +298,7 @@ export default function CreateProductPage() {
                     rows={5}
                     placeholder="Describe the product, its features, condition, and other useful details..."
                     required
-                    className="w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                    className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                   />
                 </div>
 
@@ -337,6 +337,8 @@ export default function CreateProductPage() {
                       id="stock"
                       name="stock"
                       type="number"
+                      inputMode="numeric"
+                    pattern="[0-9]*"
                       min="0"
                       step="1"
                       value={form.stock}
@@ -478,7 +480,7 @@ export default function CreateProductPage() {
                     </span>
                   </label>
 
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 items-center">
                     <input
                       id="colorInput"
                       value={colorInput}
@@ -495,7 +497,7 @@ export default function CreateProductPage() {
                       variant="special"
                       disabled={!colorInput.trim() || loading}
                       aria-label="Add color"
-                      className="w-auto shrink-0 px-4"
+                      className="w-auto shrink-0 p-5"
                     >
                       <Plus size={17} />
                     </Button>

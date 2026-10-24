@@ -377,7 +377,7 @@ export default function CheckoutPage() {
                         )
                       }
                       placeholder="Enter the recipient's full name"
-                      className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                     />
                   </div>
 
@@ -393,14 +393,15 @@ export default function CheckoutPage() {
                       id="phone"
                       name="phone"
                       type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       autoComplete="tel"
                       required
                       value={deliveryDetails.phone}
                       onChange={(event) =>
                         updateDeliveryDetails("phone", event.target.value)
                       }
-                      placeholder="e.g. 024 123 4567"
-                      className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                     />
 
                     <p className="mt-2 text-xs leading-5 text-slate-500">
@@ -427,7 +428,7 @@ export default function CheckoutPage() {
                         updateDeliveryDetails("address", event.target.value)
                       }
                       placeholder="House number, street name, or landmark"
-                      className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                     />
                   </div>
 
@@ -450,7 +451,7 @@ export default function CheckoutPage() {
                         updateDeliveryDetails("city", event.target.value)
                       }
                       placeholder="e.g. Accra"
-                      className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                     />
                   </div>
 
@@ -473,7 +474,7 @@ export default function CheckoutPage() {
                         updateDeliveryDetails("region", event.target.value)
                       }
                       placeholder="e.g. Greater Accra"
-                      className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                     />
                   </div>
                 </div>

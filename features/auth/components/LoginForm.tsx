@@ -34,7 +34,7 @@ export default function LoginForm({ className }: LoginFormProps) {
       await refreshUser();
       router.push("/");
     } catch (err: unknown) {
-      setError(typeof err === "string" ? err : "Login failed");
+      setError(typeof err === "string" ? err : "Login failed, Please try again later.");
     } finally {
       setIsSubmitting(false);
     }
