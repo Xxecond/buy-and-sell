@@ -472,14 +472,14 @@ export default function HeroSectionAdminPage() {
               </p>
 
               {backgroundPreview && (
-                <div className="mt-4">
+                <div className="mt-4 aspect-4/3  max-w-md">
                   <Image
                     src={backgroundPreview}
                     alt="Background image preview"
                     width={960}
                     height={320}
                     unoptimized
-                    className="h-44 w-full rounded-xl border border-slate-200 bg-white object-cover"
+                    className="w-full rounded-xl border border-slate-200 bg-white object-cover"
                   />
 
                   <button
@@ -525,14 +525,14 @@ export default function HeroSectionAdminPage() {
               </p>
 
               {foregroundPreview && (
-                <div className="mt-4">
+                <div className="mt-4 aspect-square  max-w-md">
                   <Image
                     src={foregroundPreview}
                     alt="Foreground image preview"
                     width={960}
                     height={320}
                     unoptimized
-                    className="h-44 w-full rounded-xl border border-slate-200 bg-white object-contain"
+                    className="w-full rounded-xl border border-slate-200 bg-white object-contain"
                   />
 
                   <button
@@ -667,7 +667,7 @@ export default function HeroSectionAdminPage() {
                       Background
                     </p>
 
-                    <div className="relative flex h-36 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white sm:h-44">
+                    <div className="relative flex aspect-4/3 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white ">
                       {slide.backgroundImageUrl ? (
                         <Image
                           src={resolveImageUrl(slide.backgroundImageUrl)}
@@ -688,7 +688,7 @@ export default function HeroSectionAdminPage() {
                       Foreground
                     </p>
 
-                    <div className="relative flex h-36 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white sm:h-44">
+                    <div className="relative flex aspect-4/3 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white ">
                       {slide.foregroundImageUrl ? (
                         <Image
                           src={resolveImageUrl(slide.foregroundImageUrl)}

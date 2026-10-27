@@ -198,7 +198,7 @@ export default function CategoryProductsPage({ params }: PageProps) {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div className="mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         {/* Breadcrumb */}
         <div className="mb-6">
           <Link
@@ -211,7 +211,7 @@ export default function CategoryProductsPage({ params }: PageProps) {
         </div>
 
         {/* Category Hero */}
-        <section className="relative overflow-hidden rounded-3xl ">
+        <section className="aspect-video  md:w-full md:h-96 relative overflow-hidden rounded-3xl">
           {categoryImage && (
             <Image
               src={categoryImage}
@@ -226,7 +226,7 @@ export default function CategoryProductsPage({ params }: PageProps) {
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-900/80 to-slate-900/30" />
 
           <div className="relative px-6 py-12 sm:px-10 sm:py-16">
-            <p className="text-sm font-medium uppercase tracking-wider text-emerald-400">
+            <p className="max-[500px]:hidden text-sm font-medium uppercase tracking-wider text-emerald-400">
               Shop category
             </p>
 
@@ -239,7 +239,7 @@ export default function CategoryProductsPage({ params }: PageProps) {
               {categoryName.toLowerCase()} category.
             </p>
 
-            <div className="mt-5 inline-flex rounded-full bg-white/10 px-4 py-2 text-sm text-white backdrop-blur">
+            <div className="mt-10 md:mt-15 lg:mt-20 max-[500px]:hidden inline-flex rounded-full bg-white/10 px-4 py-2 text-sm text-white backdrop-blur">
               {products.length} {products.length === 1 ? "product" : "products"}
             </div>
           </div>

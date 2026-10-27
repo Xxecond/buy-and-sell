@@ -20,6 +20,7 @@ import {
   Settings,
   ShieldCheck,
   ChevronRight,
+  GitCompareArrows,
 } from "lucide-react";
 
 import { useAuth } from "@/contexts/auth/authContext";
@@ -56,6 +57,11 @@ const navItems = [
     label: "Products",
     href: "/dashboard/admin/products",
     icon: Package,
+  },
+  {
+    label: "Product revisions",
+    href: "/dashboard/admin/products/revisions",
+    icon: GitCompareArrows,
   },
   {
     label: "Categories",

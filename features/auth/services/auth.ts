@@ -27,11 +27,11 @@ export const loginUser = async (email: string, password: string) => {
       throw (
         error.response?.data?.message ||
         error.response?.data?.error ||
-        "Login failed"
+        "Login failed, Please try again later."
       );
     }
 
-    throw "Login failed";
+    throw "Login failed, Please try again later.";
   }
 };
 
@@ -132,7 +132,6 @@ export const logoutUser = async () => {
 
 export const getCurrentUser = async () => {
   try {
-    
     const response = await api.get<User>("/api/users/me");
 
     return response.data;

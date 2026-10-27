@@ -1,4 +1,4 @@
-import { OrderData,Order } from "../types";
+import { OrderData, Order } from "../types";
 
 import api from "@/lib/api";
 
@@ -41,3 +41,11 @@ export const cancelOrder = async (id: number) => {
 
   return response.data;
 };
+
+export async function confirmCashCollection(orderId: number) {
+  const response = await api.patch(
+    `/api/orders/${orderId}/confirm-cash-collection`,
+  );
+
+  return response.data;
+}

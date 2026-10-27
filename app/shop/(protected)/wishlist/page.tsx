@@ -275,8 +275,8 @@ export default function WishlistPage() {
                 );
               })}
             </div>
-            <Link href="/shop/products" className=" w-full ">
-              <Button variant="special" className="mt-8">
+            <Link href="/shop/products" className=" w-full flex justify-center">
+              <Button variant="special" className="mt-8 max-w-xl">
                 Continue Shopping
                 <ArrowRight size={16} />
               </Button>

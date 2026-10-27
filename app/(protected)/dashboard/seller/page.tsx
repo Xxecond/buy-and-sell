@@ -219,9 +219,9 @@ export default function SellerDashboardPage() {
             {products.slice(0, 6).map((product) => (
               <div
                 key={product.id}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
+                className="overflow-hidden min-[570px]:max-[1024px]:w-[20rem] rounded-2xl border border-slate-200 bg-slate-50"
               >
-                <div className="relative h-44 w-full overflow-hidden bg-slate-200">
+                <div className="relative aspect-square w-full overflow-hidden bg-slate-200">
                   <Image
                     src={getImageUrl(product.imageUrl)}
                     alt={product.title}

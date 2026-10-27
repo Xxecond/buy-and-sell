@@ -68,7 +68,6 @@ export default function SearchBar({
         placeholder={placeholder}
         className={[
           'min-w-0 flex-1 bg-transparent text-sm font-medium text-slate-800 outline-none placeholder:text-slate-400',
-          compact ? 'text-sm' : 'sm:text-base',
           inputClassName,
         ].join(' ')} />
 

@@ -32,6 +32,8 @@ export type SellerOrder = {
   city?: string | null;
   region?: string | null;
   createdAt: string;
+  paymentMethod: "MOBILE_MONEY" | "CARD" | "BANK_TRANSFER" | "CASH_ON_DELIVERY";
+  paymentStatus: "PENDING" | "PAID" | "FAILED" | "REFUNDED";
   items: SellerOrderItem[];
 };
 

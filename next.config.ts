@@ -20,6 +20,13 @@ const nextConfig: NextConfig = {
 
       {
         protocol: "http",
+        hostname: "10.74.86.131",
+        port: "5000",
+        pathname: "/uploads/**",
+      },
+
+      {
+        protocol: "http",
         hostname: "localhost",
         pathname: "/**",
       },
@@ -45,7 +52,7 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  allowedDevOrigins: ["172.20.10.2", "172.20.10.7"],
+  allowedDevOrigins: ["172.20.10.2", "172.20.10.7", "10.74.86.131"],
   async rewrites() {
     const apiBase = process.env.NEXT_PUBLIC_API_URL?.trim();
 

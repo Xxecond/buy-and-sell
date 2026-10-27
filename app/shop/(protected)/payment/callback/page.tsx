@@ -158,7 +158,7 @@ export default function PaymentCallbackPage() {
       setMessage("Payment successful! Your order has been confirmed.");
       // Redirect independently of cart refresh.
       redirectTimer = setTimeout(() => {
-        router.replace("/orders");
+        router.replace("/shop/orders");
       }, REDIRECT_DELAY_MS);
       // Refresh the cart in the background.
       if (!refreshedReferencesRef.current.has(reference)) {
@@ -297,7 +297,7 @@ export default function PaymentCallbackPage() {
                 <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
                   <button
                     type="button"
-                    onClick={() => router.push("/orders")}
+                    onClick={() => router.push("/shop/orders")}
                     className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-slate-800 hover:shadow-md"
                   >
                     View My Orders

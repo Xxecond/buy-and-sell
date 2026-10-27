@@ -1,7 +1,8 @@
 export type PaymentMethod =
   | "MOBILE_MONEY"
   | "CARD"
-  | "BANK_TRANSFER";
+  | "BANK_TRANSFER"
+  | "CASH_ON_DELIVERY";
 
 export type OrderItemStatus =
   | "PENDING"
@@ -76,8 +77,7 @@ export type Order = {
   paymentMethod: PaymentMethod;
   paymentStatus: "PENDING" | "PAID" | "FAILED";
 
-  status:OrderItemStatus;
-
+  status: OrderItemStatus;
 
   createdAt: string;
   updatedAt: string;

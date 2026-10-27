@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { Instagram, Facebook,  Youtube, Twitter } from "lucide-react";
+import { Instagram, Facebook, Youtube, Twitter } from "lucide-react";
 import Link from "next/link";
 
 export default function Footer() {
@@ -52,11 +52,11 @@ export default function Footer() {
                 Categories
               </Link>
 
-              <Link href="/cart" className="block hover:text-white">
+              <Link href="/shop/cart" className="block hover:text-white">
                 Cart
               </Link>
 
-              <Link href="/orders" className="block hover:text-white">
+              <Link href="/shop/orders" className="block hover:text-white">
                 My Orders
               </Link>
             </div>

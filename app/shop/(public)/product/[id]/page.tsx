@@ -43,10 +43,7 @@ export default function ProductDetailPage() {
   const params = useParams();
   const productId = Number(params.id);
 
-  const {
-    data: product,
-    isLoading: loading,
-  } = useProduct(productId);
+  const { data: product, isLoading: loading } = useProduct(productId);
 
   const {
     reviews,
@@ -207,7 +204,7 @@ export default function ProductDetailPage() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+      <div className="overflow-hiddenn mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
         <Link
           href="/shop/products"
           className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-emerald-700"
@@ -216,10 +213,9 @@ export default function ProductDetailPage() {
           All Products
         </Link>
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
-          <div className="min-w-0">
-            <div className="relative overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
-              <div className="relative flex aspect-[4/3] lg:aspect-square items-center justify-center bg-slate-100">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12 ">
+          <div className="flex flex-col items-center justify-center overflow-hidden">
+              <div className=" relative flex w-full aspect-square min-[570px]:max-[1024px]:w-[30rem] rounded-xl items-center justify-center bg-slate-100">
                 {currentImageUrl ? (
                   <Image
                     src={currentImageUrl}
@@ -232,29 +228,29 @@ export default function ProductDetailPage() {
                   <Package className="h-14 w-14 text-slate-300" />
                 )}
               </div>
-            </div>
-
             {productImages.length > 1 && (
-              <div className="mt-4 grid grid-cols-4 gap-3">
-                {productImages.map((image: { id: number; url: string }, index: number) => (
-                  <button
-                    key={image.id || index}
-                    type="button"
-                    onClick={() => setSelectedImage(index)}
-                    className={`relative h-20 overflow-hidden rounded-2xl border bg-white transition ${
-                      selectedImage === index
-                        ? "border-emerald-500 ring-2 ring-emerald-100"
-                        : "border-slate-200"
-                    }`}
-                  >
-                    <Image
-                      src={getImageUrl(image.url)}
-                      alt={`${product.title} view ${index + 1}`}
-                      fill
-                      className="object-cover"
-                    />
-                  </button>
-                ))}
+              <div className="items-center w-full max-w-xl mt-4 grid grid-cols-4 gap-3">
+                {productImages.map(
+                  (image: { id: number; url: string }, index: number) => (
+                    <button
+                      key={image.id || index}
+                      type="button"
+                      onClick={() => setSelectedImage(index)}
+                      className={`relative aspect-square overflow-hidden rounded-2xl border bg-white transition ${
+                        selectedImage === index
+                          ? "border-emerald-500 ring-2 ring-emerald-100"
+                          : "border-slate-200"
+                      }`}
+                    >
+                      <Image
+                        src={getImageUrl(image.url)}
+                        alt={`${product.title} view ${index + 1}`}
+                        fill
+                        className="object-cover"
+                      />
+                    </button>
+                  ),
+                )}
               </div>
             )}
           </div>
@@ -282,7 +278,9 @@ export default function ProductDetailPage() {
                 loading={reviewsLoading}
               />
               <span className="text-sm text-slate-500">
-                {reviews.length > 0 ? `${reviews.length} reviews` : "No reviews yet"}
+                {reviews.length > 0
+                  ? `${reviews.length} reviews`
+                  : "No reviews yet"}
               </span>
             </div>
 
@@ -353,7 +351,9 @@ export default function ProductDetailPage() {
                   <button
                     type="button"
                     className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition hover:bg-slate-200"
-                    onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+                    onClick={() =>
+                      setQuantity((value) => Math.max(1, value - 1))
+                    }
                     aria-label="Decrease quantity"
                   >
                     <Minus className="h-4 w-4" />
@@ -364,7 +364,9 @@ export default function ProductDetailPage() {
                   <button
                     type="button"
                     className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition hover:bg-slate-200"
-                    onClick={() => setQuantity((value) => Math.min(stock || 1, value + 1))}
+                    onClick={() =>
+                      setQuantity((value) => Math.min(stock || 1, value + 1))
+                    }
                     aria-label="Increase quantity"
                   >
                     <Plus className="h-4 w-4" />
@@ -381,7 +383,11 @@ export default function ProductDetailPage() {
                 className="flex-1 rounded-2xl"
               >
                 <ShoppingCart className="mr-2 h-4 w-4" />
-                {cartLoading ? "Adding..." : addedToCart ? "Added to Cart" : "Add to Cart"}
+                {cartLoading
+                  ? "Adding..."
+                  : addedToCart
+                    ? "Added to Cart"
+                    : "Add to Cart"}
               </Button>
 
               <Button
@@ -391,7 +397,9 @@ export default function ProductDetailPage() {
               >
                 <Heart
                   className={`mr-2 h-4 w-4 ${
-                    isWishlisted(product.id) ? "fill-rose-500 text-rose-500" : "text-slate-600"
+                    isWishlisted(product.id)
+                      ? "fill-rose-500 text-rose-500"
+                      : "text-slate-600"
                   }`}
                 />
                 {isWishlisted(product.id) ? "Saved" : "Save"}
@@ -411,11 +419,15 @@ export default function ProductDetailPage() {
             <div className="mt-8 grid gap-3 sm:grid-cols-3">
               <div className="rounded-2xl border border-slate-200 bg-white p-3">
                 <ShieldCheck className="mb-2 h-5 w-5 text-emerald-600" />
-                <p className="text-sm font-bold text-slate-900">Secure Shopping</p>
+                <p className="text-sm font-bold text-slate-900">
+                  Secure Shopping
+                </p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-3">
                 <Truck className="mb-2 h-5 w-5 text-emerald-600" />
-                <p className="text-sm font-bold text-slate-900">Fast Delivery</p>
+                <p className="text-sm font-bold text-slate-900">
+                  Fast Delivery
+                </p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-3">
                 <RotateCcw className="mb-2 h-5 w-5 text-emerald-600" />
@@ -428,7 +440,9 @@ export default function ProductDetailPage() {
         <div className="mt-12 border-t border-slate-200 pt-8">
           <div className="mb-5 flex items-center gap-2">
             <Check className="h-5 w-5 text-emerald-600" />
-            <h2 className="text-xl font-black text-slate-900">Why shoppers love it</h2>
+            <h2 className="text-xl font-black text-slate-900">
+              Why shoppers love it
+            </h2>
           </div>
         </div>
 
@@ -439,7 +453,9 @@ export default function ProductDetailPage() {
         {relatedProducts.length > 0 && (
           <section className="mt-16">
             <div className="mb-6 flex items-center justify-between">
-              <h2 className="text-2xl font-black text-slate-900">You may also like</h2>
+              <h2 className="text-2xl font-black text-slate-900">
+                You may also like
+              </h2>
               <Link
                 href="/shop/products"
                 className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700"
@@ -450,8 +466,14 @@ export default function ProductDetailPage() {
             </div>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {relatedProducts.map((relatedProduct: Product) => (
-                <article key={relatedProduct.id} className="group overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                  <Link href={`/shop/product/${relatedProduct.id}`} className="block">
+                <article
+                  key={relatedProduct.id}
+                  className="group overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                >
+                  <Link
+                    href={`/shop/product/${relatedProduct.id}`}
+                    className="block"
+                  >
                     <div className="relative aspect-square overflow-hidden bg-slate-100">
                       <Image
                         src={getImageUrl(relatedProduct.imageUrl)}

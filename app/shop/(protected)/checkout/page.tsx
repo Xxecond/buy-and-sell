@@ -75,10 +75,18 @@ const paymentOptions: {
     icon: Building2,
     disabled: true,
   },
+
+  {
+    value: "CASH_ON_DELIVERY",
+    label: "Cash On Delivery",
+    description: "Pay when your order is delivered.",
+    icon: Wallet,
+    disabled: false,
+  },
 ];
 
 export default function CheckoutPage() {
-  const { items, cartCount, loading } = useCart();
+  const { items, cartCount, loading, clear } = useCart();
 
   const [deliveryDetails, setDeliveryDetails] = useState<DeliveryDetails>(
     initialDeliveryDetails,
@@ -134,44 +142,37 @@ export default function CheckoutPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-
-    if (processing) {
-      return;
-    }
-
+    if (processing) return;
     if (items.length === 0) {
       setError("Your cart is empty. Add products before checking out.");
       return;
     }
-
     if (hasUnavailableItems) {
       setError(
         "Some products are unavailable or exceed the available stock. Please update your cart.",
       );
       return;
     }
-
     if (!paymentMethod) {
       setError("Please select a payment method.");
       return;
     }
-
     const selectedPaymentOption = paymentOptions.find(
       (option) => option.value === paymentMethod,
     );
-
     if (!selectedPaymentOption || selectedPaymentOption.disabled) {
       setError("This payment method is not available yet.");
       return;
     }
-
-    if (paymentMethod !== "MOBILE_MONEY") {
+    if (
+      paymentMethod !== "MOBILE_MONEY" &&
+      paymentMethod !== "CASH_ON_DELIVERY"
+    ) {
       setError(
-        "Only Mobile Money is available at the moment. Please select Mobile Money.",
+        "Only Mobile Money and Cash on Delivery are available at the moment.",
       );
       return;
     }
-
     if (
       !deliveryDetails.recipientName.trim() ||
       !deliveryDetails.phone.trim() ||
@@ -182,14 +183,11 @@ export default function CheckoutPage() {
       setError("Please complete all delivery details.");
       return;
     }
-
     if (deliveryDetails.phone.trim().length < 7) {
       setError("Please enter a valid phone number.");
       return;
     }
-
     setProcessing(true);
-
     try {
       const order = await createOrder({
         recipientName: deliveryDetails.recipientName.trim(),
@@ -199,26 +197,26 @@ export default function CheckoutPage() {
         region: deliveryDetails.region.trim(),
         paymentMethod,
       });
-
       console.log("Created order:", order);
-
+      // Cash on Delivery must not initialize an online payment.
+      if (paymentMethod === "CASH_ON_DELIVERY") {
+        await clear();
+        window.location.href = `/shop/orders/${order.id}`;
+        return;
+      }
+      // Continue with the existing online payment flow.
       const payment = await initializeMockPayment(order.id);
-
       console.log("Payment response:", payment);
-
       if (!payment.authorizationUrl) {
         throw new Error("Payment authorization URL was not returned.");
       }
-
       window.location.href = payment.authorizationUrl;
     } catch (err: unknown) {
       console.error("Checkout error:", err);
-
       const message =
         err instanceof Error
           ? err.message
           : "We couldn't process your order. Please try again.";
-
       setError(message);
       setProcessing(false);
     }
@@ -397,6 +395,7 @@ export default function CheckoutPage() {
                       pattern="[0-9]*"
                       autoComplete="tel"
                       required
+                      placeholder="+000 000 000 000"
                       value={deliveryDetails.phone}
                       onChange={(event) =>
                         updateDeliveryDetails("phone", event.target.value)
@@ -450,7 +449,7 @@ export default function CheckoutPage() {
                       onChange={(event) =>
                         updateDeliveryDetails("city", event.target.value)
                       }
-                      placeholder="e.g. Accra"
+                      placeholder="e.g. mallam"
                       className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                     />
                   </div>
@@ -747,7 +746,6 @@ export default function CheckoutPage() {
                     {error}
                   </div>
                 )}
-
                 <div className="px-5 pb-6 sm:px-6">
                   <Button
                     type="submit"
@@ -767,7 +765,6 @@ export default function CheckoutPage() {
                       </>
                     )}
                   </Button>
-
                   <Link
                     href="/shop/cart"
                     className="mt-4 flex items-center justify-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
