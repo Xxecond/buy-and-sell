@@ -30,6 +30,7 @@ import { useCategories } from "@/features/category/hooks/useCategories";
 import { Button } from "@/components/ui";
 import SellerHeroCard from "@/components/cards/sellerHeroCard";
 import { getImageUrl } from "@/lib/imageUrl";
+import SaveChangesCard from "@/components/cards/SaveCard";
 
 type ProductImage = {
   id: number;
@@ -674,7 +675,7 @@ export default function EditProductPage() {
                     value={form.title}
                     onChange={handleChange}
                     placeholder="e.g. Classic Leather Watch"
-                    className="block w-full rounded-lg border border-slate-200 p-3 focus:outline-none focus:ring-2 focus:ring-black max-[350px]:p-1 max-[350px]:placeholder:text-sm"
+                    className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                     required
                   />
                 </div>
@@ -694,7 +695,7 @@ export default function EditProductPage() {
                     onChange={handleChange}
                     rows={6}
                     placeholder="Describe the product, condition, features, size, material and anything else buyers should know."
-                    className="w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                    className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                     required
                   />
                 </div>
@@ -729,10 +730,12 @@ export default function EditProductPage() {
                     type="number"
                     min="0"
                     step="0.01"
+                    inputMode="decimal"
+                    autoComplete="off"
                     value={form.price}
                     onChange={handleChange}
                     placeholder="0.00"
-                    className="block w-full rounded-lg border border-slate-200 p-3 focus:outline-none focus:ring-2 focus:ring-black max-[350px]:p-1 max-[350px]:placeholder:text-sm"
+                    className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                     required
                   />
                 </div>
@@ -751,7 +754,7 @@ export default function EditProductPage() {
                     value={form.categoryId}
                     onChange={handleChange}
                     disabled={loadingCategories || saving}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-5 text-sm text-slate-900 outline-none transition focus:ring-2 focus:ring-black disabled:cursor-not-allowed disabled:bg-slate-50"
+                    className="block w-full focus:outline-none border border-black focus:border-2 focus:bordr-black rounded-lg bg-white p-3 font-medium text-gray-900/50"
                     required
                   >
                     <option value="">
@@ -782,10 +785,12 @@ export default function EditProductPage() {
                     type="number"
                     min="0"
                     step="1"
+                    inputMode="numeric"
+                    autoComplete="off"
                     value={form.stock}
                     onChange={handleChange}
                     placeholder="0"
-                    className="block w-full rounded-lg border border-slate-200 p-3 focus:outline-none focus:ring-2 focus:ring-black max-[350px]:p-1 max-[350px]:placeholder:text-sm"
+                    className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                     required
                   />
 
@@ -831,64 +836,31 @@ export default function EditProductPage() {
                 </p>
               </div>
             </section>
-
-            <section className="rounded-2xl bg-slate-900 p-5 text-white shadow-sm sm:p-6">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600">
-                  <Save size={19} />
-                </div>
-
-                <div>
-                  <h2 className="font-bold">
-                    {productStatus === "APPROVED" ||
-                    productStatus === "CHANGES_PENDING"
-                      ? "Submit your changes?"
-                      : "Ready to save your changes?"}
-                  </h2>
-
-                  <p className="mt-1 text-sm leading-5 text-slate-400">
-                    {productStatus === "APPROVED" ||
-                    productStatus === "CHANGES_PENDING"
-                      ? "Your edits will require admin approval before they appear on the live product."
-                      : "Save your updated product information."}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-5 flex flex-col justify-end gap-2 sm:flex-row">
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={() => router.back()}
-                  disabled={saving}
-                  className="w-auto text-white"
-                >
-                  Cancel
-                </Button>
-
-                <Button
-                  type="submit"
-                  disabled={saving}
-                  variant="special"
-                  className="w-auto"
-                >
-                  {saving ? (
-                    <>
-                      <Loader2 size={17} className="animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save size={17} />
-                      {productStatus === "APPROVED" ||
-                      productStatus === "CHANGES_PENDING"
-                        ? "Submit for Review"
-                        : "Save Changes"}
-                    </>
-                  )}
-                </Button>
-              </div>
-            </section>
+            <SaveChangesCard
+              title={
+                productStatus === "APPROVED" ||
+                productStatus === "CHANGES_PENDING"
+                  ? "Submit your change?"
+                  : "Ready to save your changes?"
+              }
+              description={
+                productStatus === "APPROVED" ||
+                productStatus === "CHANGES_PENDING"
+                  ? "Your edits will require admin approval before they appear on the live product."
+                  : "Save your updated product information."
+              }
+              primaryLabel={
+                productStatus === "APPROVED" ||
+                productStatus === "CHANGES_PENDING"
+                  ? "Submit for Review"
+                  : "Save Changes"
+              }
+              onPrimaryAction={() => {
+                document.querySelector("form")?.requestSubmit();
+              }}
+              onCancel={() => router.back()}
+              loading={saving}
+            />
           </div>
         </div>
       </form>

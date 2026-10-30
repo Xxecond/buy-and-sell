@@ -3,12 +3,16 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 
-type HeroSlide = {
+export type HeroSlide = {
   id: number;
   backgroundImageUrl: string | null;
   foregroundImageUrl: string | null;
   displayOrder: number;
   isActive: boolean;
+};
+
+type HeroSliderProps = {
+  slides: HeroSlide[];
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
@@ -25,51 +29,12 @@ function resolveImageUrl(imageUrl: string | null): string | null {
   return `${backendBase}${imageUrl.startsWith("/") ? "" : "/"}${imageUrl}`;
 }
 
-export default function HeroSlider() {
-  const [slides, setSlides] = useState<HeroSlide[]>([]);
+export default function HeroSlider({ slides }: HeroSliderProps) {
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadSlides() {
-      try {
-        const baseUrl = API_URL.replace(/\/$/, "");
-        const endpoint = baseUrl.endsWith("/api")
-          ? `${baseUrl}/hero-slides`
-          : `${baseUrl}/api/hero-slides`;
-
-        const response = await fetch(endpoint, {
-          credentials: "include",
-          cache: "no-store",
-        });
-
-        if (!response.ok) {
-          throw new Error(`Failed to load hero slides: ${response.status}`);
-        }
-
-        const result = await response.json();
-        const activeSlides: HeroSlide[] = (result.data ?? [])
-          .filter((slide: HeroSlide) => slide.isActive)
-          .sort(
-            (a: HeroSlide, b: HeroSlide) => a.displayOrder - b.displayOrder,
-          );
-
-        if (!cancelled) {
-          setSlides(activeSlides);
-          setCurrent(0);
-        }
-      } catch (error) {
-        console.error("Failed to load hero slides:", error);
-      }
-    }
-
-    loadSlides();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    setCurrent(0);
+  }, [slides]);
 
   useEffect(() => {
     if (slides.length <= 1) return;
@@ -84,6 +49,9 @@ export default function HeroSlider() {
   if (slides.length === 0) return null;
 
   const slide = slides[current];
+
+  if (!slide) return null;
+
   const backgroundImage = resolveImageUrl(slide.backgroundImageUrl);
   const foregroundImage = resolveImageUrl(slide.foregroundImageUrl);
 
@@ -110,7 +78,6 @@ export default function HeroSlider() {
             src={foregroundImage}
             alt="Featured foreground"
             fill
-            priority
             sizes="(max-width: 1280px) 100vw, 1280px"
             className="object-contain"
           />

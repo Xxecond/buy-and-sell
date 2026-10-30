@@ -1,3 +1,5 @@
+"use client"
+
 import { useState } from "react";
 import { Mail } from "lucide-react";
 import { Button } from "../ui";

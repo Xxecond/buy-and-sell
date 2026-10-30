@@ -9,10 +9,7 @@ import {
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import {
-  User,
-  AuthContextType,
-} from "./types";
+import { User, AuthContextType } from "@/features/auth/types";
 
 import {
   loginUser,
@@ -88,9 +85,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       await logoutUser();
     } finally {
-      queryClient.removeQueries({ queryKey: queryKeys.auth.currentUser, exact: true });
+      queryClient.removeQueries({
+        queryKey: queryKeys.auth.currentUser,
+        exact: true,
+      });
       queryClient.removeQueries({ queryKey: queryKeys.cart.all, exact: false });
-      queryClient.removeQueries({ queryKey: queryKeys.wishlist.all, exact: false });
+      queryClient.removeQueries({
+        queryKey: queryKeys.wishlist.all,
+        exact: false,
+      });
       setUser(null);
     }
   };
@@ -139,5 +142,3 @@ export const useAuth = () => {
 
   return context;
 };
-
-

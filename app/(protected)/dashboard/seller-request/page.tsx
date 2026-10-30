@@ -459,7 +459,7 @@ export default function SellerRequestPage() {
                         businessType: e.target.value,
                       }))
                     }
-    className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                    className="block w-full rounded-lg border border-black bg-white px-4 py-3 font-medium text-gray-900/50 outline-none focus:border-black focus:ring-2 focus:ring-black "
                   >
                     <option value="">Select a category</option>
                     {[
@@ -490,9 +490,9 @@ export default function SellerRequestPage() {
                     id="phone"
                     type="tel"
                     inputMode="numeric"
-                    pattern="[0-9]*"
+                    autoComplete="off"
                     required
-                    placeholder="+233 24 000 0000"
+                    placeholder="024 123 4567"
                     value={form.phone}
                     onChange={(e) =>
                       setForm((p) => ({
@@ -553,7 +553,7 @@ export default function SellerRequestPage() {
                         description: e.target.value,
                       }))
                     }
-          className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                    className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                   />
                   <p className="mt-1.5 text-xs text-slate-400">
                     Give us enough information to understand what your business

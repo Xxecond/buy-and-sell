@@ -15,6 +15,7 @@ import {
 } from "@/features/product/services/prod";
 
 import { useCategories } from "@/features/category/hooks/useCategories";
+import SaveChangesCard from "@/components/cards/SaveCard";
 
 export default function CreateProductPage() {
   const router = useRouter();
@@ -278,7 +279,7 @@ export default function CreateProductPage() {
                     onChange={handleChange}
                     placeholder="e.g. Premium Leather Backpack"
                     required
-                    className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                    className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                   />
                 </div>
 
@@ -298,7 +299,7 @@ export default function CreateProductPage() {
                     rows={5}
                     placeholder="Describe the product, its features, condition, and other useful details..."
                     required
-                    className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                    className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                   />
                 </div>
 
@@ -317,11 +318,13 @@ export default function CreateProductPage() {
                       type="number"
                       min="0"
                       step="0.01"
+                      inputMode="decimal"
+                      autoComplete="off"
                       value={form.price}
                       onChange={handleChange}
                       placeholder="0.00"
                       required
-                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                      className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                     />
                   </div>
 
@@ -338,14 +341,14 @@ export default function CreateProductPage() {
                       name="stock"
                       type="number"
                       inputMode="numeric"
-                    pattern="[0-9]*"
+                      autoComplete="off"
                       min="0"
                       step="1"
                       value={form.stock}
                       onChange={handleChange}
                       placeholder="0"
                       required
-                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                      className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                     />
                   </div>
                 </div>
@@ -365,7 +368,7 @@ export default function CreateProductPage() {
                     onChange={handleChange}
                     disabled={loadingCategories}
                     required
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 disabled:cursor-not-allowed disabled:bg-slate-50"
+                    className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                   >
                     <option value="">
                       {loadingCategories
@@ -488,7 +491,7 @@ export default function CreateProductPage() {
                       onKeyDown={handleColorKeyDown}
                       placeholder="e.g. Black, White, Navy Blue"
                       disabled={loading}
-                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                      className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                     />
 
                     <Button
@@ -532,37 +535,18 @@ export default function CreateProductPage() {
                 </div>
               </div>
             </div>
-
-            <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => router.back()}
-                disabled={loading}
-                className="w-full sm:w-auto"
-              >
-                Cancel
-              </Button>
-
-              <Button
-                type="submit"
-                variant="special"
-                disabled={loading || loadingCategories}
-                className="w-full sm:w-auto"
-              >
-                {loading ? (
-                  <>
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/25 border-t-white" />
-                    Publishing...
-                  </>
-                ) : (
-                  <>
-                    <Check size={16} />
-                    Publish Product
-                  </>
-                )}
-              </Button>
-            </div>
+            <SaveChangesCard
+              title="Ready to publish your product?"
+              description="Review your product details before publishing. Your product will be submitted for admin approval."
+              primaryLabel="Publish Product"
+              loadingLabel="Publishing..."
+              onPrimaryAction={() =>
+                document.querySelector("form")?.requestSubmit()
+              }
+              onCancel={() => router.back()}
+              loading={loading}
+              disabled={loadingCategories}
+            />
           </form>
         </section>
       </div>

@@ -59,7 +59,6 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
           placeholder="Search products..."
           className="flex-1 border-0 bg-transparent px-0 py-0 shadow-none ring-0 focus-within:ring-0"
         />
-
         <button type="button" onClick={onClose} aria-label="Close search">
           <X size={22} className="text-gray-600" />
         </button>

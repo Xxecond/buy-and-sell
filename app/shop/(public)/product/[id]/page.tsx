@@ -215,19 +215,19 @@ export default function ProductDetailPage() {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12 ">
           <div className="flex flex-col items-center justify-center overflow-hidden">
-              <div className=" relative flex w-full aspect-square min-[570px]:max-[1024px]:w-[30rem] rounded-xl items-center justify-center bg-slate-100">
-                {currentImageUrl ? (
-                  <Image
-                    src={currentImageUrl}
-                    alt={product.title}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                  />
-                ) : (
-                  <Package className="h-14 w-14 text-slate-300" />
-                )}
-              </div>
+            <div className="relative flex w-full aspect-square min-[570px]:max-[1024px]:w-[30rem] rounded-xl items-center justify-center bg-slate-100">
+              {currentImageUrl ? (
+                <Image
+                  src={currentImageUrl}
+                  alt={product.title}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                />
+              ) : (
+                <Package className="h-14 w-14 text-slate-300" />
+              )}
+            </div>
             {productImages.length > 1 && (
               <div className="items-center w-full max-w-xl mt-4 grid grid-cols-4 gap-3">
                 {productImages.map(

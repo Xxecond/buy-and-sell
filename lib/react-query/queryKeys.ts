@@ -4,8 +4,12 @@ export const queryKeys = {
   auth: {
     currentUser: ["auth", "currentUser"] as const,
   },
+  profile: {
+    addresses: ["profile", "addresses"] as const,
+  },
   products: {
-    all: (filters: ProductFilters = {}) => ["products", "all", filters] as const,
+    all: (filters: ProductFilters = {}) =>
+      ["products", "all", filters] as const,
     detail: (id: number) => ["products", "detail", id] as const,
     category: (slug: string) => ["products", "category", slug] as const,
     myProducts: ["products", "my-products"] as const,
@@ -29,7 +33,8 @@ export const queryKeys = {
     seller: ["orders", "seller"] as const,
   },
   seller: {
-    requests: (status?: string) => ["seller", "requests", status ?? "all"] as const,
+    requests: (status?: string) =>
+      ["seller", "requests", status ?? "all"] as const,
     request: ["seller", "request"] as const,
   },
   admin: {

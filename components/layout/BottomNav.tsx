@@ -14,6 +14,8 @@ export default function BottomNav({
 }: BottomNavProps) {
   const pathname = usePathname();
   const { user } = useAuth();
+  console.log("bottomnav",user?.name);
+  
   const { cartCount } = useCart();
   const navItems = [
     { label: "Home", href: "/", icon: Home },

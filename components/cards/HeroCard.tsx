@@ -66,7 +66,7 @@ export default function HeroCard({
           <div className="flex w-fit items-center">{children}</div>
         ) : count !== undefined && count > 0 ? (
           <div className="flex w-fit items-center gap-2 rounded-full border border-emerald-100 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm">
-            <span>
+            <span className="whitespace-nowrap">
               {count} {count === 1 ? countLabel : `${countLabel}s`}
             </span>
           </div>

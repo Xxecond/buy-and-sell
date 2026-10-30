@@ -292,7 +292,6 @@ export default function HeroSectionAdminPage() {
       setMessage(
         result?.message ||
           (editingId
-
             ? "Hero images updated successfully."
             : "Hero images uploaded successfully."),
       );

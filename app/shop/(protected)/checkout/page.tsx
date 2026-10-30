@@ -374,7 +374,7 @@ export default function CheckoutPage() {
                           event.target.value,
                         )
                       }
-                      placeholder="Enter the recipient's full name"
+                      placeholder="Andrews Ampadu"
                       className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                     />
                   </div>
@@ -392,15 +392,14 @@ export default function CheckoutPage() {
                       name="phone"
                       type="tel"
                       inputMode="numeric"
-                      pattern="[0-9]*"
-                      autoComplete="tel"
+                      autoComplete="off"
                       required
-                      placeholder="+000 000 000 000"
+                      placeholder="053 146 7213"
                       value={deliveryDetails.phone}
                       onChange={(event) =>
                         updateDeliveryDetails("phone", event.target.value)
                       }
-                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                      className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                     />
 
                     <p className="mt-2 text-xs leading-5 text-slate-500">
@@ -427,7 +426,7 @@ export default function CheckoutPage() {
                         updateDeliveryDetails("address", event.target.value)
                       }
                       placeholder="House number, street name, or landmark"
-                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                      className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                     />
                   </div>
 
@@ -443,14 +442,14 @@ export default function CheckoutPage() {
                       id="city"
                       name="city"
                       type="text"
-                      autoComplete="address-level2"
+                      autoComplete="off"
                       required
                       value={deliveryDetails.city}
                       onChange={(event) =>
                         updateDeliveryDetails("city", event.target.value)
                       }
                       placeholder="e.g. mallam"
-                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                      className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                     />
                   </div>
 
@@ -473,7 +472,7 @@ export default function CheckoutPage() {
                         updateDeliveryDetails("region", event.target.value)
                       }
                       placeholder="e.g. Greater Accra"
-                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                      className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
                     />
                   </div>
                 </div>

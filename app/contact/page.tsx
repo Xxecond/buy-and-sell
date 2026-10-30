@@ -31,7 +31,7 @@ const contactInfo = [
     title: "Call Us",
     value: "+234 800 000 0000",
     description: "Mon–Fri, 9am–6pm WAT",
-    href: "tel:+2348000000000",
+    href: "0531467213",
   },
   {
     icon: MapPin,

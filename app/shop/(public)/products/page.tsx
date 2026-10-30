@@ -467,7 +467,7 @@ export default function ProductsPage() {
                         />
                       </Link>
 
-                      {!seller  && (
+                      {!seller && (
                         <button
                           type="button"
                           onClick={() => toggleWishlist(product.id)}

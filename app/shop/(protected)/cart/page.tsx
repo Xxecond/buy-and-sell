@@ -20,7 +20,6 @@ import { getImageUrl } from "@/lib/imageUrl";
 import { useCart } from "@/contexts/cart/cartContext";
 import { Button } from "@/components/ui/button";
 import PageHeaderCard from "@/components/cards/HeroCard";
-import HeaderCard from "@/components/cards/AdminHeroCard";
 
 export default function CartPage() {
   const { items, loading, updateItem, removeItem, clear } = useCart();
@@ -176,13 +175,6 @@ export default function CartPage() {
                   <ArrowRight size={17} className="ml-2" />
                 </Button>
               </Link>
-
-              <Link
-                href="/shop/products"
-                className="mt-4 inline-block text-sm font-medium text-slate-500 transition hover:text-emerald-700"
-              >
-                Explore our products
-              </Link>
             </div>
           </div>
         </div>
@@ -218,7 +210,7 @@ export default function CartPage() {
           description="Review your items, check your quantities, and get everything ready for checkout."
           icon={<ShoppingBag size={32} />}
           count={cartCount}
-          countLabel="item"
+          countLabel="items"
           gradient="from-emerald-50 via-white to-teal-50"
           iconBackground="bg-emerald-50"
           iconColor="text-emerald-700"

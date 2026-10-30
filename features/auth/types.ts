@@ -1,10 +1,68 @@
+export type Gender = "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
+
 export type User = {
   id: number;
   email: string;
   name: string;
   role: string;
   status?: string;
+  createdAt?: string;
+
+  // Profile information
+  phone?: string | null;
+  avatar?: string | null;
+  gender?: Gender | null;
+  dateOfBirth?: string | null;
+  isVerified?: boolean;
+};
+
+export type UserAddress = {
+  id: number;
+  userId: number;
+  label: string;
+  recipientName: string;
+  phone: string;
+  addressLine1: string;
+  addressLine2?: string | null;
+  city: string;
+  region: string;
+  postalCode?: string | null;
+  country: string;
+  isDefault: boolean;
   createdAt: string;
+  updatedAt: string;
+};
+
+export type ProfileUpdatePayload = {
+  name?: string;
+  phone?: string | null;
+  gender?: Gender | null;
+  dateOfBirth?: string | null;
+};
+
+export type AddressPayload = {
+  label?: string;
+  recipientName: string;
+  phone: string;
+  addressLine1: string;
+  addressLine2?: string | null;
+  city: string;
+  region: string;
+  postalCode?: string | null;
+  country?: string;
+  isDefault?: boolean;
+};
+
+export type AddressUpdatePayload = Omit<Partial<AddressPayload>, "isDefault">;
+
+export type CheckVerificationResponse = {
+  verified: boolean;
+  user?: User;
+};
+
+export type ResendEmailResponse = {
+  message: string;
+  data: { verificationCheckId: string };
 };
 
 export type LoginResponse = {
@@ -19,12 +77,21 @@ export type SignupResponse = {
   };
 };
 
-export type CheckVerificationResponse = {
-  verified: boolean;
-  user?: User;
-};
+export type AuthContextType = {
+  user: User | null;
+  loading: boolean;
+  setUser: React.Dispatch<React.SetStateAction<User | null>>;
+  refreshUser: () => Promise<User | null>;
 
-export type ResendEmailResponse = {
-  message: string;
-  data: { verificationCheckId: string };
+  login: (email: string, password: string) => Promise<void>;
+
+  signup: (
+    name: string,
+    email: string,
+    password: string,
+  ) => Promise<SignupResponse>;
+
+  resendEmail: (email: string) => Promise<ResendEmailResponse>;
+
+  logout: () => Promise<void>;
 };

@@ -53,7 +53,7 @@ const quickActions = [
   {
     icon: User,
     label: "Profile Settings",
-    href: "/profile",
+    href: "/dashboard/profile",
     desc: "Update your information",
   },
   {
@@ -261,7 +261,10 @@ export default function DashboardPage() {
                     Your recent purchases will appear here once you place your
                     first order.
                   </p>
-                  <Link href="/shop/products" className="mt-5 inline-block">
+                  <Link
+                    href="/shop/products"
+                    className="mt-5 w-full inline-block"
+                  >
                     <Button variant="special">Start Shopping</Button>
                   </Link>
                 </div>
