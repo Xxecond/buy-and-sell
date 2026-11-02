@@ -14,6 +14,7 @@ import {
   Users,
   Sparkles,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 const stats = [
   {
     value: "Growing",
@@ -98,16 +99,17 @@ export default function AboutPage() {
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
                   href="/shop/products"
-                  className="inline-flex items-center justify-center rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-400"
-                >
+                ><Button variant="special" className="">
                   Explore Products
                   <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
                 </Link>
                 <Link
                   href="/contact"
-                  className="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-white/20"
                 >
+                  <Button variant="outline" className="text-white">
                   Talk to Us
+                  </Button>
                 </Link>
               </div>
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-emerald-100/90">
@@ -418,17 +420,18 @@ export default function AboutPage() {
             </div>
             <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
               <Link
-                href="/shop/products"
-                className="inline-flex items-center justify-center rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50"
-              >
-                Start Shopping
+                href="/shop/public/products"
+              ><Button variant="special">
+                <p>Start Shopping</p>
                 <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
               </Link>
               <Link
                 href="/contact"
-                className="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-white/20"
-              >
+                >
+                <Button variant="outline" className="text-white">
                 Contact Us
+                </Button>
               </Link>
             </div>
           </div>

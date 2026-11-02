@@ -1,152 +1,109 @@
+// ============================================================
+// FILE: features/user/services/profile.ts
+// ============================================================
+
 import api from "@/lib/api";
-import {
+import type {
   User,
   UserAddress,
   ProfileUpdatePayload,
   AddressPayload,
   AddressUpdatePayload,
 } from "@/features/auth/types";
-import { AxiosError } from "axios";
 
-const handleApiError = (error: unknown, fallback: string): never => {
-  if (error instanceof AxiosError) {
-    throw (
-      error.response?.data?.message || error.response?.data?.error || fallback
-    );
-  }
-
-  if (typeof error === "string") {
-    throw error;
-  }
-
-  throw fallback;
+export type ProfileAddress = Omit<UserAddress, "country"> & {
+  country?: string;
+  postalCode?: string | null;
 };
 
-// =========================
-// UPDATE PROFILE
-// =========================
+type ApiResponse<T> = {
+  success: boolean;
+  message?: string;
+  data: T;
+};
+
+export const getProfile = async (): Promise<User> => {
+  const response = await api.get<ApiResponse<User>>(
+    "/api/users/profile",
+  );
+
+  return response.data.data;
+};
 
 export const updateProfile = async (
   payload: ProfileUpdatePayload,
 ): Promise<User> => {
-  try {
-    const response = await api.patch("/api/users/me/profile", payload);
+  const response = await api.patch<ApiResponse<User>>(
+    "/api/users/profile",
+    payload,
+  );
 
-    return response.data.data?.user ?? response.data.user;
-  } catch (error) {
-    return handleApiError(error, "Failed to update profile.");
-  }
+  return response.data.data;
 };
 
-// =========================
-// UPLOAD PROFILE PHOTO
-// =========================
+export const uploadProfileAvatar = async (
+  file: File,
+): Promise<{ avatar: string }> => {
+  const formData = new FormData();
+  formData.append("avatar", file);
 
-export const uploadProfilePhoto = async (file: File): Promise<User> => {
-  try {
-    const formData = new FormData();
-    formData.append("avatar", file);
+  const response = await api.post<
+    ApiResponse<{ avatar: string }>
+  >("/api/users/profile/avatar", formData);
 
-    const response = await api.post("/api/users/me/avatar", formData);
-
-    return response.data.data?.user ?? response.data.user;
-  } catch (error) {
-    return handleApiError(error, "Failed to upload profile photo.");
-  }
+  return response.data.data;
 };
 
-// =========================
-// REMOVE PROFILE PHOTO
-// =========================
-
-export const removeProfilePhoto = async (): Promise<User> => {
-  try {
-    const response = await api.delete("/api/users/me/avatar");
-
-    return response.data.data?.user ?? response.data.user;
-  } catch (error) {
-    return handleApiError(error, "Failed to remove profile photo.");
-  }
+export const removeProfileAvatar = async (): Promise<void> => {
+  await api.delete("/api/users/profile/avatar");
 };
 
-// =========================
-// GET ADDRESSES
-// =========================
+export const getProfileAddresses = async (): Promise<ProfileAddress[]> => {
+  const response = await api.get<ApiResponse<ProfileAddress[]>>(
+    "/api/users/profile/addresses",
+  );
 
-export const getAddresses = async (): Promise<UserAddress[]> => {
-  try {
-    const response = await api.get("/api/users/me/addresses");
-
-    return response.data.data?.addresses ?? response.data.addresses ?? [];
-  } catch (error) {
-    return handleApiError(error, "Failed to load addresses.");
-  }
+  return response.data.data;
 };
 
-// =========================
-// CREATE ADDRESS
-// =========================
-
-export const createAddress = async (
+export const createProfileAddress = async (
   payload: AddressPayload,
-): Promise<UserAddress> => {
-  try {
-    const response = await api.post("/api/users/me/addresses", payload);
+): Promise<ProfileAddress> => {
+  const response = await api.post<ApiResponse<ProfileAddress>>(
+    "/api/users/profile/addresses",
+    payload,
+  );
 
-    return response.data.data?.address ?? response.data.address;
-  } catch (error) {
-    return handleApiError(error, "Failed to add address.");
-  }
+  return response.data.data;
 };
 
-// =========================
-// UPDATE ADDRESS
-// =========================
+export const updateProfileAddress = async ({
+  addressId,
+  payload,
+}: {
+  addressId: number;
+  payload: AddressUpdatePayload;
+}): Promise<ProfileAddress> => {
+  const response = await api.patch<ApiResponse<ProfileAddress>>(
+    `/api/users/profile/addresses/${addressId}`,
+    payload,
+  );
 
-export const updateAddress = async (
+  return response.data.data;
+};
+
+export const setDefaultProfileAddress = async (
   addressId: number,
-  payload: AddressUpdatePayload,
-): Promise<UserAddress> => {
-  try {
-    const response = await api.put(
-      `/api/users/me/addresses/${addressId}`,
-      payload,
-    );
+): Promise<ProfileAddress> => {
+  const response = await api.patch<ApiResponse<ProfileAddress>>(
+    `/api/users/profile/addresses/${addressId}/default`,
+  );
 
-    return response.data.data?.address ?? response.data.address;
-  } catch (error) {
-    return handleApiError(error, "Failed to update address.");
-  }
+  return response.data.data;
 };
 
-// =========================
-// DELETE ADDRESS
-// =========================
-
-export const deleteAddress = async (addressId: number) => {
-  try {
-    const response = await api.delete(`/api/users/me/addresses/${addressId}`);
-
-    return response.data;
-  } catch (error) {
-    return handleApiError(error, "Failed to delete address.");
-  }
-};
-
-// =========================
-// SET DEFAULT ADDRESS
-// =========================
-
-export const setDefaultAddress = async (
+export const deleteProfileAddress = async (
   addressId: number,
-): Promise<UserAddress> => {
-  try {
-    const response = await api.patch(
-      `/api/users/me/addresses/${addressId}/default`,
-    );
-
-    return response.data.data?.address ?? response.data.address;
-  } catch (error) {
-    return handleApiError(error, "Failed to set default address.");
-  }
+): Promise<void> => {
+  await api.delete(`/api/users/profile/addresses/${addressId}`);
 };

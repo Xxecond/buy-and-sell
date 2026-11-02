@@ -1,18 +1,16 @@
-export type Gender = "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
+type UserRole = "USER" | "SELLER" | "ADMIN";
 
 export type User = {
   id: number;
   email: string;
   name: string;
-  role: string;
+  role: UserRole;
   status?: string;
   createdAt?: string;
 
   // Profile information
   phone?: string | null;
   avatar?: string | null;
-  gender?: Gender | null;
-  dateOfBirth?: string | null;
   isVerified?: boolean;
 };
 
@@ -36,8 +34,6 @@ export type UserAddress = {
 export type ProfileUpdatePayload = {
   name?: string;
   phone?: string | null;
-  gender?: Gender | null;
-  dateOfBirth?: string | null;
 };
 
 export type AddressPayload = {

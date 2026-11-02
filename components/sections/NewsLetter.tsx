@@ -3,10 +3,14 @@
 import { useState } from "react";
 import { Mail } from "lucide-react";
 import { Button } from "../ui";
+import { useAuth } from "@/contexts/auth/authContext";
 
 export default function Newsletter() {
   const [email, setEmail] = useState("");
+  const {user} = useAuth();
+  const admin =user?.role === "ADMIN";
 
+if(!admin){
   return (
     <section className="mx-auto max-w-7xl px-5 pb-12 lg:px-8">
       <div className="overflow-hidden rounded-3xl bg-emerald-700 px-6 py-8 sm:px-10 lg:flex lg:items-center lg:justify-between">
@@ -30,7 +34,7 @@ export default function Newsletter() {
             placeholder="Your email address"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="min-w-0 flex-1 rounded-xl border-0 bg-white px-4 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-white/50 sm:w-64"
+            className="min-w-0  flex-1 rounded-xl max-[430px]:placeholder:text-sm border-0 bg-white px-4 max-[430px]:px-2 py-1 text-slate-900 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-white/50 sm:w-64"
           />
 
           <Button
@@ -43,4 +47,5 @@ export default function Newsletter() {
       </div>
     </section>
   );
+}
 }

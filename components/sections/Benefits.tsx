@@ -1,8 +1,11 @@
 "use client";
 
 import { Package, ShieldCheck, Truck } from "lucide-react";
+import { useAuth } from "@/contexts/auth/authContext";
 
 export default function Benefits() {
+  const {user} =useAuth();
+  const admin = user?.role === "ADMIN";
   const benefits = [
     {
       icon: Truck,
@@ -20,7 +23,7 @@ export default function Benefits() {
       description: "Discover products from sellers across the marketplace.",
     },
   ];
-
+if(!admin){
   return (
     <section className="border-y border-slate-100 bg-white">
       <div className="mx-auto grid max-w-7xl grid-cols-1 divide-y divide-slate-100 px-5 py-8 sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:px-8">
@@ -45,4 +48,5 @@ export default function Benefits() {
       </div>
     </section>
   );
+}
 }

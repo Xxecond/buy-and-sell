@@ -26,7 +26,7 @@ export default function ProtectedRoute({
       return;
     }
 
-    if (requiredRole && user.role !== requiredRole && user.role !== "ADMIIN") {
+    if (requiredRole && user.role !== requiredRole && user.role !== "ADMIN") {
       router.replace("/");
     }
   }, [user, loading, requiredRole, redirectTo, router]);

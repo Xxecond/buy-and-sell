@@ -200,8 +200,8 @@ export default function CheckoutPage() {
       console.log("Created order:", order);
       // Cash on Delivery must not initialize an online payment.
       if (paymentMethod === "CASH_ON_DELIVERY") {
+      window.location.href = `/shop/orders/${order.id}`;
         await clear();
-        window.location.href = `/shop/orders/${order.id}`;
         return;
       }
       // Continue with the existing online payment flow.

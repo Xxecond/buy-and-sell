@@ -6,7 +6,6 @@ import {
   Heart,
   ShoppingCart,
   ChevronDown,
-  TriangleAlert,
   Package,
   Search,
   X,
@@ -15,7 +14,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 
-import { ProductFilters } from "@/features/product/types";
+import { Product, ProductFilters } from "@/features/product/types";
 
 import { useWishlist } from "@/contexts/wishlist/wishlistContext";
 import { useCart } from "@/contexts/cart/cartContext";
@@ -24,7 +23,7 @@ import { getImageUrl } from "@/lib/imageUrl";
 import { useProducts } from "@/features/product/hooks/useProducts";
 import { useCategories } from "@/features/category/hooks/useCategories";
 import PageHeaderCard from "@/components/cards/HeroCard";
-import { Product } from "@/features/product/types";
+import ProductRating from "@/features/review/components/ProductRating";
 
 type SortValue = "price_asc" | "price_desc" | "newest" | undefined;
 
@@ -52,20 +51,14 @@ const sortOptions: {
 
 export default function ProductsPage() {
   const [search, setSearch] = useState("");
-
   const [selectedCategory, setSelectedCategory] = useState("All");
-
   const [minPrice, setMinPrice] = useState("");
-
   const [maxPrice, setMaxPrice] = useState("");
-
   const [sortBy, setSortBy] = useState("Featured");
-
   const [addedProduct, setAddedProduct] = useState<number | null>(null);
 
   const { addItem } = useCart();
   const { user } = useAuth();
-
   const { toggleWishlist, isWishlisted } = useWishlist();
 
   const selectedSort = sortOptions.find((option) => option.label === sortBy);
@@ -91,13 +84,8 @@ export default function ProductsPage() {
     ? "We couldn't load the products. Please try again."
     : "";
 
-  /*
-   * Add product to cart
-   */
   const sellerId = products[0]?.sellerId;
-
   const loggedInUser = user?.id;
-
   const seller = sellerId === loggedInUser;
 
   const handleAddToCart = async (product: Product) => {
@@ -118,9 +106,6 @@ export default function ProductsPage() {
     }
   };
 
-  /*
-   * Clear filters
-   */
   const clearFilters = () => {
     setSearch("");
     setSelectedCategory("All");
@@ -136,9 +121,6 @@ export default function ProductsPage() {
     maxPrice !== "" ||
     sortBy !== "Featured";
 
-  /*
-   * Category buttons
-   */
   const categoryOptions = [
     {
       id: 0,
@@ -184,7 +166,6 @@ export default function ProductsPage() {
   return (
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-        {/* Header */}
         <PageHeaderCard
           eyebrow="Shop with confidence"
           title="Discover Products"
@@ -291,7 +272,6 @@ export default function ProductsPage() {
 
               {/* Price + Sort */}
               <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
-                {/* Price */}
                 <div>
                   <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-400">
                     Price range
@@ -391,16 +371,13 @@ export default function ProductsPage() {
 
                 <div className="space-y-3 p-3.5 sm:p-4">
                   <div className="h-3.5 w-3/4 animate-pulse rounded bg-slate-100" />
-
                   <div className="h-5 w-1/2 animate-pulse rounded bg-slate-100" />
-
                   <div className="h-10 animate-pulse rounded-xl bg-slate-100" />
                 </div>
               </div>
             ))}
           </div>
         ) : products.length === 0 ? (
-          /* Empty state */
           <div className="rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center shadow-sm sm:py-20">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-slate-50">
               <Package className="h-9 w-9 text-slate-300" />
@@ -428,7 +405,6 @@ export default function ProductsPage() {
             </button>
           </div>
         ) : (
-          /* Products */
           <div>
             <div className="mb-4 flex items-center justify-between">
               <div>
@@ -456,7 +432,7 @@ export default function ProductsPage() {
                     key={product.id}
                     className="group overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"
                   >
-                    <div className="relative aspect-[3/4] lg:aspect-square overflow-hidden bg-slate-100">
+                    <div className="relative aspect-[3/4] overflow-hidden bg-slate-100 lg:aspect-square">
                       <Link href={`/shop/product/${product.id}`}>
                         <Image
                           src={getImageUrl(product.imageUrl)}
@@ -518,6 +494,11 @@ export default function ProductsPage() {
                           </h3>
                         </Link>
                       </div>
+
+                      <ProductRating
+                        rating={Number(product.averageRating ?? 0)}
+                        reviewCount={Number(product.reviewCount ?? 0)}
+                      />
 
                       <div className="flex items-end justify-between gap-3">
                         <div>

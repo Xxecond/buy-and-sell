@@ -1,591 +1,710 @@
 "use client";
 
-import { ChangeEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
 import {
-  ArrowLeft,
-  Camera,
-  CheckCircle2,
-  ChevronRight,
-  CircleUserRound,
-  Loader2,
+  User as UserIcon,
   Mail,
-  MapPin,
   Phone,
   ShieldCheck,
+  CalendarDays,
+  Camera,
+  Pencil,
   Trash2,
-  UserRound,
+  X,
+  Loader2,
+  AlertCircle,
+  Settings,
+  ArrowLeft,
 } from "lucide-react";
 
 import { useAuth } from "@/contexts/auth/authContext";
-import {
-  useRemoveProfilePhoto,
-  useUpdateProfile,
-  useUploadProfilePhoto,
-} from "@/features/profile/hooks/useProfile";
-
-import { Gender, ProfileUpdatePayload } from "@/features/auth/types";
+import { queryKeys } from "@/lib/react-query/queryKeys";
 import { getImageUrl } from "@/lib/imageUrl";
 
-const genderOptions: { label: string; value: Gender }[] = [
-  { label: "Male", value: "MALE" },
-  { label: "Female", value: "FEMALE" },
-  { label: "Other", value: "OTHER" },
-  { label: "Prefer not to say", value: "PREFER_NOT_TO_SAY" },
-];
+import {
+  getProfile,
+  updateProfile,
+  uploadProfileAvatar,
+  removeProfileAvatar,
+} from "@/features/profile/services/profile";
 
-export default function ProfilePage() {
-  const { user } = useAuth();
+import type { ProfileUpdatePayload } from "@/features/auth/types";
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
+import PageHeaderCard from "@/components/cards/HeroCard";
 
-  const updateProfileMutation = useUpdateProfile();
-  const uploadPhotoMutation = useUploadProfilePhoto();
-  const removePhotoMutation = useRemoveProfilePhoto();
+// ============================================================
+// HELPERS
+// ============================================================
 
-  const [form, setForm] = useState({
-    name: "",
-    phone: "",
-    gender: "",
-    dateOfBirth: "",
-  });
+const formatDate = (date?: string) => {
+  if (!date) return "Not available";
 
-  const [preview, setPreview] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const parsedDate = new Date(date);
 
-  useEffect(() => {
-    if (!user) return;
-
-    setForm({
-      name: user.name ?? "",
-      phone: user.phone ?? "",
-      gender: user.gender ?? "",
-      dateOfBirth: user.dateOfBirth
-        ? new Date(user.dateOfBirth).toISOString().slice(0, 10)
-        : "",
-    });
-  }, [user]);
-
-  if (!user) {
-    return (
-      <main className="min-h-screen bg-slate-50 px-5 py-16">
-        <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <CircleUserRound size={42} className="mx-auto text-slate-300" />
-          <h1 className="mt-4 text-xl font-bold text-slate-900">
-            Profile unavailable
-          </h1>
-          <p className="mt-2 text-sm text-slate-500">
-            Please sign in to view your profile information.
-          </p>
-          <Link
-            href="/auth/login"
-            className="mt-6 inline-flex rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700"
-          >
-            Sign in
-          </Link>
-        </div>
-      </main>
-    );
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Not available";
   }
 
-  const avatarUrl = preview || getImageUrl(user.avatar);
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(parsedDate);
+};
 
-  const initials = user.name
-    .split(" ")
-    .filter(Boolean)
+const getInitials = (name?: string) => {
+  if (!name) return "U";
+
+  return name
+    .trim()
+    .split(/\s+/)
     .slice(0, 2)
     .map((part) => part[0])
     .join("")
     .toUpperCase();
+};
 
-  const isSaving =
-    updateProfileMutation.isPending ||
-    uploadPhotoMutation.isPending ||
-    removePhotoMutation.isPending;
+// ============================================================
+// REUSABLE COMPONENTS
+// ============================================================
 
-  const handleChange = (
-    event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) => {
-    const { name, value } = event.target;
+function SectionHeading({
+  eyebrow,
+  title,
+  description,
+  action,
+}: {
+  eyebrow?: string;
+  title: string;
+  description: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        {eyebrow && (
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
+            {eyebrow}
+          </p>
+        )}
 
-    setForm((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
+        <h2 className="mt-1 text-xl font-black text-slate-900 sm:text-2xl">
+          {title}
+        </h2>
+
+        <p className="mt-1 text-sm text-slate-500">{description}</p>
+      </div>
+
+      {action}
+    </div>
+  );
+}
+
+function ProfileField({
+  label,
+  value,
+  icon: Icon,
+}: {
+  label: string;
+  value?: string | null;
+  icon: React.ElementType;
+}) {
+  return (
+    <div className="flex min-w-0 items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-sm">
+        <Icon size={18} />
+      </div>
+
+      <div className="min-w-0">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          {label}
+        </p>
+
+        <p className="mt-1 break-words text-sm font-semibold text-slate-800">
+          {value || "Not provided"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function FormInput({
+  label,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
+  required = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  type?: string;
+  required?: boolean;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-2 block text-sm font-semibold text-slate-700">
+        {label}
+        {required && <span className="ml-1 text-rose-500">*</span>}
+      </span>
+
+      <input
+        type={type}
+        value={value}
+        required={required}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+        className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50"
+      />
+    </label>
+  );
+}
+
+// ============================================================
+// MAIN PAGE
+// ============================================================
+
+export default function ProfilePage() {
+  const queryClient = useQueryClient();
+
+  const { refreshUser } = useAuth();
+
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  const [editingProfile, setEditingProfile] = useState(false);
+
+  const [profileForm, setProfileForm] = useState({
+    name: "",
+    phone: "",
+  });
+
+  const [errorMessage, setErrorMessage] = useState("");
+
+  // ----------------------------------------------------------
+  // PROFILE QUERY
+  // ----------------------------------------------------------
+
+  const {
+    data: profile,
+    isLoading: profileLoading,
+    isError: profileError,
+    refetch: refetchProfile,
+  } = useQuery({
+    queryKey: queryKeys.profile.details,
+    queryFn: getProfile,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // ----------------------------------------------------------
+  // SYNC PROFILE FORM
+  // ----------------------------------------------------------
+
+  useEffect(() => {
+    if (profile) {
+      setProfileForm({
+        name: profile.name || "",
+        phone: profile.phone || "",
+      });
+    }
+  }, [profile]);
+
+  // ----------------------------------------------------------
+  // INVALIDATION
+  // ----------------------------------------------------------
+
+  const refreshProfileData = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.profile.details,
+      }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.auth.currentUser,
+      }),
+    ]);
+
+    await refreshUser();
   };
 
-  const handlePhotoSelection = async (event: ChangeEvent<HTMLInputElement>) => {
+  // ----------------------------------------------------------
+  // UPDATE PROFILE
+  // ----------------------------------------------------------
+
+  const profileMutation = useMutation({
+    mutationFn: (payload: ProfileUpdatePayload) => updateProfile(payload),
+
+    onSuccess: async () => {
+      setEditingProfile(false);
+      setErrorMessage("");
+
+      await refreshProfileData();
+    },
+
+    onError: (error: Error) => {
+      setErrorMessage(error.message || "Unable to update your profile.");
+    },
+  });
+
+  // ----------------------------------------------------------
+  // UPLOAD AVATAR
+  // ----------------------------------------------------------
+
+  const avatarMutation = useMutation({
+    mutationFn: uploadProfileAvatar,
+
+    onSuccess: async () => {
+      setErrorMessage("");
+      await refreshProfileData();
+    },
+
+    onError: (error: Error) => {
+      setErrorMessage(error.message || "Unable to upload your image.");
+    },
+  });
+
+  // ----------------------------------------------------------
+  // REMOVE AVATAR
+  // ----------------------------------------------------------
+
+  const removeAvatarMutation = useMutation({
+    mutationFn: removeProfileAvatar,
+
+    onSuccess: async () => {
+      setErrorMessage("");
+      await refreshProfileData();
+    },
+
+    onError: (error: Error) => {
+      setErrorMessage(error.message || "Unable to remove your image.");
+    },
+  });
+
+  // ----------------------------------------------------------
+  // HANDLERS
+  // ----------------------------------------------------------
+
+  const handleProfileSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMessage("");
+
+    const payload: ProfileUpdatePayload = {
+      name: profileForm.name.trim(),
+      phone: profileForm.phone.trim() || null,
+    };
+
+    profileMutation.mutate(payload);
+  };
+
+  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
 
     if (!file) return;
 
-    setError("");
-    setMessage("");
-
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (!allowedTypes.includes(file.type)) {
-      setError("Please select a JPG, PNG or WebP image.");
+      setErrorMessage("Only JPG, PNG and WebP images are allowed.");
       event.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setError("Your profile photo must not exceed 5 MB.");
+      setErrorMessage("Your image must be smaller than 5MB.");
       event.target.value = "";
       return;
     }
 
-    const objectUrl = URL.createObjectURL(file);
+    setErrorMessage("");
+    avatarMutation.mutate(file);
 
-    setPreview(objectUrl);
-
-    try {
-      await uploadPhotoMutation.mutateAsync(file);
-      setMessage("Profile photo updated successfully.");
-    } catch (err) {
-      setPreview(null);
-      setError(
-        typeof err === "string" ? err : "Unable to upload your profile photo.",
-      );
-    } finally {
-      URL.revokeObjectURL(objectUrl);
-      event.target.value = "";
-    }
+    event.target.value = "";
   };
 
-  const handleRemovePhoto = async () => {
-    if (!user.avatar || removePhotoMutation.isPending) return;
+  const isAvatarUpdating =
+    avatarMutation.isPending || removeAvatarMutation.isPending;
 
-    const confirmed = window.confirm(
-      "Are you sure you want to remove your profile photo?",
+  // ----------------------------------------------------------
+  // LOADING
+  // ----------------------------------------------------------
+
+  if (profileLoading) {
+    return (
+      <main className="min-h-screen bg-slate-50">
+        <div className="mx-auto max-w-7xl px-5 py-8 sm:py-10 lg:px-8">
+          <div className="animate-pulse space-y-6">
+            <div className="h-40 rounded-2xl bg-slate-200" />
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="h-80 rounded-2xl bg-white shadow-sm" />
+              <div className="h-80 rounded-2xl bg-white shadow-sm" />
+            </div>
+          </div>
+        </div>
+      </main>
     );
+  }
 
-    if (!confirmed) return;
+  // ----------------------------------------------------------
+  // ERROR
+  // ----------------------------------------------------------
 
-    setError("");
-    setMessage("");
+  if (profileError || !profile) {
+    return (
+      <main className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-5">
+        <div className="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-50">
+            <AlertCircle size={27} className="text-rose-500" />
+          </div>
 
-    try {
-      await removePhotoMutation.mutateAsync();
-      setPreview(null);
-      setMessage("Profile photo removed successfully.");
-    } catch (err) {
-      setError(
-        typeof err === "string" ? err : "Unable to remove your profile photo.",
-      );
-    }
-  };
+          <h2 className="mt-5 text-xl font-bold text-slate-900">
+            Unable to load your profile
+          </h2>
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+          <p className="mt-2 text-sm leading-6 text-slate-500">
+            Something went wrong while retrieving your account information.
+            Please try again.
+          </p>
 
-    setError("");
-    setMessage("");
+          <button
+            type="button"
+            onClick={() => refetchProfile()}
+            className="mt-6 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
+          >
+            Try again
+          </button>
+        </div>
+      </main>
+    );
+  }
 
-    const payload: ProfileUpdatePayload = {
-      name: form.name.trim(),
-      phone: form.phone.trim() || null,
-      gender: (form.gender || null) as Gender | null,
-      dateOfBirth: form.dateOfBirth || null,
-    };
+  // ----------------------------------------------------------
+  // PAGE
+  // ----------------------------------------------------------
 
-    try {
-      await updateProfileMutation.mutateAsync(payload);
-      setMessage("Your profile information has been updated.");
-    } catch (err) {
-      setError(
-        typeof err === "string" ? err : "Unable to update your profile.",
-      );
-    }
-  };
-
-  const formattedDate = user.createdAt
-    ? new Date(user.createdAt).toLocaleDateString("en-GH", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : "Not available";
+  const avatarUrl = profile.avatar ? getImageUrl(profile.avatar) : null;
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-5xl px-5 py-7 sm:py-10 lg:px-8">
-        {/* Page Header */}
-        <div className="mb-7">
-          <Link
-            href="/dashboard"
-            className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-emerald-700"
-          >
-            <ArrowLeft size={17} />
-            Back to Dashboard
-          </Link>
+      <div className="mx-auto max-w-7xl px-5 py-7 sm:py-10 lg:px-8 lg:py-12">
+        <Link
+          href="/dashboard"
+          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
+        >
+          <ArrowLeft size={16} />
+          Back to Dashboard
+        </Link>
+        {/* PAGE HEADER */}
 
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
-              My Account
-            </p>
+        <PageHeaderCard
+          eyebrow="My Account"
+          title="Profile Settings"
+          description="Manage your personal information and profile photo."
+          icon={<Settings size={29} />}
+          gradient="from-emerald-50 via-white to-teal-50"
+          iconBackground="bg-white/80"
+          iconColor="text-emerald-700"
+          className="mb-8 p-6 sm:p-8 lg:p-10"
+        />
 
-            <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-              Personal Profile
-            </h1>
+        {/* ERROR MESSAGE */}
 
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
-              Manage your personal information and keep your account details up
-              to date.
-            </p>
+        {errorMessage && (
+          <div className="mb-6 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+            <AlertCircle size={18} className="mt-0.5 shrink-0" />
+
+            <p className="flex-1">{errorMessage}</p>
+
+            <button
+              type="button"
+              onClick={() => setErrorMessage("")}
+              aria-label="Dismiss error"
+              className="shrink-0 transition hover:text-rose-900"
+            >
+              <X size={17} />
+            </button>
           </div>
-        </div>
+        )}
 
-        {/* Profile Overview */}
-        <section className="mb-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="h-24 bg-gradient-to-r from-emerald-100 via-white to-teal-100 sm:h-32" />
+        {/* PROFILE AND PERSONAL INFORMATION */}
 
-          <div className="px-5 pb-6 sm:px-7">
-            <div className="-mt-12 flex flex-col gap-5 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex items-end gap-4">
-                <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-emerald-100 shadow-md sm:h-28 sm:w-28">
+        <div className="grid items-start gap-6 lg:grid-cols-3">
+          {/* PROFILE PHOTO */}
+
+          <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm lg:col-span-1">
+            <div className="h-24 bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-500" />
+
+            <div className="px-5 pb-6 sm:px-6">
+              <div className="-mt-12 flex flex-col items-center text-center">
+                <div className="relative h-24 w-24 overflow-hidden rounded-2xl border-4 border-white bg-emerald-50 shadow-sm">
                   {avatarUrl ? (
                     <Image
                       src={avatarUrl}
-                      alt={`${user.name}'s profile photo`}
+                      alt={`${profile.name}'s profile picture`}
                       fill
-                      sizes="112px"
                       unoptimized
+                      sizes="96px"
                       className="object-cover"
                     />
                   ) : (
-                    <span className="text-3xl font-black text-emerald-700">
-                      {initials || "U"}
-                    </span>
+                    <div className="flex h-full w-full items-center justify-center text-2xl font-black text-emerald-700">
+                      {getInitials(profile.name)}
+                    </div>
+                  )}
+
+                  {isAvatarUpdating && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-white">
+                      <Loader2 className="animate-spin" size={24} />
+                    </div>
                   )}
                 </div>
 
-                <div className="min-w-0 pb-1">
-                  <h2 className="truncate text-xl font-black text-slate-900 sm:text-2xl">
-                    {user.name}
-                  </h2>
+                <h2 className="mt-4 text-xl font-black text-slate-900">
+                  {profile.name}
+                </h2>
 
-                  <p className="mt-1 truncate text-sm text-slate-500">
-                    {user.email}
-                  </p>
+                <p className="mt-1 break-all text-sm text-slate-500">
+                  {profile.email}
+                </p>
+
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold capitalize text-emerald-700">
+                    {profile.role?.toLowerCase() || "User"}
+                  </span>
+
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
+                      profile.isVerified
+                        ? "bg-blue-50 text-blue-700"
+                        : "bg-amber-50 text-amber-700"
+                    }`}
+                  >
+                    <ShieldCheck size={13} />
+                    {profile.isVerified ? "Verified" : "Unverified"}
+                  </span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 sm:pb-1">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold capitalize text-emerald-700">
-                  <ShieldCheck size={14} />
-                  {user.role.toLowerCase()}
-                </span>
+              <div className="mt-6 border-t border-slate-100 pt-5">
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={handleAvatarChange}
+                />
 
-                {user.isVerified && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">
-                    <CheckCircle2 size={14} />
-                    Verified
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Photo Actions */}
-            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handlePhotoSelection}
-                className="hidden"
-              />
-
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isSaving}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {uploadPhotoMutation.isPending ? (
-                  <Loader2 size={17} className="animate-spin" />
-                ) : (
-                  <Camera size={17} />
-                )}
-                Change Photo
-              </button>
-
-              {user.avatar && (
                 <button
                   type="button"
-                  onClick={handleRemovePhoto}
-                  disabled={isSaving}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
+                  disabled={isAvatarUpdating}
+                  onClick={() => avatarInputRef.current?.click()}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <Trash2 size={16} />
-                  Remove Photo
+                  {avatarMutation.isPending ? (
+                    <Loader2 size={17} className="animate-spin" />
+                  ) : (
+                    <Camera size={17} />
+                  )}
+
+                  {avatarMutation.isPending ? "Uploading..." : "Change photo"}
                 </button>
-              )}
 
-              <span className="text-xs text-slate-400">
-                JPG, PNG or WebP. Maximum 5 MB.
-              </span>
-            </div>
-          </div>
-        </section>
+                {profile.avatar && (
+                  <button
+                    type="button"
+                    disabled={isAvatarUpdating}
+                    onClick={() => {
+                      if (window.confirm("Remove your profile picture?")) {
+                        removeAvatarMutation.mutate();
+                      }
+                    }}
+                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                  >
+                    {removeAvatarMutation.isPending ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <Trash2 size={16} />
+                    )}
+                    Remove photo
+                  </button>
+                )}
 
-        {/* Feedback */}
-        {message && (
-          <div className="mb-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
-            <CheckCircle2 size={18} />
-            {message}
-          </div>
-        )}
-
-        {error && (
-          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
-            {error}
-          </div>
-        )}
-
-        <div className="grid gap-7 lg:grid-cols-3">
-          {/* Personal Information */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
-            <div className="border-b border-slate-100 px-5 py-5 sm:px-7">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
-                  <UserRound size={20} className="text-emerald-700" />
-                </div>
-
-                <div>
-                  <h2 className="font-bold text-slate-900">
-                    Personal Information
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Update your personal details.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-5 p-5 sm:p-7">
-              {/* Full Name */}
-              <div>
-                <label
-                  htmlFor="name"
-                  className="mb-2 block text-sm font-semibold text-slate-700"
-                >
-                  Full Name
-                </label>
-
-                <input
-                  id="name"
-                  name="name"
-                  type="text"
-                  value={form.name}
-                  onChange={handleChange}
-                  required
-                  maxLength={100}
-                  placeholder="Enter your full name"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
-                />
-              </div>
-
-              {/* Email */}
-              <div>
-                <label
-                  htmlFor="email"
-                  className="mb-2 block text-sm font-semibold text-slate-700"
-                >
-                  Email Address
-                </label>
-
-                <div className="relative">
-                  <Mail
-                    size={17}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-
-                  <input
-                    id="email"
-                    type="email"
-                    value={user.email}
-                    disabled
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm text-slate-500 outline-none"
-                  />
-                </div>
-
-                <p className="mt-2 text-xs text-slate-400">
-                  Your email address cannot be changed here.
+                <p className="mt-3 text-center text-xs leading-5 text-slate-400">
+                  JPG, PNG or WebP. Maximum file size: 5MB.
                 </p>
               </div>
 
-              {/* Phone */}
-              <div>
-                <label
-                  htmlFor="phone"
-                  className="mb-2 block text-sm font-semibold text-slate-700"
-                >
-                  Phone Number
-                </label>
-
-                <div className="relative">
-                  <Phone
-                    size={17}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-
-                  <input
-                    id="phone"
-                    name="phone"
-                    type="tel"
-                    value={form.phone}
-                    onChange={handleChange}
-                    maxLength={20}
-                    placeholder="e.g. 024 123 4567"
-                    className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                {/* Gender */}
-                <div>
-                  <label
-                    htmlFor="gender"
-                    className="mb-2 block text-sm font-semibold text-slate-700"
-                  >
-                    Gender
-                  </label>
-
-                  <select
-                    id="gender"
-                    name="gender"
-                    value={form.gender}
-                    onChange={handleChange}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
-                  >
-                    <option value="">Select gender</option>
-
-                    {genderOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
+              <div className="mt-5 rounded-xl bg-slate-50 p-4">
+                <div className="flex items-center gap-2 text-slate-500">
+                  <CalendarDays size={16} />
+                  <span className="text-xs font-semibold">Member since</span>
                 </div>
 
-                {/* Date of Birth */}
-                <div>
-                  <label
-                    htmlFor="dateOfBirth"
-                    className="mb-2 block text-sm font-semibold text-slate-700"
-                  >
-                    Date of Birth
-                  </label>
-
-                  <input
-                    id="dateOfBirth"
-                    name="dateOfBirth"
-                    type="date"
-                    value={form.dateOfBirth}
-                    max={new Date().toISOString().slice(0, 10)}
-                    onChange={handleChange}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
-                  />
-                </div>
+                <p className="mt-2 text-sm font-bold text-slate-800">
+                  {formatDate(profile.createdAt)}
+                </p>
               </div>
-
-              {/* Submit */}
-              <div className="flex justify-end border-t border-slate-100 pt-5">
-                <button
-                  type="submit"
-                  disabled={isSaving || !form.name.trim()}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {updateProfileMutation.isPending && (
-                    <Loader2 size={17} className="animate-spin" />
-                  )}
-                  Save Changes
-                </button>
-              </div>
-            </form>
+            </div>
           </section>
 
-          {/* Account Information */}
-          <aside className="space-y-6">
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-              <h2 className="font-bold text-slate-900">Account Information</h2>
+          {/* PERSONAL INFORMATION */}
 
-              <div className="mt-5 space-y-4">
-                <div>
-                  <p className="text-xs font-medium text-slate-400">
-                    Account Type
-                  </p>
-                  <p className="mt-1 text-sm font-bold capitalize text-slate-800">
-                    {user.role.toLowerCase()}
-                  </p>
-                </div>
+          <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7 lg:col-span-2">
+            <SectionHeading
+              eyebrow="Account Details"
+              title="Personal Information"
+              description="View and manage the information associated with your account."
+              action={
+                !editingProfile ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileForm({
+                        name: profile.name || "",
+                        phone: profile.phone || "",
+                      });
 
-                <div>
-                  <p className="text-xs font-medium text-slate-400">
-                    Verification Status
-                  </p>
-
-                  <p
-                    className={`mt-1 inline-flex items-center gap-1.5 text-sm font-bold ${
-                      user.isVerified ? "text-emerald-700" : "text-amber-600"
-                    }`}
+                      setEditingProfile(true);
+                      setErrorMessage("");
+                    }}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
                   >
-                    {user.isVerified ? (
-                      <CheckCircle2 size={16} />
-                    ) : (
-                      <ShieldCheck size={16} />
-                    )}
+                    <Pencil size={15} />
+                    Edit details
+                  </button>
+                ) : undefined
+              }
+            />
 
-                    {user.isVerified ? "Verified" : "Not verified"}
-                  </p>
-                </div>
+            {!editingProfile ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <ProfileField
+                  label="Full name"
+                  value={profile.name}
+                  icon={UserIcon}
+                />
 
-                <div>
-                  <p className="text-xs font-medium text-slate-400">
-                    Member Since
-                  </p>
-                  <p className="mt-1 text-sm font-bold text-slate-800">
-                    {formattedDate}
-                  </p>
-                </div>
-              </div>
-            </section>
+                <ProfileField
+                  label="Email address"
+                  value={profile.email}
+                  icon={Mail}
+                />
 
-            {/* Delivery Addresses */}
-            <Link
-              href="/profile/addresses"
-              className="group block rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-emerald-200 hover:shadow-md sm:p-6"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50">
-                  <MapPin size={21} className="text-emerald-700" />
-                </div>
+                <ProfileField
+                  label="Phone number"
+                  value={profile.phone}
+                  icon={Phone}
+                />
 
-                <ChevronRight
-                  size={19}
-                  className="text-slate-400 transition group-hover:translate-x-1 group-hover:text-emerald-700"
+                <ProfileField
+                  label="Account type"
+                  value={profile.role?.toLowerCase() || "User"}
+                  icon={ShieldCheck}
                 />
               </div>
+            ) : (
+              <form onSubmit={handleProfileSubmit} className="space-y-5">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <FormInput
+                    label="Full name"
+                    value={profileForm.name}
+                    onChange={(value) =>
+                      setProfileForm((previous) => ({
+                        ...previous,
+                        name: value,
+                      }))
+                    }
+                    placeholder="Enter your full name"
+                    required
+                  />
 
-              <h3 className="mt-4 font-bold text-slate-900">
-                Delivery Addresses
-              </h3>
+                  <FormInput
+                    label="Phone number"
+                    value={profileForm.phone}
+                    onChange={(value) =>
+                      setProfileForm((previous) => ({
+                        ...previous,
+                        phone: value,
+                      }))
+                    }
+                    placeholder="024 000 0000"
+                    type="tel"
+                  />
+                </div>
 
-              <p className="mt-1 text-sm leading-6 text-slate-500">
-                Manage your saved delivery locations and default address.
-              </p>
+                <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                  <div className="flex items-center gap-2 text-slate-500">
+                    <Mail size={17} />
+                    <span className="text-sm font-semibold">Email address</span>
+                  </div>
 
-              <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-emerald-700">
-                Manage Addresses
-                <ChevronRight size={16} />
-              </span>
-            </Link>
-          </aside>
+                  <p className="mt-2 text-sm font-semibold text-slate-800">
+                    {profile.email}
+                  </p>
+
+                  <p className="mt-1 text-xs text-slate-400">
+                    Your email address cannot be changed here.
+                  </p>
+                </div>
+
+                <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingProfile(false);
+                      setProfileForm({
+                        name: profile.name || "",
+                        phone: profile.phone || "",
+                      });
+                    }}
+                    disabled={profileMutation.isPending}
+                    className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={
+                      profileMutation.isPending || !profileForm.name.trim()
+                    }
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {profileMutation.isPending && (
+                      <Loader2 size={16} className="animate-spin" />
+                    )}
+                    Save changes
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {!editingProfile && (
+              <div className="mt-6 flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
+                <ShieldCheck
+                  size={19}
+                  className="mt-0.5 shrink-0 text-emerald-700"
+                />
+
+                <div>
+                  <p className="text-sm font-bold text-emerald-900">
+                    Account security
+                  </p>
+
+                  <p className="mt-1 text-xs leading-5 text-emerald-800">
+                    Your account is{" "}
+                    {profile.isVerified ? "verified" : "not yet verified"}. Keep
+                    your contact information up to date.
+                  </p>
+                </div>
+              </div>
+            )}
+          </section>
         </div>
       </div>
     </main>

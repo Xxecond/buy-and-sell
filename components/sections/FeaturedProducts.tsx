@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/auth/authContext";
 import { useWishlist } from "@/contexts/wishlist/wishlistContext";
 import { useCart } from "@/contexts/cart/cartContext";
 
-import { ArrowRight, Heart, Package, Star } from "lucide-react";
+import { ArrowRight, Heart, Package } from "lucide-react";
 import { Button } from "../ui";
 import { getImageUrl } from "@/lib/imageUrl";
 import Image from "next/image";
@@ -12,16 +12,15 @@ import Link from "next/link";
 
 import { Product } from "@/features/product/types";
 import { useProducts } from "@/features/product/hooks/useProducts";
+import ProductRating from "@/features/review/components/ProductRating";
 
 export default function FeaturedProducts() {
   const { user } = useAuth();
   const { toggleWishlist, isWishlisted } = useWishlist();
   const { addItem } = useCart();
 
-  // Use cached product data.
   const { data: products = [], isLoading: loading } = useProducts({});
 
-  console.log("Featured Products:", products);
   const loggedInUser = user?.id;
   const sellerId = products[0]?.sellerId;
   const seller = sellerId === loggedInUser;
@@ -174,24 +173,11 @@ export default function FeaturedProducts() {
                   ₵{Number(product.price).toLocaleString("en-GH")}
                 </p>
 
-                <div className="mt-3 flex items-center gap-1 text-xs text-slate-400">
-                  <Star
-                    className={`h-3.5 w-3.5 ${
-                      product.rating
-                        ? "fill-amber-400 text-amber-400"
-                        : "text-slate-300"
-                    }`}
+                <div className="mt-3">
+                  <ProductRating
+                    rating={Number(product.averageRating ?? 0)}
+                    reviewCount={Number(product.reviewCount ?? 0)}
                   />
-
-                  {product.rating ? (
-                    <span className="font-semibold text-slate-700">
-                      {typeof product.rating === "object"
-                        ? Number(product.rating.rating ?? 0).toFixed(1)
-                        : Number(product.rating).toFixed(1)}
-                    </span>
-                  ) : (
-                    <span>No ratings yet</span>
-                  )}
                 </div>
 
                 <div className="mt-3">

@@ -28,6 +28,7 @@ import { getImageUrl } from "@/lib/imageUrl";
 import { useMyProducts } from "@/features/product/hooks/useMyProducts";
 import { queryKeys } from "@/lib/react-query/queryKeys";
 import type { Product } from "@/features/product/types";
+import { Button } from "@/components/ui/button";
 
 type ProductFilter =
   | "ALL"
@@ -470,7 +471,7 @@ export default function SellerProductsPage() {
                   onChange={(event) => setSearchTerm(event.target.value)}
                   placeholder="Search products or categories..."
                   aria-label="Search products or categories"
-                  className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                  className=" w-full bg-white pl-10 pr-3 block focus:outline-none ring-black ring focus:ring-2 p-2  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1 "
                 />
               </div>
             </div>
@@ -519,10 +520,11 @@ export default function SellerProductsPage() {
 
               <Link
                 href="/dashboard/seller/products/new"
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800"
               >
-                <Plus className="h-4 w-4" />
-                Add your first product
+                <Button className="mt-6" variant="special">
+                  <Plus className="h-4 w-4" />
+                  Add your first product
+                </Button>
               </Link>
             </div>
           ) : filteredProducts.length === 0 ? (

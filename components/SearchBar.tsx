@@ -49,7 +49,7 @@ export default function SearchBar({
   return (
     <div
       className={[
-        'flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm transition focus-within:border-emerald-300 focus-within:ring-4 focus-within:ring-emerald-50',
+        'flex items-center gap-3 rounded-xl bg-white px-3.5 py-2.5 shadow-sm transition focus-within:ring-2 focus-within:ring-black',
         compact ? 'gap-2 px-3 py-2' : '',
         className,
       ].join(' ')}>
@@ -67,20 +67,9 @@ export default function SearchBar({
         }}
         placeholder={placeholder}
         className={[
-          'min-w-0 flex-1 bg-transparent text-sm font-medium text-slate-800 outline-none placeholder:text-slate-400',
+          'min-w-0 flex-1 bg-transparent font-medium text-slate-800 outline-none placeholder:text-slate-400',
           inputClassName,
         ].join(' ')} />
-
-      {currentValue.trim().length > 0 && (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={() => handleChange('')}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      )}
-    </div>
+        </div>
   );
 }

@@ -18,6 +18,7 @@ import {
   Store,
   RotateCcw,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 const contactInfo = [
   {
     icon: Mail,
@@ -29,15 +30,15 @@ const contactInfo = [
   {
     icon: Phone,
     title: "Call Us",
-    value: "+234 800 000 0000",
-    description: "Mon–Fri, 9am–6pm WAT",
+    value: "+233 531 467 213",
+    description: "Mon–Fri, 9am–6pm GMT",
     href: "0531467213",
   },
   {
     icon: MapPin,
     title: "Visit Us",
-    value: "123 Commerce Street",
-    description: "Lagos, Nigeria",
+    value: "MacCarthy Hill, 10th avenue",
+    description: "Accra, Ghana",
     href: "#",
   },
 ];
@@ -230,7 +231,7 @@ export default function ContactPage() {
                         id="name"
                         name="name"
                         type="text"
-                        autoComplete="name"
+                        autoComplete="off"
                         required
                         value={formData.name}
                         onChange={(event) =>
@@ -240,7 +241,7 @@ export default function ContactPage() {
                           })
                         }
                         placeholder="Your full name"
-                        className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                        className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                       />
                     </div>
                     <div>
@@ -263,8 +264,8 @@ export default function ContactPage() {
                             email: event.target.value,
                           })
                         }
-                        placeholder="you@example.com"
-                        className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                        placeholder="andrewsampadu9@gmail.com"
+                        className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                       />
                     </div>
                   </div>
@@ -288,7 +289,7 @@ export default function ContactPage() {
                         })
                       }
                       placeholder="What is your message about?"
-                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                     />
                   </div>
                   <div>
@@ -311,19 +312,19 @@ export default function ContactPage() {
                         })
                       }
                       placeholder="Tell us how we can help..."
-                      className="w-full resize-y rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                     />
                   </div>
-                  <button
+                  <Button
+                  variant="special"
                     type="submit"
-                    className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-3.5 font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus:outline-none focus:ring-4 focus:ring-emerald-500/20"
                   >
                     Send Message
                     <ArrowRight
                       size={18}
                       className="transition group-hover:translate-x-1"
                     />
-                  </button>
+                  </Button>
                   <p className="text-center text-xs leading-5 text-gray-500">
                     Please provide accurate contact details so we can get back
                     to you.

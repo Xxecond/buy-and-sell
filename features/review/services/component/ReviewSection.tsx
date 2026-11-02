@@ -255,7 +255,7 @@ export default function ReviewSection({ productId }: ReviewSectionProps) {
             rows={4}
             maxLength={2000}
             disabled={submitting}
-            className="w-full resize-none rounded-xl border border-gray-200 bg-white p-3 text-sm outline-none transition focus:border-emerald-600 disabled:opacity-60"
+            className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
           />
           <div className="mt-1 text-right text-xs text-gray-400">
             {comment.length}/2000

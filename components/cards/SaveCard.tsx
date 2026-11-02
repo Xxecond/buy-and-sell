@@ -15,7 +15,7 @@ type SaveChangesCardProps = {
   loading?: boolean;
   loadingLabel?: string;
   disabled?: boolean;
-  primaryVariant?: "default" | "special";
+  primaryVariant?: "default" | "secondary";
   className?: string;
 };
 
@@ -30,7 +30,7 @@ export default function SaveChangesCard({
   loading = false,
   loadingLabel = "Saving...",
   disabled = false,
-  primaryVariant = "special",
+  primaryVariant = "secondary",
   className = "",
 }: SaveChangesCardProps) {
   return (
@@ -68,11 +68,11 @@ export default function SaveChangesCard({
         </Button>
         {onCancel && (
           <Button
-            variant="outline"
+            variant="secOutline"
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="w-auto text-white"
+            className="w-auto"
           >
             {cancelLabel}
           </Button>

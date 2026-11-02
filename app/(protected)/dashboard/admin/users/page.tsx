@@ -452,7 +452,7 @@ export default function AdminUsersPage() {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search name or email..."
                   aria-label="Search users by name or email"
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                  className=" w-full bg-white pl-10 pr-3 block focus:outline-none ring-black ring focus:ring-2 p-2  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1 "
                 />
               </div>
 

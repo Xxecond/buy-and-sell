@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import {
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Clock,
@@ -136,6 +137,13 @@ export default function OrdersPage() {
   return (
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-7xl px-5 py-7 sm:py-10 lg:px-8 lg:py-12">
+        <Link
+            href="/dashboard"
+            className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
+          >
+            <ArrowLeft size={16} />
+            Back to Dashboard
+          </Link>
         <PageHeaderCard
           eyebrow="Shopping Activity"
           title="My Orders"
@@ -215,15 +223,16 @@ export default function OrdersPage() {
             <h2 className="mt-4 text-xl font-bold text-slate-900">
               No orders yet
             </h2>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 mb-5 text-sm text-slate-600">
               Start shopping to see your purchases here.
             </p>
             <Link
               href="/shop/products"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
             >
+              <Button  variant="special" >
               Browse products
               <ArrowRight size={16} />
+              </Button>
             </Link>
           </section>
         ) : null}
@@ -238,20 +247,16 @@ export default function OrdersPage() {
               return (
                 <article
                   key={order.id}
-                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
                 >
-                  <div className="border-b border-slate-100 bg-slate-50 px-5 py-4 sm:px-6">
-                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <p className="text-sm font-bold text-slate-800">
+                  {/* Order Header */}
+                  <div className="border-b border-slate-100 bg-slate-50 px-4 py-4 sm:px-6">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <p className="text-sm font-bold text-slate-900">
                             Order #{order.id}
                           </p>
-                          <span
-                            className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${paymentStatus.className}`}
-                          >
-                            {paymentStatus.label}
-                          </span>
                           <span
                             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusDetails.className}`}
                           >
@@ -259,34 +264,34 @@ export default function OrdersPage() {
                             {statusDetails.label}
                           </span>
                         </div>
-                        <p className="mt-2 text-xs text-slate-500">
-                          Placed on {formatDate(order.createdAt)}
+                        <p className="mt-1.5 text-xs text-slate-500">
+                          {formatDate(order.createdAt)}
                         </p>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3">
-                        <Link
-                          href={`/shop/orders/${order.id}`}
-                          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:border-emerald-200 hover:text-emerald-700"
-                        >
-                          View details
-                          <ArrowRight size={15} />
-                        </Link>
-                      </div>
+                      <Link
+                        href={`/shop/orders/${order.id}`}
+                        className="inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:border-emerald-200 hover:text-emerald-700"
+                      >
+                        View details
+                        <ArrowRight size={15} />
+                      </Link>
                     </div>
                   </div>
-                  <div className="space-y-5 p-5 sm:p-6">
-                    <div className="grid gap-3 rounded-xl border border-slate-100 bg-white p-4 sm:grid-cols-2">
+                  {/* Order Content */}
+                  <div className="space-y-5 p-4 sm:p-6">
+                    {/* Payment Information */}
+                    <div className="grid grid-cols-1 gap-4 rounded-xl border border-slate-100 bg-slate-50/70 p-4 sm:grid-cols-2 lg:grid-cols-3">
                       <div>
-                        <p className="text-xs font-medium text-slate-500">
-                          Payment Method
+                        <p className="text-[11px] font-medium text-slate-500">
+                          Payment method
                         </p>
                         <p className="mt-1 text-sm font-semibold text-slate-900">
                           {formatPaymentMethod(order.paymentMethod)}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs font-medium text-slate-500">
-                          Payment Status
+                        <p className="text-[11px] font-medium text-slate-500">
+                          Payment status
                         </p>
                         <p
                           className={`mt-1 text-sm font-semibold ${
@@ -296,21 +301,30 @@ export default function OrdersPage() {
                           }`}
                         >
                           {order.paymentStatus?.toUpperCase() === "PAID"
-                            ? "Payment completed"
+                            ? "Paid"
                             : order.paymentMethod?.toUpperCase() ===
                                 "CASH_ON_DELIVERY"
-                              ? "Pay when your order is delivered"
+                              ? "Pay on delivery"
                               : "Awaiting payment"}
                         </p>
                       </div>
+                      <div className="hidden lg:block">
+                        <p className="text-[11px] font-medium text-slate-500">
+                          Order date
+                        </p>
+                        <p className="mt-1 text-sm font-semibold text-slate-900">
+                          {formatDate(order.createdAt)}
+                        </p>
+                      </div>
                     </div>
-                    <div className="space-y-4">
+                    {/* Ordered Products */}
+                    <div className="space-y-3">
                       {order.items.map((item) => (
                         <div
                           key={item.id}
-                          className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center"
+                          className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:gap-4"
                         >
-                          <div className="relative h-20 w-20 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 sm:h-20 sm:w-20">
                             <Image
                               src={getImageUrl(item.product.imageUrl)}
                               alt={item.product.title}
@@ -320,14 +334,17 @@ export default function OrdersPage() {
                             />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold text-slate-900">
+                            <p className="line-clamp-2 text-sm font-semibold text-slate-900">
                               {item.product.title}
                             </p>
                           </div>
-                          <div className="flex items-center gap-2 sm:flex-col sm:items-end">
-                            <span className="text-xs text-slate-500">
-                              Qty: {item.quantity}
-                            </span>
+                          <div className="shrink-0 text-right">
+                            <p className="text-xs font-medium text-slate-500">
+                              Qty
+                            </p>
+                            <p className="mt-1 text-sm font-semibold text-slate-800">
+                              {item.quantity}
+                            </p>
                           </div>
                         </div>
                       ))}

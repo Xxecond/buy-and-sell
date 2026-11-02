@@ -17,6 +17,7 @@ import { useSellerRequest } from "@/features/seller/hooks/useSellerRequest";
 import { deleteProduct } from "@/features/product/services/prod";
 import { getImageUrl } from "@/lib/imageUrl";
 import SellerHeroCard from "@/components/cards/sellerHeroCard";
+import { Button } from "@/components/ui/button";
 export default function SellerDashboardPage() {
   const { user } = useAuth();
   const {
@@ -208,10 +209,11 @@ export default function SellerDashboardPage() {
             </p>
             <Link
               href="/dashboard/seller/products"
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
             >
+              <Button className="mt-5" variant="special">
               Manage Products
               <ArrowRight size={16} />
+              </Button>
             </Link>
           </div>
         ) : (

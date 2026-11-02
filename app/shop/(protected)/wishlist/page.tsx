@@ -10,6 +10,7 @@ import {
   Trash2,
   ArrowRight,
   Package,
+  ArrowLeft,
 } from "lucide-react";
 
 import { useWishlistQuery } from "@/features/wishlist/hooks/useWishlistQuery";
@@ -44,6 +45,13 @@ export default function WishlistPage() {
     return (
       <main className="min-h-screen bg-slate-50">
         <div className="mx-auto max-w-7xl px-5 py-8 sm:py-10 lg:px-8 lg:py-12">
+          <Link
+            href="/dashboard"
+            className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
+          >
+            <ArrowLeft size={16} />
+            Back to Dashboard
+          </Link>
           {/* Header skeleton */}
           <div className="mb-8 overflow-hidden rounded-2xl bg-white p-6 shadow-sm sm:p-8">
             <div className="flex items-center gap-4">
@@ -81,6 +89,13 @@ export default function WishlistPage() {
   return (
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-7xl px-5 py-7 sm:py-10 lg:px-8 lg:py-12">
+        <Link
+          href="/dashboard"
+          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
+        >
+          <ArrowLeft size={16} />
+          Back to Dashboard
+        </Link>
         {/* Page Header */}
         <section className="relative mb-8 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 shadow-sm sm:p-8 lg:mb-10">
           {/* Decorative background */}

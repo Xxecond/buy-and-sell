@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+
 import {
   Package,
   User,
@@ -41,7 +41,7 @@ const quickActions = [
   {
     icon: MapPin,
     label: "Addresses",
-    href: "/profile/addresses",
+    href: "/dashboard/addresses",
     desc: "Manage delivery addresses",
   },
   {
@@ -366,12 +366,11 @@ export default function DashboardPage() {
                 <p className="mt-1 text-sm leading-6 text-slate-400">
                   Manage users, sellers, products, and platform activity.
                 </p>
-                <Link
-                  href="/dashboard/admin"
-                  className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
-                >
-                  Go to Admin Panel
-                  <ArrowRight size={16} />
+                <Link href="/dashboard/admin">
+                  <Button variant="special" className="mt-5 ">
+                    Go to Admin Panel
+                    <ArrowRight size={16} />
+                  </Button>
                 </Link>
               </section>
             )}
@@ -390,12 +389,11 @@ export default function DashboardPage() {
                 <p className="mt-1 text-sm leading-6 text-emerald-100">
                   Manage your products, orders, and seller activity.
                 </p>
-                <Link
-                  href="/dashboard/seller"
-                  className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-bold text-emerald-700 transition hover:bg-emerald-50"
-                >
-                  Go to Seller Dashboard
-                  <ArrowRight size={16} />
+                <Link href="/dashboard/seller">
+                  <Button variant="secondary" className="mt-5">
+                    Go to Seller Dashboard
+                    <ArrowRight size={16} />
+                  </Button>
                 </Link>
               </section>
             )}

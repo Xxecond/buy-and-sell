@@ -23,6 +23,7 @@ import {
 import HeaderCard from "@/components/cards/AdminHeroCard";
 
 import { getImageUrl } from "@/lib/imageUrl";
+import { Button } from "@/components/ui/button";
 
 type Product = {
   id: number;
@@ -265,10 +266,11 @@ export default function AdminProductsPage() {
 
           <Link
             href="/dashboard"
-            className="mx-auto mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
           >
+            <Button className="mt-6" variant="special">
             Back to Dashboard
             <ArrowRight size={16} />
+            </Button>
           </Link>
         </section>
       ) : (

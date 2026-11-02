@@ -16,6 +16,7 @@ import { useProducts } from "@/features/product/hooks/useProducts";
 import type { Product } from "@/features/product/types";
 import { getImageUrl } from "@/lib/imageUrl";
 import HeaderStat from "@/components/cards/NavHeroCard";
+import { useAuth } from "@/contexts/auth/authContext";
 
 const getProductImage = (product: Product): string => {
   const primaryImage = product.images?.find((image) => image.isPrimary);
@@ -78,6 +79,7 @@ export default function NewArrivalsPage() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [sortBy, setSortBy] = useState("Newest First");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const {user} = useAuth();
 
   const {
     data: products = [],
@@ -86,6 +88,9 @@ export default function NewArrivalsPage() {
   } = useProducts({
     sort: "newest",
   });
+
+
+  const seller = products[0]?.sellerId;
 
   const categories = useMemo(() => {
     const uniqueCategories = new Set<string>();
@@ -347,8 +352,7 @@ export default function NewArrivalsPage() {
                     <span className="absolute left-3 top-3 rounded-full bg-emerald-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
                       New
                     </span>
-
-                    <button
+                    {user && !seller && (<button
                       type="button"
                       onClick={(event) => {
                         event.preventDefault();
@@ -358,7 +362,7 @@ export default function NewArrivalsPage() {
                       aria-label="Add to wishlist"
                     >
                       <Heart size={17} />
-                    </button>
+                    </button>)}
                   </Link>
 
                   <div
