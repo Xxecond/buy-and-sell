@@ -99,7 +99,7 @@ export default function AboutPage() {
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
                   href="/shop/products"
-                ><Button variant="special" className="">
+                ><Button variant="secondary" className="">
                   Explore Products
                   <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
@@ -107,7 +107,7 @@ export default function AboutPage() {
                 <Link
                   href="/contact"
                 >
-                  <Button variant="outline" className="text-white">
+                  <Button variant="secOutline" className="text-white">
                   Talk to Us
                   </Button>
                 </Link>
@@ -421,7 +421,7 @@ export default function AboutPage() {
             <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
               <Link
                 href="/shop/public/products"
-              ><Button variant="special">
+              ><Button variant="secondary">
                 <p>Start Shopping</p>
                 <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
@@ -429,7 +429,7 @@ export default function AboutPage() {
               <Link
                 href="/contact"
                 >
-                <Button variant="outline" className="text-white">
+                <Button variant="secOutline" className="text-white">
                 Contact Us
                 </Button>
               </Link>

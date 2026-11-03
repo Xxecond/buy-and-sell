@@ -1,35 +1,44 @@
+import api from "@/lib/api";
 import type { HeroSlide } from "@/components/sections/HeroSlider";
+import { AxiosError } from "axios";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
-
-function getHeroSlidesEndpoint() {
-  const baseUrl = API_URL.replace(/\/$/, "");
-
-  return baseUrl.endsWith("/api")
-    ? `${baseUrl}/hero-slides`
-    : `${baseUrl}/api/hero-slides`;
-}
-
-export async function getHeroSlides(): Promise<HeroSlide[]> {
+export const getHeroSlides = async (): Promise<HeroSlide[]> => {
   try {
-    const response = await fetch(getHeroSlidesEndpoint(), {
-      cache: "no-store",
-    });
+    console.log("========== HERO DEBUG ==========");
+    console.log("API BASE URL:", api.defaults.baseURL);
+    console.log("HERO REQUEST URL:", `${api.defaults.baseURL}/api/hero-slides`);
 
-    if (!response.ok) {
-      console.error(
-        `Failed to load hero slides: ${response.status}`,
-      );
-      return [];
-    }
+    const response = await api.get<{ data: HeroSlide[] }>("/api/hero-slides");
 
-    const result = await response.json();
+    console.log("HERO RESPONSE STATUS:", response.status);
+    console.log("HERO RESPONSE DATA:", response.data);
 
-    return ((result.data ?? []) as HeroSlide[])
+    const slides = (response.data.data ?? [])
       .filter((slide) => slide.isActive)
       .sort((a, b) => a.displayOrder - b.displayOrder);
-  } catch (error) {
-    console.error("Failed to load hero slides:", error);
+
+    console.log("TOTAL SLIDES RECEIVED:", response.data.data?.length);
+    console.log("ACTIVE SLIDES:", slides.length);
+    console.log("FINAL HERO SLIDES:", slides);
+
+    console.log("========== END HERO DEBUG ==========");
+
+    return slides;
+  } catch (error: unknown) {
+    console.error("========== HERO ERROR ==========");
+
+    console.error("ERROR:", error);
+
+    if (error instanceof AxiosError) {
+      console.error("ERROR MESSAGE:", error.message);
+      console.error("ERROR URL:", error.config?.url);
+      console.error("ERROR BASE URL:", error.config?.baseURL);
+      console.error("ERROR STATUS:", error.response?.status);
+      console.error("ERROR RESPONSE:", error.response?.data);
+    }
+
+    console.error("========== END HERO ERROR ==========");
+
     return [];
   }
-}
+};

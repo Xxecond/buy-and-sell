@@ -21,6 +21,7 @@ function resolveImageUrl(imageUrl: string | null): string | null {
   if (!imageUrl) return null;
 
   if (/^https?:\/\//i.test(imageUrl)) {
+    console.log("passed.");
     return imageUrl;
   }
 
@@ -31,6 +32,7 @@ function resolveImageUrl(imageUrl: string | null): string | null {
 
 export default function HeroSlider({ slides }: HeroSliderProps) {
   const [current, setCurrent] = useState(0);
+  console.log("passed_2.");
 
   useEffect(() => {
     setCurrent(0);
@@ -51,10 +53,10 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
   const slide = slides[current];
 
   if (!slide) return null;
-
+  console.log("passe_3");
   const backgroundImage = resolveImageUrl(slide.backgroundImageUrl);
   const foregroundImage = resolveImageUrl(slide.foregroundImageUrl);
-
+  console.log("BACKGROUND_IMAGE", backgroundImage);
   return (
     <section className="w-full" aria-label="Featured images">
       {backgroundImage && (

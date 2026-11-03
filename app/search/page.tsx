@@ -136,7 +136,7 @@ function SearchContent() {
                   handleSearchSubmit(query);
                 }
               }}
-              className="min-w-0 flex-1 bg-transparent text-sm font-medium text-slate-800 outline-none placeholder:text-slate-400 sm:text-base"
+                 className="min-w-0 flex-1 bg-transparent text-sm font-medium text-slate-800 outline-none placeholder:text-slate-400 sm:text-base"
             />
 
             {hasQuery && (

@@ -35,17 +35,21 @@ export default function SaveChangesCard({
 }: SaveChangesCardProps) {
   return (
     <section
-      className={`rounded-2xl bg-slate-900 p-5 text-white shadow-sm sm:p-6 ${className}`}
+      className={`rounded-2xl bg-emerald-700 p-6 text-white shadow-sm ${className}`}
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10">
           {icon ?? <Save size={19} />}
         </div>
+
         <div>
           <h2 className="font-bold">{title}</h2>
-          <p className="mt-1 text-sm leading-5 text-slate-400">{description}</p>
+          <p className="mt-1 text-sm leading-5 text-emerald-100">
+            {description}
+          </p>
         </div>
       </div>
+
       <div className="mt-5 flex flex-col justify-end gap-2 sm:flex-row">
         <Button
           type="button"
@@ -66,6 +70,7 @@ export default function SaveChangesCard({
             </>
           )}
         </Button>
+
         {onCancel && (
           <Button
             variant="secOutline"

@@ -368,7 +368,7 @@ export default function CreateProductPage() {
                     onChange={handleChange}
                     disabled={loadingCategories}
                     required
-                    className="block w-full rounded-lg p-3 focus:outline-none ring ring-black focus:ring-2 focus:ring-black"
+                    className="block w-full rounded-lg border border-black bg-white px-4 py-3 font-medium text-gray-900/50 outline-none focus:border-black focus:ring-2 focus:ring-black"
                   >
                     <option value="">
                       {loadingCategories
