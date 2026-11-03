@@ -1,51 +1,55 @@
 import api from "@/lib/api";
 import type { HeroSlide } from "@/components/sections/HeroSlider";
-import { AxiosError } from "axios";
 
-export const getHeroSlides = async (): Promise<HeroSlide[]> => {
+export async function getHeroSlides(): Promise<HeroSlide[]> {
+  console.log("========== HERO SLIDES DEBUG ==========");
+
   try {
-    console.log("========== HERO DEBUG START ==========");
+    console.log("API Base URL:", api.defaults.baseURL);
+    console.log("Request URL:", "/api/hero-slides");
 
-    console.log("API BASE URL:", api.defaults.baseURL);
-    console.log("REQUEST ENDPOINT:", "/api/hero-slides");
-    console.log("FULL REQUEST URL:", `${api.defaults.baseURL}/api/hero-slides`);
-    console.log("SERVER SIDE:", typeof window === "undefined");
+    const response = await api.get("/api/hero-slides", {
+      headers: {
+        "Cache-Control": "no-cache",
+      },
+    });
 
-    const response = await api.get<{ data: HeroSlide[] }>("/api/hero-slides");
+    console.log("Response status:", response.status);
+    console.log("Response data:", response.data);
 
-    console.log("RESPONSE STATUS:", response.status);
-    console.log("RESPONSE DATA:", response.data);
+    const allSlides = (response.data?.data ?? []) as HeroSlide[];
 
-    const receivedSlides = response.data.data ?? [];
+    console.log("Total slides:", allSlides.length);
 
-    console.log("TOTAL SLIDES:", receivedSlides.length);
+    allSlides.forEach((slide) => {
+      console.log(`Slide ${slide.id}:`, {
+        isActive: slide.isActive,
+        backgroundImageUrl: slide.backgroundImageUrl,
+        foregroundImageUrl: slide.foregroundImageUrl,
+        displayOrder: slide.displayOrder,
+      });
+    });
 
-    const activeSlides = receivedSlides
+    const activeSlides = allSlides
       .filter((slide) => slide.isActive)
       .sort((a, b) => a.displayOrder - b.displayOrder);
 
-    console.log("ACTIVE SLIDES:", activeSlides.length);
-    console.log("FINAL SLIDES:", activeSlides);
+    console.log("Active slides:", activeSlides.length);
+    console.log("Final slides:", activeSlides);
 
-    console.log("========== HERO DEBUG SUCCESS ==========");
+    console.log("========== END HERO SLIDES DEBUG ==========");
 
     return activeSlides;
-  } catch (error: unknown) {
-    console.error("========== HERO DEBUG FAILED ==========");
+  } catch (error: any) {
+    console.error("========== HERO SLIDES ERROR ==========");
 
-    console.error("ERROR:", error);
+    console.error("Message:", error.message);
+    console.error("Request URL:", error.config?.baseURL, error.config?.url);
+    console.error("Response status:", error.response?.status);
+    console.error("Response data:", error.response?.data);
 
-    if (error instanceof AxiosError) {
-      console.error("ERROR MESSAGE:", error.message);
-      console.error("ERROR CODE:", error.code);
-      console.error("ERROR URL:", error.config?.url);
-      console.error("ERROR BASE URL:", error.config?.baseURL);
-      console.error("ERROR STATUS:", error.response?.status);
-      console.error("ERROR RESPONSE:", error.response?.data);
-    }
-
-    console.error("========== END HERO DEBUG ==========");
+    console.error("========== END HERO ERROR ==========");
 
     return [];
   }
-};
+}
