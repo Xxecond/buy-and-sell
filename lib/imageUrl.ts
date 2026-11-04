@@ -11,10 +11,6 @@ const getApiBase = () => {
     return DEFAULT_API_BASE;
   }
 
-  if (configured === "/api") {
-    return "";
-  }
-
   if (configured.startsWith("/")) {
     return "";
   }
@@ -37,12 +33,11 @@ export const getImageUrl = (imageUrl?: string | null) => {
     return normalized;
   }
 
-  const base = getApiBase();
+  const backendBase =
+    process.env.NEXT_PUBLIC_BACKEND_URL?.trim() ||
+    (typeof window !== "undefined" ? "" : DEFAULT_API_BASE);
 
-  if (base) {
-    const path = normalized.startsWith("/") ? normalized : `/${normalized}`;
-    return `${base}${path}`;
-  }
+  const path = normalized.startsWith("/") ? normalized : `/${normalized}`;
 
-  return normalized.startsWith("/") ? normalized : `/${normalized}`;
+  return backendBase ? `${backendBase.replace(/\/+$/, "")}${path}` : path;
 };
