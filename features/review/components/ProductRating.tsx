@@ -42,30 +42,29 @@ export default function ProductRating({
   }
 
   return (
-    <div className="mb-3 flex max-[500px]:flex-col min-[640px]:max-[722px]:flex-col min-[640px]:max-[722px]:items-start max-[500px]:items-start items-center gap-2">
+    <div className="mb-3 flex max-[500px]:flex-col max-[500px]:gap-0 min-[640px]:max-[722px]:flex-col min-[640px]:max-[722px]:items-start min-[640px]:max-[722px]:gap-0 max-[500px]:items-start items-center gap-2">
       <div className="flex gap-2 justify-center">
-      <div className="flex gap-0.5">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <Star
-            key={star}
-            size={16}
-            className={
-              star <= Math.round(rating)
-                ? "fill-yellow-400 text-yellow-400"
-                : "text-gray-300"
-            }
-          />
-        ))}
-      </div>
-      <span className="text-sm font-semibold text-gray-700">
-        {rating.toFixed(1)}
-      </span>
+        <div className="flex gap-0.5">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <Star
+              key={star}
+              size={16}
+              className={
+                star <= Math.round(rating)
+                  ? "fill-yellow-400 text-yellow-400"
+                  : "text-gray-300"
+              }
+            />
+          ))}
+        </div>
+        <span className="text-sm font-semibold text-gray-700">
+          {rating.toFixed(1)}
+        </span>
       </div>
       <div className="md:flex flex-col">
-
-      <span className="text-sm text-gray-500">
-        ({reviewCount} {reviewCount === 1 ? "review" : "reviews"})
-      </span>
+        <span className="text-sm text-gray-500">
+          ({reviewCount} {reviewCount === 1 ? "review" : "reviews"})
+        </span>
       </div>
     </div>
   );
