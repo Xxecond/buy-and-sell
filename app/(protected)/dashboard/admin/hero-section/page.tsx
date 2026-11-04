@@ -28,6 +28,39 @@ type HeroSlide = {
   id: number;
   backgroundImageUrl: string | null;
   foregroundImageUrl: string | null;
+  heading: string | null;
+  description: string | null;
+  buttonText: string | null;
+  buttonLink: string | null;
+  textPosition: string;
+  verticalPosition: string;
+  textAlignment: string;
+  textColor: string;
+  headingSize: string;
+};
+
+type HeroSettings = {
+  heading: string;
+  description: string;
+  buttonText: string;
+  buttonLink: string;
+  textPosition: "left" | "center" | "right";
+  verticalPosition: "top" | "center" | "bottom";
+  textAlignment: "left" | "center" | "right";
+  textColor: string;
+  headingSize: "small" | "medium" | "large" | "extra-large";
+};
+
+const DEFAULT_SETTINGS: HeroSettings = {
+  heading: "",
+  description: "",
+  buttonText: "",
+  buttonLink: "",
+  textPosition: "left",
+  verticalPosition: "center",
+  textAlignment: "left",
+  textColor: "#ffffff",
+  headingSize: "large",
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -37,6 +70,18 @@ const inputClass =
 
 const sectionCardClass =
   "rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7";
+
+const textInputClass =
+  "block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
+
+const labelClass = "mb-2 block text-sm font-semibold text-slate-700";
+
+const headingSizeClasses = {
+  small: "text-xl sm:text-2xl",
+  medium: "text-2xl sm:text-3xl",
+  large: "text-3xl sm:text-4xl",
+  "extra-large": "text-4xl sm:text-5xl",
+};
 
 function getApiBase() {
   if (!API_URL) {
@@ -89,6 +134,8 @@ export default function HeroSectionAdminPage() {
   const [backgroundPreview, setBackgroundPreview] = useState("");
   const [foregroundPreview, setForegroundPreview] = useState("");
 
+  const [settings, setSettings] = useState<HeroSettings>(DEFAULT_SETTINGS);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -122,6 +169,28 @@ export default function HeroSectionAdminPage() {
     void fetchSlides();
   }, [fetchSlides]);
 
+  useEffect(() => {
+    return () => {
+      if (backgroundPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(backgroundPreview);
+      }
+
+      if (foregroundPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(foregroundPreview);
+      }
+    };
+  }, [backgroundPreview, foregroundPreview]);
+
+  function updateSetting<K extends keyof HeroSettings>(
+    key: K,
+    value: HeroSettings[K],
+  ) {
+    setSettings((previous) => ({
+      ...previous,
+      [key]: value,
+    }));
+  }
+
   function clearFileInputs() {
     const backgroundInput = document.getElementById(
       "backgroundImage",
@@ -141,6 +210,7 @@ export default function HeroSectionAdminPage() {
     setForegroundFile(null);
     setBackgroundPreview("");
     setForegroundPreview("");
+    setSettings(DEFAULT_SETTINGS);
     setError("");
     setMessage("");
 
@@ -160,6 +230,22 @@ export default function HeroSectionAdminPage() {
     setForegroundPreview(
       slide.foregroundImageUrl ? resolveImageUrl(slide.foregroundImageUrl) : "",
     );
+
+    setSettings({
+      heading: slide.heading ?? "",
+      description: slide.description ?? "",
+      buttonText: slide.buttonText ?? "",
+      buttonLink: slide.buttonLink ?? "",
+      textPosition: (slide.textPosition ||
+        "left") as HeroSettings["textPosition"],
+      verticalPosition: (slide.verticalPosition ||
+        "center") as HeroSettings["verticalPosition"],
+      textAlignment: (slide.textAlignment ||
+        "left") as HeroSettings["textAlignment"],
+      textColor: slide.textColor || "#ffffff",
+      headingSize: (slide.headingSize ||
+        "large") as HeroSettings["headingSize"],
+    });
 
     clearFileInputs();
     setError("");
@@ -277,6 +363,10 @@ export default function HeroSectionAdminPage() {
         formData.append("foregroundImage", foregroundFile);
       }
 
+      Object.entries(settings).forEach(([key, value]) => {
+        formData.append(key, value);
+      });
+
       const endpoint = editingId
         ? getHeroEndpoint(`/admin/${editingId}`)
         : getHeroEndpoint("/admin");
@@ -292,15 +382,15 @@ export default function HeroSectionAdminPage() {
       setMessage(
         result?.message ||
           (editingId
-            ? "Hero images updated successfully."
-            : "Hero images uploaded successfully."),
+            ? "Hero slide updated successfully."
+            : "Hero slide created successfully."),
       );
 
       resetForm();
       await fetchSlides();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to save hero images.",
+        err instanceof Error ? err.message : "Unable to save hero slide.",
       );
     } finally {
       setSaving(false);
@@ -335,12 +425,32 @@ export default function HeroSectionAdminPage() {
     }
   }
 
+  const previewAlignment = {
+    left: "text-left",
+    center: "text-center",
+    right: "text-right",
+  }[settings.textAlignment];
+
+  const previewHorizontalPosition = {
+    left: "justify-start",
+    center: "justify-center",
+    right: "justify-end",
+  }[settings.textPosition];
+
+  const previewVerticalPosition = {
+    top: "items-start",
+    center: "items-center",
+    bottom: "items-end",
+  }[settings.verticalPosition];
+
+  const hasPreviewImage = Boolean(backgroundPreview || foregroundPreview);
+
   return (
     <div className="min-h-full space-y-7">
       <HeaderCard
         icon={LayoutDashboard}
         title="Homepage Hero Images"
-        description="Upload and manage the background and foreground images displayed in your homepage hero slider."
+        description="Manage your homepage banners, images, text, and promotional buttons."
         rightContent={
           <div className="hidden shrink-0 sm:block">
             <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm">
@@ -349,7 +459,7 @@ export default function HeroSectionAdminPage() {
               </p>
 
               <p className="mt-2 text-sm font-semibold text-white">
-                Image Management
+                Hero Management
               </p>
             </div>
           </div>
@@ -397,7 +507,7 @@ export default function HeroSectionAdminPage() {
         </div>
       )}
 
-      {/* Image Upload Form */}
+      {/* Hero Form */}
       <section className={sectionCardClass}>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -411,17 +521,17 @@ export default function HeroSectionAdminPage() {
 
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                {editingId !== null ? "Update Images" : "Upload Images"}
+                {editingId !== null ? "Edit Hero Slide" : "New Hero Slide"}
               </p>
 
               <h2 className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">
-                {editingId !== null ? "Edit Hero Images" : "Add Hero Images"}
+                {editingId !== null ? "Update Hero Slide" : "Create Hero Slide"}
               </h2>
 
               <p className="mt-1 text-sm text-slate-500">
                 {editingId !== null
                   ? `Editing slide #${editingId}`
-                  : "Select a background image, foreground image, or both."}
+                  : "Configure your images and promotional content."}
               </p>
             </div>
           </div>
@@ -438,115 +548,434 @@ export default function HeroSectionAdminPage() {
           )}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid gap-5 lg:grid-cols-2">
-            {/* Background Image */}
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 sm:p-5">
-              <div className="mb-4 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
-                  <ImageIcon size={18} className="text-emerald-700" />
-                </div>
+        <form onSubmit={handleSubmit} className="space-y-8">
+          {/* Images */}
+          <div>
+            <div className="mb-4">
+              <h3 className="text-sm font-bold text-slate-900">Hero Images</h3>
 
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Background Image
-                  </h3>
-
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    The image behind your hero content.
-                  </p>
-                </div>
-              </div>
-
-              <input
-                id="backgroundImage"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(event) => handleFileChange(event, "background")}
-                className={inputClass}
-              />
-
-              <p className="mt-2 text-xs leading-5 text-slate-400">
-                JPG, PNG, or WebP. Maximum size: 5 MB.
+              <p className="mt-1 text-xs text-slate-500">
+                Upload a background, foreground, or both. Images are optional
+                when updating an existing slide.
               </p>
-
-              {backgroundPreview && (
-                <div className="mt-4 aspect-4/3  max-w-md">
-                  <Image
-                    src={backgroundPreview}
-                    alt="Background image preview"
-                    width={960}
-                    height={320}
-                    unoptimized
-                    className="w-full rounded-xl border border-slate-200 bg-white object-cover"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => clearImage("background")}
-                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:text-red-700"
-                  >
-                    <X size={13} />
-                    Clear selection
-                  </button>
-                </div>
-              )}
             </div>
 
-            {/* Foreground Image */}
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 sm:p-5">
-              <div className="mb-4 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50">
-                  <ImageIcon size={18} className="text-purple-600" />
+            <div className="grid gap-5 lg:grid-cols-2">
+              {/* Background Image */}
+              <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 sm:p-5">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
+                    <ImageIcon size={18} className="text-emerald-700" />
+                  </div>
+
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Background Image
+                    </h3>
+
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      The main banner background.
+                    </p>
+                  </div>
                 </div>
 
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Foreground Image
-                  </h3>
+                <input
+                  id="backgroundImage"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) => handleFileChange(event, "background")}
+                  className={inputClass}
+                />
 
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    The image layered over your banner.
-                  </p>
-                </div>
+                <p className="mt-2 text-xs leading-5 text-slate-400">
+                  JPG, PNG, or WebP. Maximum size: 5 MB.
+                </p>
+
+                {backgroundPreview && (
+                  <div className="mt-4 max-w-md">
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-slate-200 bg-white">
+                      <Image
+                        src={backgroundPreview}
+                        alt="Background image preview"
+                        fill
+                        unoptimized
+                        sizes="(max-width: 768px) 100vw, 50vw"
+                        className="object-cover"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => clearImage("background")}
+                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:text-red-700"
+                    >
+                      <X size={13} />
+                      Clear selection
+                    </button>
+                  </div>
+                )}
               </div>
 
-              <input
-                id="foregroundImage"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(event) => handleFileChange(event, "foreground")}
-                className={inputClass}
-              />
+              {/* Foreground Image */}
+              <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 sm:p-5">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50">
+                    <ImageIcon size={18} className="text-purple-600" />
+                  </div>
 
-              <p className="mt-2 text-xs leading-5 text-slate-400">
-                JPG, PNG, or WebP. Transparent PNG images are supported.
-              </p>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Foreground Image
+                    </h3>
 
-              {foregroundPreview && (
-                <div className="mt-4 aspect-square  max-w-md">
-                  <Image
-                    src={foregroundPreview}
-                    alt="Foreground image preview"
-                    width={960}
-                    height={320}
-                    unoptimized
-                    className="w-full rounded-xl border border-slate-200 bg-white object-contain"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => clearImage("foreground")}
-                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:text-red-700"
-                  >
-                    <X size={13} />
-                    Clear selection
-                  </button>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      An optional image layered over the background.
+                    </p>
+                  </div>
                 </div>
-              )}
+
+                <input
+                  id="foregroundImage"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) => handleFileChange(event, "foreground")}
+                  className={inputClass}
+                />
+
+                <p className="mt-2 text-xs leading-5 text-slate-400">
+                  JPG, PNG, or WebP. Transparent PNG images are supported.
+                </p>
+
+                {foregroundPreview && (
+                  <div className="mt-4 max-w-md">
+                    <div className="relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-white">
+                      <Image
+                        src={foregroundPreview}
+                        alt="Foreground image preview"
+                        fill
+                        unoptimized
+                        sizes="(max-width: 768px) 100vw, 50vw"
+                        className="object-contain"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => clearImage("foreground")}
+                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:text-red-700"
+                    >
+                      <X size={13} />
+                      Clear selection
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
+          {/* Text Content */}
+          <div className="border-t border-slate-100 pt-6">
+            <div className="mb-5">
+              <h3 className="text-base font-bold text-slate-900">
+                Hero Content
+              </h3>
+
+              <p className="mt-1 text-sm text-slate-500">
+                Add the text and call-to-action displayed over your banner.
+              </p>
+            </div>
+
+            <div className="grid gap-5">
+              <div>
+                <label htmlFor="heading" className={labelClass}>
+                  Heading
+                </label>
+
+                <input
+                  id="heading"
+                  type="text"
+                  maxLength={150}
+                  value={settings.heading}
+                  onChange={(event) =>
+                    updateSetting("heading", event.target.value)
+                  }
+                  placeholder="Discover Your Style"
+                  className={textInputClass}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="description" className={labelClass}>
+                  Description
+                </label>
+
+                <textarea
+                  id="description"
+                  rows={3}
+                  maxLength={500}
+                  value={settings.description}
+                  onChange={(event) =>
+                    updateSetting("description", event.target.value)
+                  }
+                  placeholder="Explore our latest collection of fashion and lifestyle essentials."
+                  className={textInputClass}
+                />
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="buttonText" className={labelClass}>
+                    Button Text
+                  </label>
+
+                  <input
+                    id="buttonText"
+                    type="text"
+                    maxLength={50}
+                    value={settings.buttonText}
+                    onChange={(event) =>
+                      updateSetting("buttonText", event.target.value)
+                    }
+                    placeholder="Shop Now"
+                    className={textInputClass}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="buttonLink" className={labelClass}>
+                    Button Link
+                  </label>
+
+                  <input
+                    id="buttonLink"
+                    type="text"
+                    maxLength={2048}
+                    value={settings.buttonLink}
+                    onChange={(event) =>
+                      updateSetting("buttonLink", event.target.value)
+                    }
+                    placeholder="/shop or https://example.com"
+                    className={textInputClass}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Text Positioning */}
+          <div className="border-t border-slate-100 pt-6">
+            <div className="mb-5">
+              <h3 className="text-base font-bold text-slate-900">
+                Text Positioning
+              </h3>
+
+              <p className="mt-1 text-sm text-slate-500">
+                Control where your hero content appears on the banner.
+              </p>
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label htmlFor="textPosition" className={labelClass}>
+                  Horizontal Position
+                </label>
+
+                <select
+                  id="textPosition"
+                  value={settings.textPosition}
+                  onChange={(event) =>
+                    updateSetting(
+                      "textPosition",
+                      event.target.value as HeroSettings["textPosition"],
+                    )
+                  }
+                  className={textInputClass}
+                >
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="verticalPosition" className={labelClass}>
+                  Vertical Position
+                </label>
+
+                <select
+                  id="verticalPosition"
+                  value={settings.verticalPosition}
+                  onChange={(event) =>
+                    updateSetting(
+                      "verticalPosition",
+                      event.target.value as HeroSettings["verticalPosition"],
+                    )
+                  }
+                  className={textInputClass}
+                >
+                  <option value="top">Top</option>
+                  <option value="center">Center</option>
+                  <option value="bottom">Bottom</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="textAlignment" className={labelClass}>
+                  Text Alignment
+                </label>
+
+                <select
+                  id="textAlignment"
+                  value={settings.textAlignment}
+                  onChange={(event) =>
+                    updateSetting(
+                      "textAlignment",
+                      event.target.value as HeroSettings["textAlignment"],
+                    )
+                  }
+                  className={textInputClass}
+                >
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="headingSize" className={labelClass}>
+                  Heading Size
+                </label>
+
+                <select
+                  id="headingSize"
+                  value={settings.headingSize}
+                  onChange={(event) =>
+                    updateSetting(
+                      "headingSize",
+                      event.target.value as HeroSettings["headingSize"],
+                    )
+                  }
+                  className={textInputClass}
+                >
+                  <option value="small">Small</option>
+                  <option value="medium">Medium</option>
+                  <option value="large">Large</option>
+                  <option value="extra-large">Extra Large</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="textColor" className={labelClass}>
+                  Text Colour
+                </label>
+
+                <div className="flex h-11 items-center gap-3 rounded-xl border border-slate-200 px-3">
+                  <input
+                    id="textColor"
+                    type="color"
+                    value={settings.textColor}
+                    onChange={(event) =>
+                      updateSetting("textColor", event.target.value)
+                    }
+                    className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent"
+                  />
+
+                  <span className="text-sm font-medium text-slate-600">
+                    {settings.textColor.toUpperCase()}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Live Preview */}
+          <div className="border-t border-slate-100 pt-6">
+            <div className="mb-5">
+              <h3 className="text-base font-bold text-slate-900">
+                Live Preview
+              </h3>
+
+              <p className="mt-1 text-sm text-slate-500">
+                Preview how your banner content and positioning will appear.
+              </p>
+            </div>
+
+            <div className="relative isolate flex aspect-[16/7] min-h-[220px] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slate-700 to-slate-950 sm:min-h-[300px]">
+              {backgroundPreview && (
+                <Image
+                  src={backgroundPreview}
+                  alt="Hero background preview"
+                  fill
+                  unoptimized
+                  sizes="100vw"
+                  className="absolute inset-0 -z-20 object-cover"
+                />
+              )}
+
+              {hasPreviewImage && (
+                <div className="absolute inset-0 -z-10 bg-black/20" />
+              )}
+
+              {foregroundPreview && (
+                <div className="pointer-events-none absolute inset-y-0 right-0 z-0 flex w-1/2 items-center justify-center">
+                  <div className="relative h-full w-full">
+                    <Image
+                      src={foregroundPreview}
+                      alt="Hero foreground preview"
+                      fill
+                      unoptimized
+                      sizes="50vw"
+                      className="object-contain"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div
+                className={`relative z-10 flex w-full p-5 sm:p-10 ${previewHorizontalPosition} ${previewVerticalPosition}`}
+              >
+                <div
+                  className={`max-w-[65%] space-y-3 sm:max-w-[55%] ${previewAlignment}`}
+                  style={{ color: settings.textColor }}
+                >
+                  {settings.heading && (
+                    <h2
+                      className={`font-extrabold leading-tight ${headingSizeClasses[settings.headingSize]}`}
+                    >
+                      {settings.heading}
+                    </h2>
+                  )}
+
+                  {settings.description && (
+                    <p className="text-xs leading-relaxed sm:text-base">
+                      {settings.description}
+                    </p>
+                  )}
+
+                  {settings.buttonText && (
+                    <span className="inline-flex rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-md sm:text-sm">
+                      {settings.buttonText}
+                    </span>
+                  )}
+
+                  {!settings.heading &&
+                    !settings.description &&
+                    !settings.buttonText && (
+                      <p className="text-sm opacity-70">
+                        Your hero content will appear here.
+                      </p>
+                    )}
+                </div>
+              </div>
+            </div>
+
+            <p className="mt-2 text-xs text-slate-400">
+              Preview is an approximation. Final appearance may vary slightly
+              across screen sizes.
+            </p>
+          </div>
+
+          {/* Actions */}
           <div className="flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row">
             <button
               type="submit"
@@ -562,8 +991,8 @@ export default function HeroSectionAdminPage() {
               {saving
                 ? "Saving..."
                 : editingId !== null
-                  ? "Save Image Changes"
-                  : "Upload Hero Images"}
+                  ? "Save Slide Changes"
+                  : "Create Hero Slide"}
             </button>
 
             <button
@@ -592,7 +1021,7 @@ export default function HeroSectionAdminPage() {
             </h2>
 
             <p className="mt-1 text-sm text-slate-500">
-              Preview, update, or delete your existing hero images.
+              Preview, edit, or delete your homepage banners.
             </p>
           </div>
 
@@ -616,8 +1045,9 @@ export default function HeroSectionAdminPage() {
             <p className="text-sm font-bold text-slate-900">
               {slides.length} {slides.length === 1 ? "slide" : "slides"}
             </p>
+
             <p className="mt-0.5 text-xs text-slate-500">
-              Manage the images associated with your homepage banners.
+              Manage your homepage banners and their content.
             </p>
           </div>
         </div>
@@ -649,8 +1079,7 @@ export default function HeroSectionAdminPage() {
             </h3>
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-              Upload your first background or foreground image using the form
-              above.
+              Create your first homepage banner using the form above.
             </p>
           </div>
         ) : (
@@ -666,7 +1095,7 @@ export default function HeroSectionAdminPage() {
                       Background
                     </p>
 
-                    <div className="relative flex aspect-4/3 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white ">
+                    <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white">
                       {slide.backgroundImageUrl ? (
                         <Image
                           src={resolveImageUrl(slide.backgroundImageUrl)}
@@ -687,7 +1116,7 @@ export default function HeroSectionAdminPage() {
                       Foreground
                     </p>
 
-                    <div className="relative flex aspect-4/3 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white ">
+                    <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white">
                       {slide.foregroundImageUrl ? (
                         <Image
                           src={resolveImageUrl(slide.foregroundImageUrl)}
@@ -704,13 +1133,23 @@ export default function HeroSectionAdminPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="mt-1 text-xs text-slate-500">
+                <div className="space-y-3 p-5">
+                  <div>
+                    <p className="text-xs text-slate-500">
                       Slide ID: {slide.id}
                     </p>
 
-                    <p className="mt-1 text-xs text-slate-500">
+                    <h3 className="mt-1 font-bold text-slate-900">
+                      {slide.heading || "Untitled hero slide"}
+                    </h3>
+
+                    {slide.description && (
+                      <p className="mt-1 line-clamp-2 text-sm text-slate-500">
+                        {slide.description}
+                      </p>
+                    )}
+
+                    <p className="mt-2 text-xs text-slate-500">
                       {slide.backgroundImageUrl
                         ? "Background uploaded"
                         : "No background image"}
@@ -721,14 +1160,14 @@ export default function HeroSectionAdminPage() {
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
                     <button
                       type="button"
                       onClick={() => startEditing(slide)}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
                     >
                       <Pencil size={14} />
-                      Edit Images
+                      Edit Slide
                     </button>
 
                     <button
@@ -760,14 +1199,14 @@ export default function HeroSectionAdminPage() {
 
         <div>
           <h3 className="text-sm font-bold text-slate-900">
-            Hero Image Management
+            Hero Slide Management
           </h3>
 
           <p className="mt-1 text-xs leading-5 text-slate-500">
-            Upload a background image, a foreground image, or both. When editing
-            an existing slide, only the images you select will be sent as
-            replacements. Clearing a preview does not delete an image already
-            saved on the server.
+            Manage images, promotional text, buttons, and positioning
+            independently. When editing a slide, you can update its content
+            without uploading new images. Clearing an image preview does not
+            delete an image already saved on the server.
           </p>
         </div>
       </div>

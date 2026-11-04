@@ -13,6 +13,13 @@ const nextConfig: NextConfig = {
 
       {
         protocol: "http",
+        hostname: "buy-and-sell-backend-0mcf.onrender.com",
+        port: "5000",
+        pathname: "/uploads/**",
+      },
+
+      {
+        protocol: "http",
         hostname: "127.0.0.1",
         port: "5000",
         pathname: "/uploads/**",
@@ -31,7 +38,6 @@ const nextConfig: NextConfig = {
         port: "5000",
         pathname: "/uploads/**",
       },
-
 
       {
         protocol: "http",
@@ -60,7 +66,12 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  allowedDevOrigins: ["172.20.10.2", "172.20.10.7", "10.74.86.131", "10.107.241.131"],
+  allowedDevOrigins: [
+    "172.20.10.2",
+    "172.20.10.7",
+    "10.74.86.131",
+    "10.107.241.131",
+  ],
   async rewrites() {
     const apiBase = process.env.NEXT_PUBLIC_API_URL?.trim();
 
