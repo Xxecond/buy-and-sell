@@ -324,12 +324,6 @@ export default function ProductDetailPage() {
                 reviewCount={reviews.length}
                 loading={reviewsLoading}
               />
-
-              <span className="text-sm text-slate-500">
-                {reviews.length > 0
-                  ? `${reviews.length} reviews`
-                  : "No reviews yet"}
-              </span>
             </div>
 
             <div className="mt-6 flex items-baseline gap-3">

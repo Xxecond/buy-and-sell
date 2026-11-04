@@ -8,12 +8,15 @@ import {
   updateReview,
   deleteReview,
 } from "@/features/review/services/rev";
+import { useProduct } from "@/features/product/hooks/useProduct";
 import { useProductReviews } from "../../hooks/useProductReviews";
 type ReviewSectionProps = {
   productId: number;
 };
 export default function ReviewSection({ productId }: ReviewSectionProps) {
   const { user } = useAuth();
+  const { data: product } = useProduct(productId);
+  const seller = product?.sellerId === user?.id;
   // New review form
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
@@ -233,7 +236,7 @@ export default function ReviewSection({ productId }: ReviewSectionProps) {
         </div>
       )}
       {/* Create Review Form */}
-      {user && (
+      {user && !seller && (
         <div className="mb-10 rounded-2xl border border-gray-100 bg-gray-50 p-5">
           <h3 className="mb-1 font-semibold text-gray-800">Leave a Review</h3>
           <p className="mb-4 text-sm text-gray-500">
@@ -296,9 +299,9 @@ export default function ReviewSection({ productId }: ReviewSectionProps) {
         <div className="rounded-2xl border border-dashed border-gray-200 p-8 text-center">
           <Star size={36} className="mx-auto mb-3 text-gray-300" />
           <p className="font-medium text-gray-700">No reviews yet</p>
-          <p className="mt-1 text-sm text-gray-500">
+          {!seller && (<p className="mt-1 text-sm text-gray-500">
             Be the first person to review this product.
-          </p>
+          </p>)}
         </div>
       ) : (
         <div className="space-y-5">

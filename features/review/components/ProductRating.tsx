@@ -29,14 +29,14 @@ export default function ProductRating({
 
   if (reviewCount === 0) {
     return (
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-3 md:flex items-center gap-2 ">
         <div className="flex gap-0.5">
           {[1, 2, 3, 4, 5].map((star) => (
             <Star key={star} size={16} className="text-gray-300" />
           ))}
         </div>
 
-        <span className="text-sm text-gray-500">No reviews yet</span>
+        <span className="text-sm text-gray-500 ">No reviews yet</span>
       </div>
     );
   }
