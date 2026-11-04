@@ -4,7 +4,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   Heart,
-  Star,
   Grid,
   List,
   Loader2,
@@ -79,7 +78,7 @@ export default function NewArrivalsPage() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [sortBy, setSortBy] = useState("Newest First");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const {user} = useAuth();
+  const { user } = useAuth();
 
   const {
     data: products = [],
@@ -88,7 +87,6 @@ export default function NewArrivalsPage() {
   } = useProducts({
     sort: "newest",
   });
-
 
   const seller = products[0]?.sellerId;
 
@@ -352,17 +350,19 @@ export default function NewArrivalsPage() {
                     <span className="absolute left-3 top-3 rounded-full bg-emerald-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
                       New
                     </span>
-                    {user && !seller && (<button
-                      type="button"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                      }}
-                      className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow-sm backdrop-blur-sm transition hover:bg-white hover:text-red-500"
-                      aria-label="Add to wishlist"
-                    >
-                      <Heart size={17} />
-                    </button>)}
+                    {user && !seller && (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                        }}
+                        className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow-sm backdrop-blur-sm transition hover:bg-white hover:text-red-500"
+                        aria-label="Add to wishlist"
+                      >
+                        <Heart size={17} />
+                      </button>
+                    )}
                   </Link>
 
                   <div
@@ -382,22 +382,6 @@ export default function NewArrivalsPage() {
                         </p>
                       )}
                     </div>
-
-                    <div className="mb-2 flex items-center gap-1">
-                      <Star
-                        size={14}
-                        className="fill-current text-yellow-400"
-                      />
-                      <span className="text-sm text-gray-600">
-                        {rating !== null ? rating.toFixed(1) : "New"}
-                      </span>
-                      {reviewCount !== null && (
-                        <span className="text-xs text-gray-400">
-                          ({reviewCount})
-                        </span>
-                      )}
-                    </div>
-
                     <div className="mb-3">
                       <span className="text-base font-bold text-gray-900 lg:text-lg">
                         GH₵{formatPrice(product.price)}

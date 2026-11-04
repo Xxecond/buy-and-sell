@@ -1,9 +1,7 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-
 export type HeroSlide = {
   id: number;
   backgroundImageUrl: string | null;
@@ -16,102 +14,84 @@ export type HeroSlide = {
   textPosition: "left" | "center" | "right";
   verticalPosition: "top" | "center" | "bottom";
   textAlignment: "left" | "center" | "right";
+  contentSpacing: "compact" | "normal" | "relaxed" | "spacious";
   textColor: string;
   headingSize: "small" | "medium" | "large" | "extra-large";
   displayOrder: number;
   isActive: boolean;
 };
-
 type HeroSliderProps = {
   slides: HeroSlide[];
 };
-
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
-
 function resolveImageUrl(imageUrl: string | null): string | null {
   if (!imageUrl) return null;
-
   if (/^https?:\/\//i.test(imageUrl)) {
     return imageUrl;
   }
-
   const backendBase = API_URL.replace(/\/api\/?$/, "").replace(/\/$/, "");
-
   return `${backendBase}${imageUrl.startsWith("/") ? "" : "/"}${imageUrl}`;
 }
-
 const horizontalPosition = {
   left: "justify-start",
   center: "justify-center",
   right: "justify-end",
 };
-
 const verticalPosition = {
   top: "items-start",
   center: "items-center",
   bottom: "items-end",
 };
-
 const textAlignment = {
   left: "text-left",
   center: "text-center",
   right: "text-right",
 };
-
 const headingSizes = {
   small: "text-2xl sm:text-3xl lg:text-4xl",
   medium: "text-3xl sm:text-4xl lg:text-5xl",
   large: "text-3xl sm:text-5xl lg:text-6xl",
   "extra-large": "text-4xl sm:text-6xl lg:text-7xl",
 };
-
+const contentSpacings = {
+  compact: "space-y-1 sm:space-y-2",
+  normal: "space-y-4 sm:space-y-5",
+  relaxed: "space-y-13 sm:space-y-19",
+  spacious: "space-y-20 sm:space-y-25",
+};
 export default function HeroSlider({ slides }: HeroSliderProps) {
   const [current, setCurrent] = useState(0);
-
   useEffect(() => {
     setCurrent(0);
   }, [slides]);
-
   useEffect(() => {
     if (slides.length <= 1) return;
-
     const timer = window.setInterval(() => {
       setCurrent((previous) => (previous + 1) % slides.length);
     }, 5000);
-
     return () => window.clearInterval(timer);
   }, [slides.length]);
-
   if (slides.length === 0) return null;
-
   const slide = slides[current];
-
   if (!slide) return null;
-
   const backgroundImage = resolveImageUrl(slide.backgroundImageUrl);
   const foregroundImage = resolveImageUrl(slide.foregroundImageUrl);
-
   const hasForeground = Boolean(foregroundImage);
-
   const headingSize = headingSizes[slide.headingSize] || headingSizes.large;
-
+  const contentSpacing =
+    contentSpacings[slide.contentSpacing] || contentSpacings.normal;
   const horizontal =
     horizontalPosition[slide.textPosition] || horizontalPosition.left;
-
   const vertical =
     verticalPosition[slide.verticalPosition] || verticalPosition.center;
-
   const alignment = textAlignment[slide.textAlignment] || textAlignment.left;
-
   const buttonLink = slide.buttonLink || "/shop";
-
   const isExternalLink = /^https?:\/\//i.test(buttonLink);
-
   const textContent = (
     <div
       className={`relative z-20 w-full ${
         hasForeground ? "max-w-[75%] sm:max-w-[55%]" : "max-w-3xl"
-      } space-y-3 sm:space-y-5 ${alignment}`}
+      } ${contentSpacing} ${alignment}`}
       style={{ color: slide.textColor || "#ffffff" }}
     >
       {slide.heading && (
@@ -121,13 +101,11 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
           {slide.heading}
         </h1>
       )}
-
       {slide.description && (
         <p className="max-w-xl text-xs leading-relaxed sm:text-base lg:text-lg">
           {slide.description}
         </p>
       )}
-
       {slide.buttonText && (
         <div
           className={`flex ${
@@ -159,7 +137,6 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
       )}
     </div>
   );
-
   return (
     <section
       className="relative w-full overflow-hidden bg-slate-900"
@@ -178,10 +155,8 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
             className="z-0 object-cover"
           />
         )}
-
         {/* Background Overlay */}
         <div className="absolute inset-0 z-10 bg-gradient-to-r from-black/55 via-black/20 to-transparent" />
-
         {/* Foreground Image */}
         {foregroundImage && (
           <div className="pointer-events-none absolute inset-y-0 right-0 z-10 flex w-[48%] items-center justify-center sm:w-[45%]">
@@ -195,7 +170,6 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
             />
           </div>
         )}
-
         {/* Dynamic Text Content */}
         <div
           className={`relative z-20 flex w-full px-5 py-10 sm:px-10 sm:py-12 lg:px-16 lg:py-16 ${horizontal} ${vertical}`}
@@ -203,7 +177,6 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
           {textContent}
         </div>
       </div>
-
       {/* Slide Indicators */}
       {slides.length > 1 && (
         <div className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 sm:bottom-6">

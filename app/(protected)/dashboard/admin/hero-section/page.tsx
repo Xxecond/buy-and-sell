@@ -24,6 +24,8 @@ import {
 
 import HeaderCard from "@/components/cards/AdminHeroCard";
 
+type ContentSpacing = "compact" | "normal" | "relaxed" | "spacious";
+
 type HeroSlide = {
   id: number;
   backgroundImageUrl: string | null;
@@ -37,6 +39,7 @@ type HeroSlide = {
   textAlignment: string;
   textColor: string;
   headingSize: string;
+  contentSpacing: string;
 };
 
 type HeroSettings = {
@@ -49,6 +52,7 @@ type HeroSettings = {
   textAlignment: "left" | "center" | "right";
   textColor: string;
   headingSize: "small" | "medium" | "large" | "extra-large";
+  contentSpacing: ContentSpacing;
 };
 
 const DEFAULT_SETTINGS: HeroSettings = {
@@ -61,6 +65,7 @@ const DEFAULT_SETTINGS: HeroSettings = {
   textAlignment: "left",
   textColor: "#ffffff",
   headingSize: "large",
+  contentSpacing: "normal",
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -72,7 +77,7 @@ const sectionCardClass =
   "rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7";
 
 const textInputClass =
-  "block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
+  "block focus:outline-none ring-black ring focus:ring-2 p-2  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1";
 
 const labelClass = "mb-2 block text-sm font-semibold text-slate-700";
 
@@ -81,6 +86,13 @@ const headingSizeClasses = {
   medium: "text-2xl sm:text-3xl",
   large: "text-3xl sm:text-4xl",
   "extra-large": "text-4xl sm:text-5xl",
+};
+
+const contentSpacingClasses: Record<ContentSpacing, string> = {
+  compact: "space-y-2",
+  normal: "space-y-3 sm:space-y-5",
+  relaxed: "space-y-5 sm:space-y-7",
+  spacious: "space-y-7 sm:space-y-10",
 };
 
 function getApiBase() {
@@ -244,6 +256,7 @@ export default function HeroSectionAdminPage() {
       textColor: slide.textColor || "#ffffff",
       headingSize: (slide.headingSize ||
         "large") as HeroSettings["headingSize"],
+      contentSpacing: (slide.contentSpacing || "normal") as ContentSpacing,
     });
 
     clearFileInputs();
@@ -333,19 +346,10 @@ export default function HeroSectionAdminPage() {
     setError("");
     setMessage("");
 
+    // New slides must have at least one image.
+    // Existing slides can be updated without uploading images.
     if (!editingId && !backgroundFile && !foregroundFile) {
       setError("Please select at least one image to upload.");
-      return;
-    }
-
-    if (
-      editingId &&
-      !backgroundFile &&
-      !foregroundFile &&
-      !backgroundPreview &&
-      !foregroundPreview
-    ) {
-      setError("Please select at least one image.");
       return;
     }
 
@@ -765,11 +769,12 @@ export default function HeroSectionAdminPage() {
           <div className="border-t border-slate-100 pt-6">
             <div className="mb-5">
               <h3 className="text-base font-bold text-slate-900">
-                Text Positioning
+                Text Positioning & Styling
               </h3>
 
               <p className="mt-1 text-sm text-slate-500">
-                Control where your hero content appears on the banner.
+                Control the placement, appearance, and spacing of your hero
+                content.
               </p>
             </div>
 
@@ -864,6 +869,33 @@ export default function HeroSectionAdminPage() {
               </div>
 
               <div>
+                <label htmlFor="contentSpacing" className={labelClass}>
+                  Content Spacing
+                </label>
+
+                <select
+                  id="contentSpacing"
+                  value={settings.contentSpacing}
+                  onChange={(event) =>
+                    updateSetting(
+                      "contentSpacing",
+                      event.target.value as ContentSpacing,
+                    )
+                  }
+                  className={textInputClass}
+                >
+                  <option value="compact">Compact</option>
+                  <option value="normal">Normal</option>
+                  <option value="relaxed">Relaxed</option>
+                  <option value="spacious">Spacious</option>
+                </select>
+
+                <p className="mt-2 text-xs text-slate-400">
+                  Adjust the gaps between your heading, description, and button.
+                </p>
+              </div>
+
+              <div>
                 <label htmlFor="textColor" className={labelClass}>
                   Text Colour
                 </label>
@@ -895,7 +927,8 @@ export default function HeroSectionAdminPage() {
               </h3>
 
               <p className="mt-1 text-sm text-slate-500">
-                Preview how your banner content and positioning will appear.
+                Preview how your banner content, positioning, and spacing will
+                appear.
               </p>
             </div>
 
@@ -934,7 +967,9 @@ export default function HeroSectionAdminPage() {
                 className={`relative z-10 flex w-full p-5 sm:p-10 ${previewHorizontalPosition} ${previewVerticalPosition}`}
               >
                 <div
-                  className={`max-w-[65%] space-y-3 sm:max-w-[55%] ${previewAlignment}`}
+                  className={`max-w-[65%] sm:max-w-[55%] ${
+                    contentSpacingClasses[settings.contentSpacing]
+                  } ${previewAlignment}`}
                   style={{ color: settings.textColor }}
                 >
                   {settings.heading && (
@@ -1157,6 +1192,13 @@ export default function HeroSectionAdminPage() {
                         ? "Foreground uploaded"
                         : "No foreground image"}
                     </p>
+
+                    <p className="mt-1 text-xs text-slate-500">
+                      Content spacing:{" "}
+                      <span className="font-semibold capitalize">
+                        {slide.contentSpacing || "normal"}
+                      </span>
+                    </p>
                   </div>
 
                   <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
@@ -1202,10 +1244,10 @@ export default function HeroSectionAdminPage() {
           </h3>
 
           <p className="mt-1 text-xs leading-5 text-slate-500">
-            Manage images, promotional text, buttons, and positioning
-            independently. When editing a slide, you can update its content
-            without uploading new images. Clearing an image preview does not
-            delete an image already saved on the server.
+            Manage images, promotional text, buttons, positioning, and content
+            spacing independently. When editing a slide, you can update its
+            content without uploading new images. Clearing an image preview does
+            not delete an image already saved on the server.
           </p>
         </div>
       </div>

@@ -29,7 +29,7 @@ export default function ProductRating({
 
   if (reviewCount === 0) {
     return (
-      <div className="mb-3 md:flex items-center gap-2 ">
+      <div className="mb-3 md:flex items-center gap-2">
         <div className="flex gap-0.5">
           {[1, 2, 3, 4, 5].map((star) => (
             <Star key={star} size={16} className="text-gray-300" />
@@ -42,7 +42,8 @@ export default function ProductRating({
   }
 
   return (
-    <div className="mb-3 flex items-center gap-2">
+    <div className="mb-3 flex max-[500px]:flex-col min-[640px]:max-[722px]:flex-col min-[640px]:max-[722px]:items-start max-[500px]:items-start items-center gap-2">
+      <div className="flex gap-2 justify-center">
       <div className="flex gap-0.5">
         {[1, 2, 3, 4, 5].map((star) => (
           <Star
@@ -56,14 +57,16 @@ export default function ProductRating({
           />
         ))}
       </div>
-
       <span className="text-sm font-semibold text-gray-700">
         {rating.toFixed(1)}
       </span>
+      </div>
+      <div className="md:flex flex-col">
 
       <span className="text-sm text-gray-500">
         ({reviewCount} {reviewCount === 1 ? "review" : "reviews"})
       </span>
+      </div>
     </div>
   );
 }
