@@ -12,9 +12,8 @@ const nextConfig: NextConfig = {
       },
 
       {
-        protocol: "http",
+        protocol: "https",
         hostname: "buy-and-sell-backend-0mcf.onrender.com",
-        port: "5000",
         pathname: "/uploads/**",
       },
 

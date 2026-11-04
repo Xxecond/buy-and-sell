@@ -91,13 +91,12 @@ function getApiBase() {
   return API_URL.replace(/\/+$/, "");
 }
 
+// Use the same-origin Vercel API rewrite for authenticated requests.
 function getHeroEndpoint(path = "") {
-  const base = getApiBase();
-  const apiBase = base.endsWith("/api") ? base : `${base}/api`;
-
-  return `${apiBase}/hero-slides${path}`;
+  return `/api/hero-slides${path}`;
 }
 
+// Image URLs still point directly to the backend.
 function resolveImageUrl(url: string | null) {
   if (!url) return "";
 
