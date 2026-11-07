@@ -89,7 +89,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
   const isExternalLink = /^https?:\/\//i.test(buttonLink);
   const textContent = (
     <div
-      className={`relative z-20 w-full ${
+      className={`relative z-20 bg-yellow-900 max-w-[80%] sm:w-[73%] ${
         hasForeground ? "max-w-[75%] sm:max-w-[55%]" : "max-w-3xl"
       } ${contentSpacing} ${alignment}`}
       style={{ color: slide.textColor || "#ffffff" }}
@@ -142,7 +142,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
       className="relative w-full overflow-hidden bg-slate-900"
       aria-label="Featured promotions"
     >
-      <div className="relative flex min-h-[360px] aspect-[16/9] w-full items-stretch sm:min-h-[420px] lg:aspect-[16/6] lg:min-h-[480px]">
+      <div className="relative flex min-h-[360px] aspect-[16/9] w-full items-stretch sm:min-h-[420px] lg:aspect-video">
         {/* Background Image */}
         {backgroundImage && (
           <Image

@@ -2,7 +2,6 @@ import api from "@/lib/api";
 
 export interface Notification {
   id: number;
-    rId: number;
   type:
     | "ORDER_PLACED"
     | "PAYMENT_CONFIRMED"
@@ -12,6 +11,10 @@ export interface Notification {
     | "PRODUCT_REJECTED"
     | "SELLER_APPROVED"
     | "SELLER_REJECTED"
+    | "SELLER_REQUESTED"
+    | "PRODUCT_PENDING_APPROVAL"
+    | "PRODUCT_REVISION_PENDING_APPROVAL"
+    | "NEW_USER_REGISTERED"
     | "GENERAL";
   title: string;
   message: string;
