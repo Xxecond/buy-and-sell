@@ -7,14 +7,27 @@ const apiBase = (
   .replace(/\/api$/, "");
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["172.20.10.2", "172.20.10.7"],
   images: {
-    dangerouslyAllowLocalIP:true,
+    dangerouslyAllowLocalIP: true,
     remotePatterns: [
       {
         protocol: "http",
         hostname: "localhost",
         port: "5000",
         pathname: "/uploads/**",
+      },
+
+      {
+        protocol: "http",
+        hostname: "172.20.10.2",
+        port: "3000",
+      },
+
+      {
+        protocol: "http",
+        hostname: "172.20.10.2",
+        port: "5000",
       },
       {
         protocol: "https",

@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui";
-import useCountdown from "@/features/auth/hooks/useCountdown";
 import Spinner from "../../../components/ui/Spinner";
-import {useAuth} from "@/contexts/auth/authContext";
+import { useAuth } from "@/contexts/auth/authContext";
 import { Polling } from "@/features/auth/hooks/pollingSession";
 import { Mail, MessageSquare, TriangleAlert } from "lucide-react";
 
@@ -12,9 +11,9 @@ export default function ResendForm() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const {loading, resendEmail} = useAuth();
+  const { loading, resendEmail } = useAuth();
   const { startPolling, polling } = Polling();
-  
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -24,29 +23,30 @@ export default function ResendForm() {
     setMessage("");
 
     try {
-      const response = await 
-      resendEmail(email);
+      const response = await resendEmail(email);
       setMessage(response.message);
       const poll = startPolling(response.data.verificationCheckId);
-      console.error("polling", poll)
+      console.error("polling", poll);
     } catch (err: unknown) {
-      setError(
-        typeof err === "string" ? err : "Failed to send resendForm",
-      );
-    } 
+      setError(typeof err === "string" ? err : "Failed to send resendForm");
+    }
   };
-  
+
   return (
     <div className="w-5/6 flex flex-col space-y-5">
       <form onSubmit={handleSubmit} className="flex flex-col space-y-5">
         <p className="text-sm text-gray-600 text-center">
-          Enter email for verification link.
+          Enter your email to receive a verificatin link.
         </p>
 
-        <label className="m-0">Email</label>
+        <label htmlFor="email" className="m-0">
+          Email
+        </label>
 
         <input
-          type="text"
+          id="email"
+          type="email"
+          autoComplete="email"
           placeholder="andrewsampadu9@gmail.com"
           value={email}
           onChange={(e) => setEmail(e.target.value.toLowerCase())}

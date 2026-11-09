@@ -61,31 +61,42 @@ export default function SignupForm() {
       onSubmit={handleSubmit}
       className="w-5/6 max-[350px]:w-[78%] flex flex-col space-y-5"
     >
-      <label className="m-0">Name</label>
+      <label htmlFor="name" className="m-0">
+        Name
+      </label>
       <input
+        id="name"
         type="text"
         value={name}
         placeholder="Andrews Ampadu"
         onChange={(e) => setName(e.target.value)}
-        className="block focus:outline-none ring-black ring focus:ring-2 p-2 rounded-lg"
+        className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
         required
         disabled={polling}
       />
 
-      <label className="m-0">Email</label>
+      <label htmlFor="email" className="m-0">
+        Email
+      </label>
       <input
-        type="text"
+        id="email"
+        type="email"
         placeholder="andrewsampadu9@gmail.com"
         value={email}
+        autoComplete="email"
         onChange={(e) => setEmail(e.target.value.toLowerCase())}
-        className="block focus:outline-none ring-black ring focus:ring-2 p-2 rounded-lg"
+        className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
         required
         disabled={polling}
       />
 
-      <label className="m-0">Password</label>
+      <label htmlFor="password" className="m-0">
+        Password
+      </label>
       <div aria-label="pd-section-1" className="relative">
         <input
+          id="password"
+          autoComplete="new-password"
           type={showPassword ? "text" : "password"}
           placeholder="•••••••••••"
           value={password}
@@ -108,9 +119,13 @@ export default function SignupForm() {
       </div>
 
       <div>
-        <label className="m-0">Confirm Password</label>
+        <label htmlFor="password" className="m-0">
+          Confirm Password
+        </label>
         <div aria-label="pd-section-2" className="relative">
           <input
+            id="password"
+            autoComplete="new-password"
             type={showPassword ? "text" : "password"}
             placeholder="••••••••••••"
             value={confirmPassword}

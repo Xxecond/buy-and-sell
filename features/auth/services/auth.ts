@@ -5,6 +5,7 @@ import {
   ResendEmailResponse,
   CheckVerificationResponse,
   SignupResponse,
+  PasswordResetTokenResponse,
 } from "../types";
 import { AxiosError } from "axios";
 
@@ -111,6 +112,93 @@ export const resendVerificationEmail = async (email: string) => {
     }
 
     throw "Failed to resend verification email";
+  }
+};
+
+// =========================
+// FORGOT PASSWORD
+// =========================
+
+export const forgotPassword = async (email: string) => {
+  try {
+    const response = await api.post<{ message: string }>(
+      "/api/users/forgot-password",
+      { email }
+    );
+
+    return response.data;
+  } catch (error: unknown) {
+    console.error("Forgot password error:", error);
+
+    if (error instanceof AxiosError) {
+      throw (
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Unable to process your request. Please try again."
+      );
+    }
+
+    throw "Unable to process your request. Please try again.";
+  }
+};
+
+// =========================
+// VERIFY PASSWORD RESET TOKEN
+// =========================
+
+export const verifyPasswordResetToken = async (token: string) => {
+  try {
+    const response = await api.post<PasswordResetTokenResponse>(
+      "/api/users/verify-reset-token",
+      { token }
+    );
+
+    return response.data;
+  } catch (error: unknown) {
+    console.error("Verify password reset token error:", error);
+
+    if (error instanceof AxiosError) {
+      throw (
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        "This password reset link is invalid or expired."
+      );
+    }
+
+    throw "This password reset link is invalid or expired.";
+  }
+};
+
+// =========================
+// RESET PASSWORD
+// =========================
+
+export const resetPassword = async (
+  token: string,
+  newPassword: string
+) => {
+  try {
+    const response = await api.post<{ message: string }>(
+      "/api/users/reset-password",
+      {
+        token,
+        newPassword,
+      }
+    );
+
+    return response.data;
+  } catch (error: unknown) {
+    console.error("Reset password error:", error);
+
+    if (error instanceof AxiosError) {
+      throw (
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Unable to reset password. Please try again."
+      );
+    }
+
+    throw "Unable to reset password. Please try again.";
   }
 };
 

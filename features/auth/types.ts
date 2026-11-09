@@ -91,3 +91,18 @@ export type AuthContextType = {
 
   logout: () => Promise<void>;
 };
+
+
+export type PasswordResetTokenResponse = {
+  success: boolean;
+  valid: boolean;
+  message: string;
+};
+
+export type ForgotPasswordResponse = {
+  message: string;
+};
+
+export type ResetPasswordResponse = {
+  message: string;
+};
