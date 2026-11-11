@@ -138,12 +138,12 @@ export default function OrdersPage() {
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-7xl px-5 py-7 sm:py-10 lg:px-8 lg:py-12">
         <Link
-            href="/dashboard"
-            className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
-          >
-            <ArrowLeft size={16} />
-            Back to Dashboard
-          </Link>
+          href="/dashboard"
+          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
+        >
+          <ArrowLeft size={16} />
+          Back to Dashboard
+        </Link>
         <PageHeaderCard
           eyebrow="Shopping Activity"
           title="My Orders"
@@ -226,12 +226,10 @@ export default function OrdersPage() {
             <p className="mt-2 mb-5 text-sm text-slate-600">
               Start shopping to see your purchases here.
             </p>
-            <Link
-              href="/shop/products"
-            >
-              <Button  variant="special" className="w-full max-w-md" >
-              Browse products
-              <ArrowRight size={16} />
+            <Link href="/shop/products">
+              <Button variant="special" className="w-full max-w-md">
+                Browse products
+                <ArrowRight size={16} />
               </Button>
             </Link>
           </section>
@@ -355,7 +353,10 @@ export default function OrdersPage() {
             })}
           </section>
         ) : null}
-        <Link href="/shop/products" className="block flex items-center justify-center w-full">
+        <Link
+          href="/shop/products"
+          className="block flex items-center justify-center w-full"
+        >
           <Button variant="special" className="mt-8 w-full max-w-md">
             Continue Shopping
             <ArrowRight size={16} />

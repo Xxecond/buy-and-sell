@@ -39,20 +39,26 @@ const navItems = [
     icon: ImageIcon,
   },
   {
+    label: "Categories",
+    href: "/dashboard/admin/categories",
+    icon: Tags,
+  },
+  {
     label: "Users",
     href: "/dashboard/admin/users",
     icon: Users,
-  },
-  {
-    label: "Seller Requests",
-    href: "/dashboard/admin/seller-requests",
-    icon: UserCheck,
   },
   {
     label: "Sellers",
     href: "/dashboard/admin/sellers",
     icon: Store,
   },
+  {
+    label: "Seller Requests",
+    href: "/dashboard/admin/seller-requests",
+    icon: UserCheck,
+  },
+
   {
     label: "Products",
     href: "/dashboard/admin/products",
@@ -63,11 +69,13 @@ const navItems = [
     href: "/dashboard/admin/products/revisions",
     icon: GitCompareArrows,
   },
+
   {
-    label: "Categories",
-    href: "/dashboard/admin/categories",
-    icon: Tags,
+    label: "Reviews",
+    href: "/dashboard/admin/reviews",
+    icon: Star,
   },
+
   {
     label: "Orders",
     href: "/dashboard/admin/orders",
@@ -78,11 +86,7 @@ const navItems = [
     href: "/dashboard/admin/payments",
     icon: CreditCard,
   },
-  {
-    label: "Reviews",
-    href: "/dashboard/admin/reviews",
-    icon: Star,
-  },
+
   {
     label: "Reports",
     href: "/dashboard/admin/reports",
