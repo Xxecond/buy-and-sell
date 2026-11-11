@@ -71,13 +71,10 @@ const DEFAULT_SETTINGS: HeroSettings = {
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const inputClass =
-  "block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:font-semibold file:text-emerald-800 transition hover:file:bg-emerald-100";
+  "block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1";
 
 const sectionCardClass =
   "rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7";
-
-const textInputClass =
-  "block focus:outline-none ring-black ring focus:ring-2 p-2  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1";
 
 const labelClass = "mb-2 block text-sm font-semibold text-slate-700";
 
@@ -703,7 +700,7 @@ export default function HeroSectionAdminPage() {
                     updateSetting("heading", event.target.value)
                   }
                   placeholder="Discover Your Style"
-                  className={textInputClass}
+                  className={inputClass}
                 />
               </div>
 
@@ -721,7 +718,7 @@ export default function HeroSectionAdminPage() {
                     updateSetting("description", event.target.value)
                   }
                   placeholder="Explore our latest collection of fashion and lifestyle essentials."
-                  className={textInputClass}
+                  className={inputClass}
                 />
               </div>
 
@@ -740,7 +737,7 @@ export default function HeroSectionAdminPage() {
                       updateSetting("buttonText", event.target.value)
                     }
                     placeholder="Shop Now"
-                    className={textInputClass}
+                    className={inputClass}
                   />
                 </div>
 
@@ -758,7 +755,7 @@ export default function HeroSectionAdminPage() {
                       updateSetting("buttonLink", event.target.value)
                     }
                     placeholder="/shop or https://example.com"
-                    className={textInputClass}
+                    className={inputClass}
                   />
                 </div>
               </div>
@@ -793,7 +790,7 @@ export default function HeroSectionAdminPage() {
                       event.target.value as HeroSettings["textPosition"],
                     )
                   }
-                  className={textInputClass}
+                  className={inputClass}
                 >
                   <option value="left">Left</option>
                   <option value="center">Center</option>
@@ -815,7 +812,7 @@ export default function HeroSectionAdminPage() {
                       event.target.value as HeroSettings["verticalPosition"],
                     )
                   }
-                  className={textInputClass}
+                  className={inputClass}
                 >
                   <option value="top">Top</option>
                   <option value="center">Center</option>
@@ -837,7 +834,7 @@ export default function HeroSectionAdminPage() {
                       event.target.value as HeroSettings["textAlignment"],
                     )
                   }
-                  className={textInputClass}
+                  className={inputClass}
                 >
                   <option value="left">Left</option>
                   <option value="center">Center</option>
@@ -859,7 +856,7 @@ export default function HeroSectionAdminPage() {
                       event.target.value as HeroSettings["headingSize"],
                     )
                   }
-                  className={textInputClass}
+                  className={inputClass}
                 >
                   <option value="small">Small</option>
                   <option value="medium">Medium</option>
@@ -882,7 +879,7 @@ export default function HeroSectionAdminPage() {
                       event.target.value as ContentSpacing,
                     )
                   }
-                  className={textInputClass}
+                  className={inputClass}
                 >
                   <option value="compact">Compact</option>
                   <option value="normal">Normal</option>

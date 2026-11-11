@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { forgotPassword } from "@/features/auth/services/auth";
-import { TriangleAlert } from "lucide-react";
+import { TriangleAlert, Mail } from "lucide-react";
+import { maskEmail } from "@/features/auth/services/auth";
 
 export default function ForgotPasswordForm() {
   const router = useRouter();
@@ -13,6 +14,7 @@ export default function ForgotPasswordForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const maskedEmail = maskEmail(email);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,7 +25,13 @@ export default function ForgotPasswordForm() {
     setLoading(true);
 
     try {
-      await forgotPassword(email.trim().toLowerCase());
+      const response = await forgotPassword(email.trim().toLowerCase());
+
+      if (!response.success) {
+        setError(response.message);
+        return;
+      }
+
       setSuccess(true);
     } catch (err: unknown) {
       setError(
@@ -35,14 +43,20 @@ export default function ForgotPasswordForm() {
       setLoading(false);
     }
   };
-
   if (success) {
     return (
-      <div className="space-y-5">
-        <p className="text-sm text-gray-600 text-center">
-          We’ve sent a password reset link to your email. Please check your
-          inbox and follow the instructions to reset your password.
-        </p>
+      <div className="mt-10 w-5/6 space-y-5">
+        <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-xl p-2">
+          <Mail className="text-emerald-600 shrink-0" size={20} />
+          <div>
+            <p className="text-emerald-600 text-xs">
+              We've sent a password reset link to{" "}
+              <strong>{maskedEmail}. </strong>
+              Check your inbox and follow the instructions to reset your
+              password.
+            </p>
+          </div>
+        </div>
         <Button
           onClick={() => router.push("/auth/login")}
           variant="special"

@@ -334,7 +334,7 @@ export default function AdminReviewsPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search reviewer, product, comment, or review ID..."
-                className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                className=" placeholder:pl-9 block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
               />
             </div>
 
@@ -349,7 +349,7 @@ export default function AdminReviewsPage() {
                   value={ratingFilter}
                   onChange={(event) => setRatingFilter(event.target.value)}
                   aria-label="Filter by rating"
-                  className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-3 pl-9 pr-9 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 sm:w-44"
+                  className="block w-full rounded-lg border border-black bg-white px-4 py-3 font-medium text-gray-900/50 outline-none pl-8 focus:ring-1 focus:ring-black "
                 >
                   <option value="ALL">All ratings</option>
                   <option value="5">5 stars</option>
@@ -359,7 +359,6 @@ export default function AdminReviewsPage() {
                   <option value="1">1 star</option>
                 </select>
               </div>
-
               <button
                 type="button"
                 onClick={() => {

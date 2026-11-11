@@ -121,9 +121,9 @@ export const resendVerificationEmail = async (email: string) => {
 
 export const forgotPassword = async (email: string) => {
   try {
-    const response = await api.post<{ message: string }>(
+    const response = await api.post<{ success: boolean; message: string }>(
       "/api/users/forgot-password",
-      { email }
+      { email },
     );
 
     return response.data;
@@ -142,6 +142,20 @@ export const forgotPassword = async (email: string) => {
   }
 };
 
+export const maskEmail = (email: string) => {
+  const [username, domain] = email.split("@");
+
+  if (!username || !domain) return email;
+
+  if (username.length <= 3) return email;
+
+  const masked = `${username.slice(0, 2)}${"*".repeat(
+    username.length - 3,
+  )}${username.slice(-1)}`;
+
+  return `${masked}@${domain}`;
+};
+
 // =========================
 // VERIFY PASSWORD RESET TOKEN
 // =========================
@@ -150,7 +164,7 @@ export const verifyPasswordResetToken = async (token: string) => {
   try {
     const response = await api.post<PasswordResetTokenResponse>(
       "/api/users/verify-reset-token",
-      { token }
+      { token },
     );
 
     return response.data;
@@ -173,17 +187,14 @@ export const verifyPasswordResetToken = async (token: string) => {
 // RESET PASSWORD
 // =========================
 
-export const resetPassword = async (
-  token: string,
-  newPassword: string
-) => {
+export const resetPassword = async (token: string, newPassword: string) => {
   try {
     const response = await api.post<{ message: string }>(
       "/api/users/reset-password",
       {
         token,
         newPassword,
-      }
+      },
     );
 
     return response.data;

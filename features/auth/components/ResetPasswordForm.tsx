@@ -80,7 +80,7 @@ export default function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           id="password"
           autoComplete="new-password"
           type={showPassword ? "text" : "password"}
-          placeholder="•••••••••••"
+          placeholder="••••••••••••"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           className="block focus:outline-none ring-black ring focus:ring-2 p-2 rounded-lg w-full"

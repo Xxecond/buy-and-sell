@@ -429,6 +429,7 @@ export default function SellerRequestPage() {
                   <input
                     id="businessName"
                     type="text"
+                    autoComplete="bussiness-name"
                     required
                     placeholder="e.g. Andrews Fashion Store"
                     value={form.businessName}
@@ -543,6 +544,7 @@ export default function SellerRequestPage() {
                   </label>
                   <textarea
                     id="description"
+                    autoComplete="off"
                     required
                     rows={5}
                     placeholder="Tell us about your business, what you sell, and why you want to join the marketplace..."

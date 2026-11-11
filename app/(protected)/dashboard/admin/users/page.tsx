@@ -452,17 +452,16 @@ export default function AdminUsersPage() {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search name or email..."
                   aria-label="Search users by name or email"
-                  className=" w-full bg-white pl-10 pr-3 block focus:outline-none ring-black ring focus:ring-2 p-2  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1 "
+                  className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1 placeholder:pl-9 lg:placholder:pl-14"
                 />
               </div>
-
               <select
                 value={roleFilter}
                 onChange={(event) =>
                   setRoleFilter(event.target.value as RoleFilter)
                 }
                 aria-label="Filter users by role"
-                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
               >
                 <option value="ALL">All roles</option>
                 <option value="ADMIN">Administrators</option>
@@ -476,7 +475,7 @@ export default function AdminUsersPage() {
                   setStatusFilter(event.target.value as StatusFilter)
                 }
                 aria-label="Filter users by account status"
-                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
               >
                 <option value="ALL">All statuses</option>
                 <option value="ACTIVE">Active</option>

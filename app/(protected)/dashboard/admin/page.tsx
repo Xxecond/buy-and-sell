@@ -328,7 +328,7 @@ export default function AdminOverviewPage() {
                   key={request.id}
                   className="rounded-xl border border-slate-200 bg-slate-50 p-3"
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-sm font-bold text-slate-900">
                         {request.businessName}
@@ -338,7 +338,7 @@ export default function AdminOverviewPage() {
                       </p>
                     </div>
                     <span
-                      className={`inline-flex rounded-full px-2 py-1 text-[10px] font-semibold ${getRequestStatusClass(request.status)}`}
+                      className={`inline-flex items-center rounded-full px-2 py-1 text-[10px] font-semibold ${getRequestStatusClass(request.status)}`}
                     >
                       {request.status}
                     </span>

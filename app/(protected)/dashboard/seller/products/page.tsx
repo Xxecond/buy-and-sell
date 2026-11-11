@@ -471,7 +471,7 @@ export default function SellerProductsPage() {
                   onChange={(event) => setSearchTerm(event.target.value)}
                   placeholder="Search products or categories..."
                   aria-label="Search products or categories"
-                  className=" w-full bg-white pl-10 pr-3 block focus:outline-none ring-black ring focus:ring-2 p-2  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1 "
+                  className="pl-10 block focus:outline-none ring-black ring focus:ring-2 p-2  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
                 />
               </div>
             </div>

@@ -229,7 +229,7 @@ export default function OrdersPage() {
             <Link
               href="/shop/products"
             >
-              <Button  variant="special" >
+              <Button  variant="special" className="w-full max-w-md" >
               Browse products
               <ArrowRight size={16} />
               </Button>
@@ -355,8 +355,8 @@ export default function OrdersPage() {
             })}
           </section>
         ) : null}
-        <Link href="/shop/products" className="block w-full">
-          <Button variant="special" className="mt-8">
+        <Link href="/shop/products" className="block flex items-center justify-center w-full">
+          <Button variant="special" className="mt-8 w-full max-w-md">
             Continue Shopping
             <ArrowRight size={16} />
           </Button>
