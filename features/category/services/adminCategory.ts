@@ -1,7 +1,14 @@
 import api from "@/lib/api";
-export const createCategory = async (name: string, image?: File | null) => {
+export const createCategory = async (
+  name: string,
+  image?: File | null,
+  parentId?: number | null,
+) => {
   const formData = new FormData();
   formData.append("name", name);
+  if (parentId !== undefined && parentId !== null) {
+    formData.append("parentId", String(parentId));
+  }
   if (image) {
     formData.append("image", image);
   }
@@ -12,9 +19,13 @@ export const updateCategory = async (
   id: number,
   name: string,
   image?: File | null,
+  parentId?: number | null,
 ) => {
   const formData = new FormData();
   formData.append("name", name);
+  if (parentId !== undefined && parentId !== null) {
+    formData.append("parentId", String(parentId));
+  }
   if (image) {
     formData.append("image", image);
   }

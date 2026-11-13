@@ -19,6 +19,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { submitContactMessage } from "@/features/contact/services/contact";
+
 const contactInfo = [
   {
     icon: Mail,
@@ -32,7 +34,7 @@ const contactInfo = [
     title: "Call Us",
     value: "+233 531 467 213",
     description: "Mon–Fri, 9am–6pm GMT",
-    href: "0531467213",
+    href: "tel:+233531467213",
   },
   {
     icon: MapPin,
@@ -42,6 +44,7 @@ const contactInfo = [
     href: "#",
   },
 ];
+
 const supportTopics = [
   {
     icon: Package,
@@ -64,6 +67,7 @@ const supportTopics = [
     description: "Get assistance with selling on Shoply.",
   },
 ];
+
 export default function ContactPage() {
   const [formData, setFormData] = useState({
     name: "",
@@ -72,10 +76,32 @@ export default function ContactPage() {
     message: "",
   });
   const [submitted, setSubmitted] = useState(false);
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSubmitted(true);
+    setError("");
+    setIsSubmitting(true);
+
+    try {
+      await submitContactMessage(formData);
+      setSubmitted(true);
+      setFormData({
+        name: "",
+        email: "",
+        subject: "",
+        message: "",
+      });
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error ? submitError.message : "Unable to send your message right now.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
   const resetForm = () => {
     setFormData({
       name: "",
@@ -84,7 +110,9 @@ export default function ContactPage() {
       message: "",
     });
     setSubmitted(false);
+    setError("");
   };
+
   return (
     <main className="min-h-screen bg-gray-50">
       {/* Hero */}
@@ -241,7 +269,7 @@ export default function ContactPage() {
                           })
                         }
                         placeholder="Your full name"
-                        className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                        className="block w-full rounded-lg border border-gray-200 p-3 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                       />
                     </div>
                     <div>
@@ -265,7 +293,7 @@ export default function ContactPage() {
                           })
                         }
                         placeholder="andrewsampadu9@gmail.com"
-                        className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                        className="block w-full rounded-lg border border-gray-200 p-3 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                       />
                     </div>
                   </div>
@@ -289,7 +317,7 @@ export default function ContactPage() {
                         })
                       }
                       placeholder="What is your message about?"
-                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                      className="block w-full rounded-lg border border-gray-200 p-3 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                   </div>
                   <div>
@@ -312,22 +340,20 @@ export default function ContactPage() {
                         })
                       }
                       placeholder="Tell us how we can help..."
-                      className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                      className="block w-full rounded-lg border border-gray-200 p-3 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                   </div>
-                  <Button
-                  variant="special"
-                    type="submit"
-                  >
-                    Send Message
-                    <ArrowRight
-                      size={18}
-                      className="transition group-hover:translate-x-1"
-                    />
+                  {error ? (
+                    <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                      {error}
+                    </div>
+                  ) : null}
+                  <Button variant="special" type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? "Sending..." : "Send Message"}
+                    <ArrowRight size={18} className="transition group-hover:translate-x-1" />
                   </Button>
                   <p className="text-center text-xs leading-5 text-gray-500">
-                    Please provide accurate contact details so we can get back
-                    to you.
+                    Please provide accurate contact details so we can get back to you.
                   </p>
                 </form>
               </>
@@ -340,8 +366,7 @@ export default function ContactPage() {
                   Message received!
                 </h2>
                 <p className="mt-4 max-w-md leading-7 text-gray-600">
-                  Thank you for reaching out to Shoply. Your message has been
-                  recorded in this form session.
+                  Thank you for reaching out to Shoply. Your message has been sent to our customer support team.
                 </p>
                 <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
                   <button

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
   Heart,
@@ -80,6 +80,61 @@ export default function ProductsPage() {
   const { data: categories = [], isLoading: categoriesLoading } =
     useCategories();
 
+  const normalizedCategories = categories as Array<{
+    id: number;
+    name: string;
+    parentId?: number | null;
+    children?: Array<{ id: number; name: string; parentId?: number | null }>;
+  }>;
+
+  const visibleCategoryNames = useMemo(() => {
+    const allNames = new Set<string>(["All"]);
+
+    normalizedCategories.forEach((category) => {
+      allNames.add(category.name);
+      (category.children ?? []).forEach((child) => allNames.add(child.name));
+    });
+
+    return Array.from(allNames);
+  }, [normalizedCategories]);
+
+  const categoryOptions = useMemo(
+    () =>
+      visibleCategoryNames.map((name) => ({
+        id: name === "All" ? 0 : normalizedCategories.find((category) => category.name === name)?.id ?? 0,
+        name,
+      })),
+    [normalizedCategories, visibleCategoryNames],
+  );
+
+  const categoryMatchers = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+
+    normalizedCategories.forEach((category) => {
+      const children = (category.children ?? []).map((child) => child.name);
+      map.set(category.name, new Set([category.name, ...children]));
+      children.forEach((childName) => map.set(childName, new Set([childName])));
+    });
+
+    return map;
+  }, [normalizedCategories]);
+
+  const activeCategoryFilter =
+    selectedCategory === "All" ? undefined : selectedCategory;
+
+  const filteredProducts = useMemo(() => {
+    if (!products) return [];
+    if (!activeCategoryFilter) return products;
+
+    return products.filter((product) => {
+      const productCategoryName = product.category?.name ?? "";
+      const relatedNames = categoryMatchers.get(activeCategoryFilter) ?? new Set([activeCategoryFilter]);
+      return relatedNames.has(productCategoryName);
+    });
+  }, [activeCategoryFilter, categoryMatchers, products]);
+
+  const renderProducts = filteredProducts.length > 0 ? filteredProducts : products;
+
   const error = productsError
     ? "We couldn't load the products. Please try again."
     : "";
@@ -120,14 +175,6 @@ export default function ProductsPage() {
     minPrice !== "" ||
     maxPrice !== "" ||
     sortBy !== "Featured";
-
-  const categoryOptions = [
-    {
-      id: 0,
-      name: "All",
-    },
-    ...categories,
-  ];
 
   if (error) {
     return (
@@ -252,20 +299,24 @@ export default function ProductsPage() {
                       <div className="h-9 w-24 animate-pulse rounded-full bg-slate-100" />
                     </>
                   ) : (
-                    categoryOptions.map((category) => (
-                      <button
-                        key={category.id}
-                        type="button"
-                        onClick={() => setSelectedCategory(category.name)}
-                        className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition ${
-                          selectedCategory === category.name
-                            ? "bg-emerald-700 text-white shadow-sm"
-                            : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
-                        }`}
-                      >
-                        {category.name}
-                      </button>
-                    ))
+                    categoryOptions.map((category) => {
+                      const isSelected = selectedCategory === category.name;
+
+                      return (
+                        <button
+                          key={category.id}
+                          type="button"
+                          onClick={() => setSelectedCategory(category.name)}
+                          className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition ${
+                            isSelected
+                              ? "bg-emerald-700 text-white shadow-sm"
+                              : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
+                          }`}
+                        >
+                          {category.name}
+                        </button>
+                      );
+                    })
                   )}
                 </div>
               </div>
@@ -377,7 +428,7 @@ export default function ProductsPage() {
               </div>
             ))}
           </div>
-        ) : products.length === 0 ? (
+        ) : renderProducts.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center shadow-sm sm:py-20">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-slate-50">
               <Package className="h-9 w-9 text-slate-300" />
@@ -415,15 +466,15 @@ export default function ProductsPage() {
                 <p className="mt-1 text-sm text-slate-500">
                   Showing{" "}
                   <span className="font-bold text-slate-800">
-                    {products.length}
+                    {renderProducts.length}
                   </span>{" "}
-                  {products.length === 1 ? "product" : "products"}
+                  {renderProducts.length === 1 ? "product" : "products"}
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
-              {products.map((product: Product) => {
+              {renderProducts.map((product: Product) => {
                 const isAdded = addedProduct === product.id;
                 const isWishlistedItem = isWishlisted(product.id);
 

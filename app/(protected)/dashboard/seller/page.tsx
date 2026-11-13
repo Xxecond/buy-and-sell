@@ -73,7 +73,7 @@ export default function SellerDashboardPage() {
                 Seller Center and manage products.
               </p>
               <Link
-                href="/dashboard/seller/seller-request"
+                href="/dashboard/seller-request"
                 className="mt-7 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
               >
                 Apply to Become a Seller
@@ -207,12 +207,10 @@ export default function SellerDashboardPage() {
             <p className="mt-2 text-sm text-slate-500">
               Visit your products page to create your first listing.
             </p>
-            <Link
-              href="/dashboard/seller/products"
-            >
+            <Link href="/dashboard/seller/products">
               <Button className="mt-5" variant="special">
-              Manage Products
-              <ArrowRight size={16} />
+                Manage Products
+                <ArrowRight size={16} />
               </Button>
             </Link>
           </div>

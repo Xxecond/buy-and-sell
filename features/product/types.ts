@@ -9,6 +9,25 @@ export type ProductImage = {
 export type ProductCategory = {
   id: number;
   name: string;
+  slug?: string | null;
+  parentId?: number | null;
+  parent?: ProductCategory | null;
+  children?: ProductCategory[];
+};
+
+export type ProductGender = "MEN" | "WOMEN" | "UNISEX";
+
+export type ProductAgeGroup = "ADULT" | "KIDS" | "BABY";
+
+export type ProductCondition = "NEW" | "LIKE_NEW" | "GOOD" | "FAIR";
+
+export type ProductAttributes = {
+  gender?: ProductGender | null;
+  ageGroup?: ProductAgeGroup | null;
+  brand?: string | null;
+  sizes?: string[];
+  material?: string | null;
+  condition?: ProductCondition | null;
 };
 
 export type Product = {
@@ -29,8 +48,15 @@ export type Product = {
   images?: ProductImage[];
 
   category?: ProductCategory;
-  sizes?: string[];
   colors?: string[];
+
+  // Product attributes
+  gender?: ProductGender | null;
+  ageGroup?: ProductAgeGroup | null;
+  brand?: string | null;
+  sizes?: string[];
+  material?: string | null;
+  condition?: ProductCondition | null;
 
   // Product review aggregates returned by the backend.
   averageRating?: number;
@@ -59,6 +85,14 @@ export type CreateProductData = {
   imageUrl: string;
   stock: number;
   colors?: string[];
+
+  // Product attributes
+  gender?: ProductGender | null;
+  ageGroup?: ProductAgeGroup | null;
+  brand?: string | null;
+  sizes?: string[];
+  material?: string | null;
+  condition?: ProductCondition | null;
 };
 
 export type ProductData = {
@@ -69,6 +103,14 @@ export type ProductData = {
   categoryId: number;
   imageUrl: string;
   stock: number;
+
+  // Product attributes
+  gender?: ProductGender | null;
+  ageGroup?: ProductAgeGroup | null;
+  brand?: string | null;
+  sizes?: string[];
+  material?: string | null;
+  condition?: ProductCondition | null;
 };
 
 export type UpdateroductData = {
@@ -78,6 +120,14 @@ export type UpdateroductData = {
   categoryId: number;
   imageUrl: string;
   stock: number;
+
+  // Product attributes
+  gender?: ProductGender | null;
+  ageGroup?: ProductAgeGroup | null;
+  brand?: string | null;
+  sizes?: string[];
+  material?: string | null;
+  condition?: ProductCondition | null;
 };
 
 export type ProductFilters = {

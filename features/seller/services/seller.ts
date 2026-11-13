@@ -137,3 +137,57 @@ export const approveSellerRequest = async (requestId: number) => {
 export const rejectSellerRequest = async (requestId: number) => {
   return updateSellerRequest(requestId, "REJECTED");
 };
+
+export type SellerSettingsStatus = "ACTIVE" | "INACTIVE" | "PAUSED";
+
+export interface SellerSettings {
+  storeName: string;
+  storeDescription: string;
+  supportPhone: string;
+  supportEmail: string;
+  businessAddress: string;
+  payoutMethod: string;
+  payoutAccount: string;
+  autoAcceptOrders: boolean;
+  autoReplyMessages: boolean;
+  showStoreAddress: boolean;
+  allowCashOnDelivery: boolean;
+  lowStockAlert: number;
+  notificationEmail: boolean;
+  notificationSms: boolean;
+  status: SellerSettingsStatus;
+}
+
+export const getSellerSettings = async (): Promise<SellerSettings> => {
+  try {
+    const response = await api.get("/api/sellers/settings");
+
+    return response.data?.settings ?? response.data;
+  } catch (error: unknown) {
+    console.error("Get seller settings error:", error);
+
+    if (error instanceof AxiosError) {
+      throw error.response?.data?.message || "Failed to load seller settings";
+    }
+
+    throw new Error("Failed to load seller settings");
+  }
+};
+
+export const saveSellerSettings = async (
+  settings: Partial<SellerSettings>,
+): Promise<SellerSettings> => {
+  try {
+    const response = await api.put("/api/sellers/settings", settings);
+
+    return response.data?.settings ?? response.data ?? (settings as SellerSettings);
+  } catch (error: unknown) {
+    console.error("Save seller settings error:", error);
+
+    if (error instanceof AxiosError) {
+      throw error.response?.data?.message || "Failed to save seller settings";
+    }
+
+    throw new Error("Failed to save seller settings");
+  }
+};

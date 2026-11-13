@@ -6,12 +6,14 @@ type ProductRatingProps = {
   rating: number;
   reviewCount: number;
   loading?: boolean;
+  showReviewLabel?: boolean;
 };
 
 export default function ProductRating({
   rating,
   reviewCount,
   loading = false,
+  showReviewLabel = true,
 }: ProductRatingProps) {
   if (loading) {
     return (
@@ -21,7 +23,6 @@ export default function ProductRating({
             <Star key={star} size={16} className="text-gray-200" />
           ))}
         </div>
-
         <span className="text-sm text-gray-400">Loading reviews...</span>
       </div>
     );
@@ -63,7 +64,7 @@ export default function ProductRating({
       </div>
       <div className="md:flex flex-col">
         <span className="text-sm text-gray-500">
-          ({reviewCount} {reviewCount === 1 ? "review" : "reviews"})
+          ({reviewCount} {showReviewLabel && `${reviewCount === 1 ? "review" : "reviews"}`})
         </span>
       </div>
     </div>

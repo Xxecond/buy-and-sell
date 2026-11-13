@@ -15,7 +15,7 @@ export default function PromoSection() {
       text: "on selected items",
       href: "/shop/products",
       className: "bg-emerald-900 text-white",
-      image: "/assets/shirt.png",
+      image: "/assets/shirtt.png",
       gradient: "from-emerald-900 via-emerald-900/80 to-transparent",
     },
     {
