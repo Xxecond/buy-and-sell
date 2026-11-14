@@ -95,7 +95,9 @@ export default function ContactPage() {
       });
     } catch (submitError) {
       setError(
-        submitError instanceof Error ? submitError.message : "Unable to send your message right now.",
+        submitError instanceof Error
+          ? submitError.message
+          : "Unable to send your message right now.",
       );
     } finally {
       setIsSubmitting(false);
@@ -269,7 +271,7 @@ export default function ContactPage() {
                           })
                         }
                         placeholder="Your full name"
-                        className="block w-full rounded-lg border border-gray-200 p-3 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                       />
                     </div>
                     <div>
@@ -293,7 +295,7 @@ export default function ContactPage() {
                           })
                         }
                         placeholder="andrewsampadu9@gmail.com"
-                        className="block w-full rounded-lg border border-gray-200 p-3 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                       />
                     </div>
                   </div>
@@ -317,7 +319,7 @@ export default function ContactPage() {
                         })
                       }
                       placeholder="What is your message about?"
-                      className="block w-full rounded-lg border border-gray-200 p-3 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                     />
                   </div>
                   <div>
@@ -348,12 +350,20 @@ export default function ContactPage() {
                       {error}
                     </div>
                   ) : null}
-                  <Button variant="special" type="submit" disabled={isSubmitting}>
+                  <Button
+                    variant="special"
+                    type="submit"
+                    disabled={isSubmitting}
+                  >
                     {isSubmitting ? "Sending..." : "Send Message"}
-                    <ArrowRight size={18} className="transition group-hover:translate-x-1" />
+                    <ArrowRight
+                      size={18}
+                      className="transition group-hover:translate-x-1"
+                    />
                   </Button>
                   <p className="text-center text-xs leading-5 text-gray-500">
-                    Please provide accurate contact details so we can get back to you.
+                    Please provide accurate contact details so we can get back
+                    to you.
                   </p>
                 </form>
               </>
@@ -366,7 +376,8 @@ export default function ContactPage() {
                   Message received!
                 </h2>
                 <p className="mt-4 max-w-md leading-7 text-gray-600">
-                  Thank you for reaching out to Shoply. Your message has been sent to our customer support team.
+                  Thank you for reaching out to Shoply. Your message has been
+                  sent to our customer support team.
                 </p>
                 <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
                   <button

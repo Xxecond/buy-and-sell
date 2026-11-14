@@ -19,6 +19,7 @@ import {
   Save,
   ShieldCheck,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 
@@ -71,7 +72,7 @@ const DEFAULT_SETTINGS: HeroSettings = {
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const inputClass =
-  "block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1";
+"block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
 
 const sectionCardClass =
   "rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7";
@@ -584,15 +585,45 @@ export default function HeroSectionAdminPage() {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={(event) => handleFileChange(event, "background")}
-                  className={inputClass}
+                  className="sr-only"
                 />
 
-                <p className="mt-2 text-xs leading-5 text-slate-400">
-                  JPG, PNG, or WebP. Maximum size: 5 MB.
-                </p>
+                <label
+                  htmlFor="backgroundImage"
+                  className="group flex min-h-[150px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white px-4 py-6 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40"
+                >
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 transition group-hover:bg-emerald-100">
+                    <Upload size={22} className="text-emerald-700" />
+                  </div>
+
+                  <span className="text-sm font-bold text-slate-800">
+                    {backgroundFile ? "Change image" : "Choose an image"}
+                  </span>
+
+                  <span className="mt-1 text-xs text-slate-500">
+                    Click to browse your files
+                  </span>
+
+                  <span className="mt-2 text-[11px] font-medium text-slate-400">
+                    JPG, PNG or WebP · Maximum 5MB
+                  </span>
+                </label>
+
+                {backgroundFile && (
+                  <div className="mt-3 flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2">
+                    <CheckCircle2
+                      size={15}
+                      className="shrink-0 text-emerald-600"
+                    />
+
+                    <p className="min-w-0 flex-1 truncate text-xs font-semibold text-emerald-700">
+                      {backgroundFile.name}
+                    </p>
+                  </div>
+                )}
 
                 {backgroundPreview && (
-                  <div className="mt-4 max-w-md">
+                  <div className="mt-4">
                     <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-slate-200 bg-white">
                       <Image
                         src={backgroundPreview}
@@ -639,15 +670,45 @@ export default function HeroSectionAdminPage() {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={(event) => handleFileChange(event, "foreground")}
-                  className={inputClass}
+                  className="sr-only"
                 />
 
-                <p className="mt-2 text-xs leading-5 text-slate-400">
-                  JPG, PNG, or WebP. Transparent PNG images are supported.
-                </p>
+                <label
+                  htmlFor="foregroundImage"
+                  className="group flex min-h-[150px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white px-4 py-6 text-center transition hover:border-purple-400 hover:bg-purple-50/40"
+                >
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-purple-50 transition group-hover:bg-purple-100">
+                    <Upload size={22} className="text-purple-600" />
+                  </div>
+
+                  <span className="text-sm font-bold text-slate-800">
+                    {foregroundFile ? "Change image" : "Choose an image"}
+                  </span>
+
+                  <span className="mt-1 text-xs text-slate-500">
+                    Click to browse your files
+                  </span>
+
+                  <span className="mt-2 text-[11px] font-medium text-slate-400">
+                    JPG, PNG or WebP · Maximum 5MB
+                  </span>
+                </label>
+
+                {foregroundFile && (
+                  <div className="mt-3 flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2">
+                    <CheckCircle2
+                      size={15}
+                      className="shrink-0 text-emerald-600"
+                    />
+
+                    <p className="min-w-0 flex-1 truncate text-xs font-semibold text-emerald-700">
+                      {foregroundFile.name}
+                    </p>
+                  </div>
+                )}
 
                 {foregroundPreview && (
-                  <div className="mt-4 max-w-md">
+                  <div className="mt-4">
                     <div className="relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-white">
                       <Image
                         src={foregroundPreview}

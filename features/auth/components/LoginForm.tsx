@@ -56,7 +56,7 @@ export default function LoginForm({ className }: LoginFormProps) {
         value={email}
         autoComplete="email"
         onChange={(e) => setEmail(e.target.value.toLowerCase())}
-        className="block focus:outline-none ring-black ring focus:ring-2 p-3  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+        className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
         required
       />
       <label htmlFor="password" className="m-0 text-sm md:text-base">
@@ -70,7 +70,7 @@ export default function LoginForm({ className }: LoginFormProps) {
           placeholder="•••••••••••••"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="block focus:outline-none ring-black ring focus:ring-2 p-2  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+          className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
           required
         />
         <button

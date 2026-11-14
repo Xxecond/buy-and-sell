@@ -102,7 +102,15 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
         </h1>
       )}
       {slide.description && (
-        <p className="max-w-xl text-xs leading-relaxed sm:text-base lg:text-lg">
+        <p
+          className={`max-w-xl text-xs leading-relaxed sm:text-base lg:text-lg ${
+            slide.textAlignment === "right"
+              ? "ml-auto"
+              : slide.textAlignment === "center"
+                ? "mx-auto"
+                : "mr-auto"
+          }`}
+        >
           {slide.description}
         </p>
       )}

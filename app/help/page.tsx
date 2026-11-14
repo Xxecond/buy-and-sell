@@ -174,7 +174,7 @@ export default function HelpPage() {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search orders, payments, delivery..."
                   aria-label="Search help topics and frequently asked questions"
-                  className="h-14 w-full rounded-2xl border border-white/10 bg-white py-3 pl-12 pr-12 text-sm text-gray-900 shadow-xl outline-none transition placeholder:text-gray-400 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-300/20"
+                  className="h-14 w-full rounded-2xl border border-white/10 bg-white py-3 pl-12 pr-12 text-gray-900 shadow-xl outline-none transition placeholder:text-gray-400 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-300/20"
                 />
                 {search && (
                   <button

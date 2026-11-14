@@ -69,7 +69,10 @@ export default function SellerSettingsPage() {
     },
   });
 
-  const updateField = <K extends keyof SellerSettings>(key: K, value: SellerSettings[K]) => {
+  const updateField = <K extends keyof SellerSettings>(
+    key: K,
+    value: SellerSettings[K],
+  ) => {
     setForm((previous) => ({ ...previous, [key]: value }));
   };
 
@@ -77,10 +80,20 @@ export default function SellerSettingsPage() {
     <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
       <div>
         <p className="font-semibold text-slate-900">{label}</p>
-        <p className="text-xs text-slate-500">{enabled ? "Enabled" : "Disabled"}</p>
+        <p className="text-xs text-slate-500">
+          {enabled ? "Enabled" : "Disabled"}
+        </p>
       </div>
-      <button type="button" onClick={onToggle} className="text-slate-400 transition hover:text-slate-700">
-        {enabled ? <ToggleRight className="h-8 w-8 text-emerald-600" /> : <ToggleLeft className="h-8 w-8 text-slate-400" />}
+      <button
+        type="button"
+        onClick={onToggle}
+        className="text-slate-400 transition hover:text-slate-700"
+      >
+        {enabled ? (
+          <ToggleRight className="h-8 w-8 text-emerald-600" />
+        ) : (
+          <ToggleLeft className="h-8 w-8 text-slate-400" />
+        )}
       </button>
     </div>
   );
@@ -92,10 +105,17 @@ export default function SellerSettingsPage() {
   if (isLoading) {
     return (
       <main className="min-h-full">
-        <HeaderCard icon={Settings} title="Settings" description="Manage your store details, notifications, and payout preferences." />
+        <HeaderCard
+          icon={Settings}
+          title="Settings"
+          description="Manage your store details, notifications, and payout preferences."
+        />
         <div className="space-y-4">
           {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="h-20 animate-pulse rounded-2xl bg-slate-100" />
+            <div
+              key={index}
+              className="h-20 animate-pulse rounded-2xl bg-slate-100"
+            />
           ))}
         </div>
       </main>
@@ -105,9 +125,15 @@ export default function SellerSettingsPage() {
   if (isError) {
     return (
       <main className="min-h-full">
-        <HeaderCard icon={Settings} title="Settings" description="Manage your store details, notifications, and payout preferences." />
+        <HeaderCard
+          icon={Settings}
+          title="Settings"
+          description="Manage your store details, notifications, and payout preferences."
+        />
         <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error instanceof Error ? error.message : "Unable to load your seller settings right now."}
+          {error instanceof Error
+            ? error.message
+            : "Unable to load your seller settings right now."}
         </div>
       </main>
     );
@@ -147,39 +173,55 @@ export default function SellerSettingsPage() {
                 <Store size={18} />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Store</p>
-                <h2 className="text-lg font-black text-slate-900">Business profile</h2>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+                  Store
+                </p>
+                <h2 className="text-lg font-black text-slate-900">
+                  Business profile
+                </h2>
               </div>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
               <label className="block text-sm text-slate-600 md:col-span-2">
-                <span className="mb-1.5 block font-medium text-slate-700">Store name</span>
+                <span className="mb-1.5 block font-medium text-slate-700">
+                  Store name
+                </span>
                 <input
                   value={form.storeName}
-                  onChange={(event) => updateField("storeName", event.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 outline-none transition focus:border-emerald-400 focus:bg-white"
+                  onChange={(event) =>
+                    updateField("storeName", event.target.value)
+                  }
+                  className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                 />
               </label>
 
               <label className="block text-sm text-slate-600 md:col-span-2">
-                <span className="mb-1.5 block font-medium text-slate-700">Store description</span>
+                <span className="mb-1.5 block font-medium text-slate-700">
+                  Store description
+                </span>
                 <textarea
                   rows={4}
                   value={form.storeDescription}
-                  onChange={(event) => updateField("storeDescription", event.target.value)}
+                  onChange={(event) =>
+                    updateField("storeDescription", event.target.value)
+                  }
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 outline-none transition focus:border-emerald-400 focus:bg-white"
                 />
               </label>
 
               <label className="block text-sm text-slate-600 md:col-span-2">
-                <span className="mb-1.5 block font-medium text-slate-700">Business address</span>
+                <span className="mb-1.5 block font-medium text-slate-700">
+                  Business address
+                </span>
                 <div className="relative">
                   <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     value={form.businessAddress}
-                    onChange={(event) => updateField("businessAddress", event.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 outline-none transition focus:border-emerald-400 focus:bg-white"
+                    onChange={(event) =>
+                      updateField("businessAddress", event.target.value)
+                    }
+                    className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                   />
                 </div>
               </label>
@@ -192,17 +234,25 @@ export default function SellerSettingsPage() {
                 <Wallet size={18} />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Payments</p>
-                <h2 className="text-lg font-black text-slate-900">Payout settings</h2>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+                  Payments
+                </p>
+                <h2 className="text-lg font-black text-slate-900">
+                  Payout settings
+                </h2>
               </div>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
               <label className="block text-sm text-slate-600">
-                <span className="mb-1.5 block font-medium text-slate-700">Payout method</span>
+                <span className="mb-1.5 block font-medium text-slate-700">
+                  Payout method
+                </span>
                 <select
                   value={form.payoutMethod}
-                  onChange={(event) => updateField("payoutMethod", event.target.value)}
+                  onChange={(event) =>
+                    updateField("payoutMethod", event.target.value)
+                  }
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 outline-none transition focus:border-emerald-400 focus:bg-white"
                 >
                   <option value="Mobile Money">Mobile Money</option>
@@ -212,33 +262,45 @@ export default function SellerSettingsPage() {
               </label>
 
               <label className="block text-sm text-slate-600">
-                <span className="mb-1.5 block font-medium text-slate-700">Payout account</span>
+                <span className="mb-1.5 block font-medium text-slate-700">
+                  Payout account
+                </span>
                 <input
                   value={form.payoutAccount}
-                  onChange={(event) => updateField("payoutAccount", event.target.value)}
+                  onChange={(event) =>
+                    updateField("payoutAccount", event.target.value)
+                  }
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 outline-none transition focus:border-emerald-400 focus:bg-white"
                 />
               </label>
 
               <label className="block text-sm text-slate-600 md:col-span-2">
-                <span className="mb-1.5 block font-medium text-slate-700">Support email</span>
+                <span className="mb-1.5 block font-medium text-slate-700">
+                  Support email
+                </span>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     value={form.supportEmail}
-                    onChange={(event) => updateField("supportEmail", event.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 outline-none transition focus:border-emerald-400 focus:bg-white"
+                    onChange={(event) =>
+                      updateField("supportEmail", event.target.value)
+                    }
+                    className="w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                   />
                 </div>
               </label>
 
               <label className="block text-sm text-slate-600 md:col-span-2">
-                <span className="mb-1.5 block font-medium text-slate-700">Support phone</span>
+                <span className="mb-1.5 block font-medium text-slate-700">
+                  Support phone
+                </span>
                 <div className="relative">
                   <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     value={form.supportPhone}
-                    onChange={(event) => updateField("supportPhone", event.target.value)}
+                    onChange={(event) =>
+                      updateField("supportPhone", event.target.value)
+                    }
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 outline-none transition focus:border-emerald-400 focus:bg-white"
                   />
                 </div>
@@ -254,16 +316,28 @@ export default function SellerSettingsPage() {
                 <ShieldCheck size={18} />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Operations</p>
-                <h2 className="text-lg font-black text-slate-900">Store controls</h2>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+                  Operations
+                </p>
+                <h2 className="text-lg font-black text-slate-900">
+                  Store controls
+                </h2>
               </div>
             </div>
 
             <div className="space-y-3">
-              {toggleRow("Auto-accept orders", form.autoAcceptOrders, () => updateField("autoAcceptOrders", !form.autoAcceptOrders))}
-              {toggleRow("Auto-reply messages", form.autoReplyMessages, () => updateField("autoReplyMessages", !form.autoReplyMessages))}
-              {toggleRow("Show store address", form.showStoreAddress, () => updateField("showStoreAddress", !form.showStoreAddress))}
-              {toggleRow("Cash on delivery", form.allowCashOnDelivery, () => updateField("allowCashOnDelivery", !form.allowCashOnDelivery))}
+              {toggleRow("Auto-accept orders", form.autoAcceptOrders, () =>
+                updateField("autoAcceptOrders", !form.autoAcceptOrders),
+              )}
+              {toggleRow("Auto-reply messages", form.autoReplyMessages, () =>
+                updateField("autoReplyMessages", !form.autoReplyMessages),
+              )}
+              {toggleRow("Show store address", form.showStoreAddress, () =>
+                updateField("showStoreAddress", !form.showStoreAddress),
+              )}
+              {toggleRow("Cash on delivery", form.allowCashOnDelivery, () =>
+                updateField("allowCashOnDelivery", !form.allowCashOnDelivery),
+              )}
             </div>
           </div>
 
@@ -273,24 +347,36 @@ export default function SellerSettingsPage() {
                 <BellRing size={18} />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Notifications</p>
-                <h2 className="text-lg font-black text-slate-900">Alerts & updates</h2>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+                  Notifications
+                </p>
+                <h2 className="text-lg font-black text-slate-900">
+                  Alerts & updates
+                </h2>
               </div>
             </div>
 
             <div className="space-y-3">
-              {toggleRow("Email notifications", form.notificationEmail, () => updateField("notificationEmail", !form.notificationEmail))}
-              {toggleRow("SMS notifications", form.notificationSms, () => updateField("notificationSms", !form.notificationSms))}
+              {toggleRow("Email notifications", form.notificationEmail, () =>
+                updateField("notificationEmail", !form.notificationEmail),
+              )}
+              {toggleRow("SMS notifications", form.notificationSms, () =>
+                updateField("notificationSms", !form.notificationSms),
+              )}
             </div>
 
             <label className="mt-4 block text-sm text-slate-600">
-              <span className="mb-1.5 block font-medium text-slate-700">Low stock alert level</span>
+              <span className="mb-1.5 block font-medium text-slate-700">
+                Low stock alert level
+              </span>
               <input
                 type="number"
                 min={1}
                 value={form.lowStockAlert}
-                onChange={(event) => updateField("lowStockAlert", Number(event.target.value) || 1)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 outline-none transition focus:border-emerald-400 focus:bg-white"
+                onChange={(event) =>
+                  updateField("lowStockAlert", Number(event.target.value) || 1)
+                }
+                className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
               />
             </label>
           </div>

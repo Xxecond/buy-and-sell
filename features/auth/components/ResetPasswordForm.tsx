@@ -83,7 +83,7 @@ export default function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           placeholder="••••••••••••"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
-          className="block focus:outline-none ring-black ring focus:ring-2 p-2 rounded-lg w-full"
+          className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
           required
         />
         <button
@@ -110,7 +110,7 @@ export default function ResetPasswordForm({ token }: ResetPasswordFormProps) {
             placeholder="••••••••••••"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="block ring-black ring focus:outline-none focus:ring-2 p-2 rounded-lg w-full"
+            className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
             required
           />
           <button

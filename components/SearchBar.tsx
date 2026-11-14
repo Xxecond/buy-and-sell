@@ -49,7 +49,7 @@ export default function SearchBar({
   return (
     <div
       className={[
-        'flex items-center gap-3 rounded-xl bg-white px-3.5 py-2.5 shadow-sm transition focus-within:ring-2 focus-within:ring-black',
+        'flex items-center gap-3 rounded-xl bg-white px-3.5 py-2.5 shadow-sm transition focus-within:ring-2 focus-within:ring-emerald-400 focus-within:ring-offset-2 focus-within:ring-offset-white',
         compact ? 'gap-2 px-3 py-2' : '',
         className,
       ].join(' ')}>

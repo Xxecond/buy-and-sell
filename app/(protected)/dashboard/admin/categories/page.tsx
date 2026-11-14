@@ -14,6 +14,8 @@ import {
   AlertCircle,
   CheckCircle2,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Plus,
 } from "lucide-react";
 import Image from "next/image";
@@ -71,8 +73,41 @@ export default function AdminCategoriesPage() {
   const [editingPreview, setEditingPreview] = useState<string | null>(null);
 
   const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  const [expandedCategories, setExpandedCategories] = useState<Set<number>>(
+    new Set(),
+  );
+
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const toggleCategory = (categoryId: number) => {
+    setExpandedCategories((previous) => {
+      const updated = new Set(previous);
+
+      if (updated.has(categoryId)) {
+        updated.delete(categoryId);
+      } else {
+        updated.add(categoryId);
+      }
+
+      return updated;
+    });
+  };
+
+  const expandAllCategories = () => {
+    setExpandedCategories(
+      new Set(mainCategories.map((category) => category.id)),
+    );
+  };
+
+  const collapseAllCategories = () => {
+    setExpandedCategories(new Set());
+  };
+
+  const allCategoriesExpanded =
+    mainCategories.length > 0 &&
+    mainCategories.every((category) => expandedCategories.has(category.id));
 
   useEffect(() => {
     if (categoriesError) {
@@ -205,6 +240,16 @@ export default function AdminCategoriesPage() {
 
       await refetch();
 
+      if (creationMode === "sub") {
+        const selectedParentId = Number(parentId);
+
+        setExpandedCategories((previous) => {
+          const updated = new Set(previous);
+          updated.add(selectedParentId);
+          return updated;
+        });
+      }
+
       resetCreateForm();
 
       setNotice(
@@ -237,6 +282,14 @@ export default function AdminCategoriesPage() {
     setEditingPreview(
       category.imageUrl ? getImageUrl(category.imageUrl) : null,
     );
+
+    if (category.parentId) {
+      setExpandedCategories((previous) => {
+        const updated = new Set(previous);
+        updated.add(category.parentId!);
+        return updated;
+      });
+    }
   };
 
   const cancelEditing = () => {
@@ -308,6 +361,17 @@ export default function AdminCategoriesPage() {
         cancelEditing();
       }
 
+      setExpandedCategories((previous) => {
+        const updated = new Set(previous);
+        updated.delete(category.id);
+
+        if (category.parentId) {
+          updated.add(category.parentId);
+        }
+
+        return updated;
+      });
+
       setNotice("Category deleted successfully.");
     } catch (err: unknown) {
       console.error("Failed to delete category:", err);
@@ -343,9 +407,9 @@ export default function AdminCategoriesPage() {
     return (
       <article
         key={category.id}
-        className="group overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-slate-200 hover:shadow-md"
+        className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-200 hover:border-emerald-200 hover:shadow-md"
       >
-        <div className="relative aspect-[4/3] bg-emerald-300">
+        <div className="relative aspect-[16/9] bg-slate-100">
           {isEditing && editingPreview ? (
             <Image
               src={editingPreview}
@@ -364,9 +428,9 @@ export default function AdminCategoriesPage() {
               className="object-cover"
             />
           ) : (
-            <div className="flex h-full flex-col items-center justify-center text-white">
-              <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-white shadow-sm">
-                <ImagePlus size={22} className="text-slate-300" />
+            <div className="flex h-full flex-col items-center justify-center text-slate-400">
+              <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm">
+                <ImagePlus size={20} className="text-slate-300" />
               </div>
               <span className="text-xs font-medium">No category image</span>
             </div>
@@ -375,7 +439,7 @@ export default function AdminCategoriesPage() {
           {isEditing && (
             <label
               htmlFor={`edit-image-${category.id}`}
-              className="absolute bottom-3 right-3 flex cursor-pointer items-center gap-2 rounded-xl border border-slate-100 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-md transition hover:bg-emerald-50 hover:text-emerald-700"
+              className="absolute bottom-2 right-2 flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-md transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
             >
               <ImagePlus size={14} />
               Replace Image
@@ -390,7 +454,7 @@ export default function AdminCategoriesPage() {
           )}
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="p-4">
           {isEditing ? (
             <>
               <label
@@ -405,7 +469,7 @@ export default function AdminCategoriesPage() {
                 type="text"
                 value={editingName}
                 onChange={(event) => setEditingName(event.target.value)}
-                className="block w-full rounded-lg border border-slate-200 p-3 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
               />
 
               {!isMain && (
@@ -421,7 +485,7 @@ export default function AdminCategoriesPage() {
                     id={`edit-parent-${category.id}`}
                     value={editingParentId}
                     onChange={(event) => setEditingParentId(event.target.value)}
-                    className="block w-full rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                    className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 transition focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
                   >
                     {mainCategories
                       .filter((item) => item.id !== category.id)
@@ -478,8 +542,8 @@ export default function AdminCategoriesPage() {
                     {category.name}
                   </h3>
 
-                  <p className="mt-1 text-xs text-slate-400">
-                    Category ID: {category.id}
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    ID: {category.id}
                   </p>
 
                   {category.parentId && (
@@ -496,13 +560,13 @@ export default function AdminCategoriesPage() {
                   type="button"
                   onClick={() => startEditing(category)}
                   aria-label={`Edit ${category.name}`}
-                  className="shrink-0 rounded-xl border border-slate-100 p-2.5 text-slate-400 transition hover:border-emerald-100 hover:bg-emerald-50 hover:text-emerald-700"
+                  className="shrink-0 rounded-xl border border-slate-200 p-2.5 text-slate-400 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
                 >
                   <Edit3 size={16} />
                 </button>
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-700">
                   <Package size={12} />
                   {category._count?.products ??
@@ -523,14 +587,14 @@ export default function AdminCategoriesPage() {
                 <button
                   type="button"
                   onClick={() => openCreateForm("sub", String(category.id))}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-700 transition hover:border-emerald-200 hover:bg-emerald-100"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-700 transition hover:bg-emerald-100"
                 >
                   <Plus size={15} />
                   Add Subcategory
                 </button>
               )}
 
-              <div className="mt-3 border-t border-slate-100 pt-4">
+              <div className="mt-3 border-t border-slate-100 pt-3">
                 <button
                   type="button"
                   onClick={() => void handleDelete(category)}
@@ -767,7 +831,7 @@ export default function AdminCategoriesPage() {
                           ? "e.g. Clothing"
                           : "e.g. Men's Clothing"
                       }
-                      className="block w-full rounded-lg border border-slate-200 p-3 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                      className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 transition placeholder:text-slate-400 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
                     />
 
                     {creationMode === "sub" && (
@@ -783,7 +847,7 @@ export default function AdminCategoriesPage() {
                           id="category-parent"
                           value={parentId}
                           onChange={(event) => setParentId(event.target.value)}
-                          className="block w-full rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                          className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 transition focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
                         >
                           <option value="">Select a main category</option>
 
@@ -806,9 +870,9 @@ export default function AdminCategoriesPage() {
 
                       <label
                         htmlFor="category-image"
-                        className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 transition hover:border-emerald-400 hover:bg-emerald-50/50"
+                        className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 transition hover:border-emerald-400 hover:bg-emerald-50/50"
                       >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white shadow-sm">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm">
                           <ImagePlus size={19} className="text-emerald-700" />
                         </div>
 
@@ -877,7 +941,7 @@ export default function AdminCategoriesPage() {
                       Image Preview
                     </p>
 
-                    <div className="relative aspect-square overflow-hidden rounded-2xl border border-slate-100 bg-emerald-300">
+                    <div className="relative aspect-square overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
                       {preview ? (
                         <Image
                           src={preview}
@@ -888,7 +952,7 @@ export default function AdminCategoriesPage() {
                           className="object-cover"
                         />
                       ) : (
-                        <div className="flex h-full flex-col items-center justify-center text-white">
+                        <div className="flex h-full flex-col items-center justify-center text-slate-400">
                           <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-sm">
                             <ImagePlus size={25} className="text-slate-300" />
                           </div>
@@ -917,11 +981,34 @@ export default function AdminCategoriesPage() {
                 </h2>
 
                 <p className="mt-1 text-sm text-slate-500">
-                  View, edit, and manage your category hierarchy.
+                  Open a main category to show its subcategories. Close it to
+                  hide them.
                 </p>
               </div>
 
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={expandAllCategories}
+                  disabled={
+                    mainCategories.length === 0 || allCategoriesExpanded
+                  }
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <ChevronDown size={14} />
+                  Expand All
+                </button>
+
+                <button
+                  type="button"
+                  onClick={collapseAllCategories}
+                  disabled={expandedCategories.size === 0}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <ChevronUp size={14} />
+                  Collapse All
+                </button>
+
                 <button
                   type="button"
                   onClick={() => openCreateForm("main")}
@@ -974,44 +1061,130 @@ export default function AdminCategoriesPage() {
                 )}
               </div>
             ) : (
-              <div className="space-y-7">
-                {mainCategories.map((category) => (
-                  <div key={category.id} className="space-y-4">
-                    <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-700">
-                      <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700">
-                        <Layers3 size={14} />
-                        Main Category
-                      </span>
+              <div className="space-y-4">
+                {mainCategories.map((category) => {
+                  const isExpanded = expandedCategories.has(category.id);
+                  const childrenCount = category.children?.length ?? 0;
 
-                      <span className="text-slate-400">|</span>
+                  return (
+                    <div
+                      key={category.id}
+                      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleCategory(category.id)}
+                        aria-expanded={isExpanded}
+                        aria-controls={`subcategories-${category.id}`}
+                        className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition hover:bg-slate-50 sm:px-5"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50">
+                            <Layers3 size={19} className="text-emerald-700" />
+                          </div>
 
-                      <span>{category.name}</span>
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700">
+                              Main Category
+                            </p>
 
-                      <span className="text-xs font-normal text-slate-400">
-                        ({category.children?.length ?? 0} subcategories)
-                      </span>
-                    </div>
+                            <h3 className="mt-0.5 truncate text-sm font-bold text-slate-900 sm:text-base">
+                              {category.name}
+                            </h3>
 
-                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                      {renderCategoryCard(category)}
-                    </div>
-
-                    {category.children && category.children.length > 0 && (
-                      <div className="ml-2 space-y-4 border-l-2 border-slate-200 pl-4 sm:ml-4 sm:pl-5">
-                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
-                          <ChevronRight size={14} />
-                          Subcategories
+                            <p className="mt-0.5 text-xs text-slate-400">
+                              {childrenCount}{" "}
+                              {childrenCount === 1
+                                ? "subcategory"
+                                : "subcategories"}
+                            </p>
+                          </div>
                         </div>
 
-                        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                          {category.children.map((child) =>
-                            renderCategoryCard(child),
+                        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                          <span className="hidden rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:inline-flex">
+                            {isExpanded ? "Hide" : "Show"} subcategories
+                          </span>
+
+                          <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 sm:hidden">
+                            {isExpanded ? "Hide" : "Show"}
+                          </span>
+
+                          <div
+                            className={`flex h-9 w-9 items-center justify-center rounded-full transition duration-200 ${
+                              isExpanded
+                                ? "rotate-90 bg-emerald-100 text-emerald-700"
+                                : "bg-slate-100 text-slate-500"
+                            }`}
+                          >
+                            <ChevronRight size={19} />
+                          </div>
+                        </div>
+                      </button>
+
+                      {isExpanded && (
+                        <div
+                          id={`subcategories-${category.id}`}
+                          className="border-t border-slate-100 bg-slate-50/70 p-4 sm:p-5"
+                        >
+                          <div className="mb-4 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                              <div className="h-4 w-1 rounded-full bg-emerald-500" />
+
+                              <h4 className="text-xs font-bold uppercase tracking-widest text-slate-600">
+                                Subcategories
+                              </h4>
+                            </div>
+
+                            <span className="text-xs font-medium text-slate-400">
+                              {childrenCount} total
+                            </span>
+                          </div>
+
+                          {childrenCount > 0 ? (
+                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                              {category.children!.map((child) =>
+                                renderCategoryCard(child),
+                              )}
+                            </div>
+                          ) : (
+                            <div className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center">
+                              <FolderPlus
+                                size={22}
+                                className="mx-auto text-slate-300"
+                              />
+
+                              <p className="mt-2 text-sm font-semibold text-slate-600">
+                                No subcategories yet
+                              </p>
+
+                              <p className="mt-1 text-xs text-slate-400">
+                                Add subcategories to organize this category.
+                              </p>
+                            </div>
                           )}
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openCreateForm("sub", String(category.id))
+                            }
+                            className="mt-4 inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50"
+                          >
+                            <Plus size={14} />
+                            Add Subcategory
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="border-t border-slate-100 p-4 sm:p-5">
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                          {renderCategoryCard(category)}
                         </div>
                       </div>
-                    )}
-                  </div>
-                ))}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>

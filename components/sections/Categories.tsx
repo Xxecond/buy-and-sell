@@ -21,15 +21,11 @@ const getCategorySlug = (name: string) =>
     .replace(/^-|-$/g, "");
 
 export default function Categories() {
-  const {
-    data: categories = [],
-    isLoading: loading,
-    error,
-  } = useCategories();
+  const { data: categories = [], isLoading: loading, error } = useCategories();
 
   const mainCategories = (categories as Category[])
     .filter((category) => category.parentId == null)
-    .slice(0, 8);
+    .slice(0, 4);
 
   return (
     <section className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
