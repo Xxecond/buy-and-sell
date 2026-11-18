@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import Image from "next/image";
+import { Button } from "@/components/ui";
 
 import { Product, ProductFilters } from "@/features/product/types";
 
@@ -101,7 +102,11 @@ export default function ProductsPage() {
   const categoryOptions = useMemo(
     () =>
       visibleCategoryNames.map((name) => ({
-        id: name === "All" ? 0 : normalizedCategories.find((category) => category.name === name)?.id ?? 0,
+        id:
+          name === "All"
+            ? 0
+            : (normalizedCategories.find((category) => category.name === name)
+                ?.id ?? 0),
         name,
       })),
     [normalizedCategories, visibleCategoryNames],
@@ -128,12 +133,15 @@ export default function ProductsPage() {
 
     return products.filter((product) => {
       const productCategoryName = product.category?.name ?? "";
-      const relatedNames = categoryMatchers.get(activeCategoryFilter) ?? new Set([activeCategoryFilter]);
+      const relatedNames =
+        categoryMatchers.get(activeCategoryFilter) ??
+        new Set([activeCategoryFilter]);
       return relatedNames.has(productCategoryName);
     });
   }, [activeCategoryFilter, categoryMatchers, products]);
 
-  const renderProducts = filteredProducts.length > 0 ? filteredProducts : products;
+  const renderProducts =
+    filteredProducts.length > 0 ? filteredProducts : products;
 
   const error = productsError
     ? "We couldn't load the products. Please try again."
@@ -268,7 +276,7 @@ export default function ProductsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search products..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-11 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-50"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-11 font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-50"
               />
 
               {search && (
@@ -340,7 +348,7 @@ export default function ProductsPage() {
                         value={minPrice}
                         onChange={(e) => setMinPrice(e.target.value)}
                         placeholder="Min"
-                        className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-7 pr-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50 sm:w-28"
+                        className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-7 pr-3 font-medium text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50 sm:w-28"
                       />
                     </div>
 
@@ -357,7 +365,7 @@ export default function ProductsPage() {
                         value={maxPrice}
                         onChange={(e) => setMaxPrice(e.target.value)}
                         placeholder="Max"
-                        className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-7 pr-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50 sm:w-28"
+                        className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-7 pr-3  font-medium text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50 sm:w-28"
                       />
                     </div>
                   </div>
@@ -447,13 +455,14 @@ export default function ProductsPage() {
               filters. Try adjusting them to discover more products.
             </p>
 
-            <button
+            <Button
               type="button"
+              variant="special"
               onClick={clearFilters}
-              className="mt-6 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
+              className="mt-6 max-w-s"
             >
               Clear Filters
-            </button>
+            </Button>
           </div>
         ) : (
           <div>

@@ -133,7 +133,7 @@ export default function NewArrivalsPage() {
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder="Search products..."
                     aria-label="Search products"
-                    className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500"
+                    className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500"
                   />
                 </div>
 

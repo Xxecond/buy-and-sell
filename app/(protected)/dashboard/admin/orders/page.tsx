@@ -5,7 +5,6 @@ import { useState } from "react";
 import {
   Package,
   User,
-  Mail,
   MapPin,
   Phone,
   CreditCard,

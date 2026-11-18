@@ -92,9 +92,7 @@ function Sidebar({
   const isActive = (item: NavigationItem) => {
     if (item.exact) return pathname === item.href;
 
-    return (
-      pathname === item.href || pathname.startsWith(`${item.href}/`)
-    );
+    return pathname === item.href || pathname.startsWith(`${item.href}/`);
   };
 
   return (
@@ -114,9 +112,7 @@ function Sidebar({
             <p className="truncate text-base font-bold tracking-tight text-slate-900">
               Seller Center
             </p>
-            <p className="truncate text-xs text-slate-500">
-              Manage your store
-            </p>
+            <p className="truncate text-xs text-slate-500">Manage your store</p>
           </div>
         </Link>
       </div>
@@ -154,9 +150,7 @@ function Sidebar({
                 }`}
               />
 
-              <span className="min-w-0 flex-1 break-words">
-                {item.label}
-              </span>
+              <span className="min-w-0 flex-1 break-words">{item.label}</span>
 
               {active && (
                 <ChevronRight className="h-4 w-4 shrink-0 text-emerald-600" />
@@ -327,9 +321,7 @@ export default function SellerLayout({
 
       {/* Dashboard Content */}
       <main className="min-h-screen min-w-0 pt-28 lg:ml-64 lg:pt-0">
-        <div className="min-w-0 p-4 sm:p-6 lg:p-8">
-          {children}
-        </div>
+        <div className="min-w-0 p-4 sm:p-6 lg:p-8">{children}</div>
       </main>
     </div>
   );

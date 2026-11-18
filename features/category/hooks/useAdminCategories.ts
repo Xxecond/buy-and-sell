@@ -19,7 +19,7 @@ export function useCreateCategory() {
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.categories.all,
-      });
+      }); 
     },
   });
 }

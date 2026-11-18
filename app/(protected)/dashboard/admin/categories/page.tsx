@@ -403,14 +403,14 @@ export default function AdminCategoriesPage() {
                 value={editingName}
                 onChange={(event) => setEditingName(event.target.value)}
                 placeholder="Category name"
-                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-emerald-500"
+                className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-emerald-500"
               />
 
               {!isMain && (
                 <select
                   value={editingParentId}
                   onChange={(event) => setEditingParentId(event.target.value)}
-                  className="mt-3 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
+                  className="mt-3 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
                 >
                   {mainCategories
                     .filter((item) => item.id !== category.id)
@@ -629,7 +629,7 @@ export default function AdminCategoriesPage() {
                           ? "Main category name"
                           : "Subcategory name"
                       }
-                      className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
+                      className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
                     />
 
                     {creationMode === "sub" && (
@@ -743,7 +743,8 @@ export default function AdminCategoriesPage() {
 
           <section>
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="
+                text-lg font-bold text-slate-900">
                 All Categories
               </h2>
 

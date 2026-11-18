@@ -131,7 +131,6 @@ export const rejectProductRevision = async (revisionId: number) => {
   return response.data;
 };
 
-
 type UploadedProductImage = {
   url: string;
   publicId: string | null;
@@ -139,9 +138,7 @@ type UploadedProductImage = {
 
 type ProductCreationData = Omit<CreateProductData, "imageUrl" | "images">;
 
-const normalizeUploadedImages = (
-  response: unknown,
-): UploadedProductImage[] => {
+const normalizeUploadedImages = (response: unknown): UploadedProductImage[] => {
   const data = response as
     | UploadedProductImage[]
     | { images?: UploadedProductImage[] }
@@ -163,11 +160,7 @@ const normalizeUploadedImages = (
 
       return {
         url: String(
-          item.url ??
-            item.secure_url ??
-            item.secureUrl ??
-            item.imageUrl ??
-            "",
+          item.url ?? item.secure_url ?? item.secureUrl ?? item.imageUrl ?? "",
         ),
         publicId: String(item.publicId ?? item.public_id ?? "") || null,
       };
@@ -183,10 +176,7 @@ export const createProductWithImages = async (
 
   files.forEach((file) => formData.append("images", file));
 
-  const uploadResponse = await api.post(
-    "/api/uploads/products",
-    formData,
-  );
+  const uploadResponse = await api.post("/api/uploads/products", formData);
 
   const images = normalizeUploadedImages(uploadResponse.data);
 

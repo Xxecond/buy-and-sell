@@ -91,7 +91,7 @@ const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(
 );
 
 const inputClass =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
+  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
 
 const labelClass = "mb-1.5 block text-sm font-medium text-slate-700";
 
@@ -1003,7 +1003,9 @@ export default function HeroSectionAdminPage() {
       <section>
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-md font-bold text-slate-900">Existing Slides</h2>
+            <h2 className="text-md font-bold text-slate-900">
+              Existing Slides
+            </h2>
             <p className="mt-1 text-xs text-slate-500">
               {slides.length} {slides.length === 1 ? "slide" : "slides"}
             </p>

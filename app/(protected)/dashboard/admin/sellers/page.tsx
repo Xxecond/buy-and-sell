@@ -144,6 +144,14 @@ export default function AdminSellersPage() {
   if (isLoading) {
     return (
       <main className="space-y-5">
+        {error && !dismissedError && (
+                <Modal
+                  message="Unable to load orders. Please try again."
+                  singleButton={true}
+                  onConfirm={() => setDismissedError(true)}
+                />
+              )}
+              
         <div className="h-32 animate-pulse rounded-2xl bg-slate-200" />
 
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">

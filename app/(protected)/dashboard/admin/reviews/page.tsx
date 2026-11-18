@@ -234,7 +234,7 @@ export default function AdminReviewsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search reviews..."
-                className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-4 text-sm outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-4 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
               />
             </div>
 
@@ -249,7 +249,7 @@ export default function AdminReviewsPage() {
                   value={ratingFilter}
                   onChange={(e) => setRatingFilter(e.target.value)}
                   aria-label="Filter by rating"
-                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-4 text-sm outline-none focus:border-emerald-500"
+                  className="w-full rounded-lg pl-9 border border-slate-200 bg-white py-2 pl-9 pr-4 outline-none focus:border-emerald-500"
                 >
                   <option value="ALL">All ratings</option>
                   <option value="5">5 stars</option>

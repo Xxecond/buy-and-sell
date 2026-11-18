@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import PageHeaderCard from "@/components/cards/HeroCard";
 import { useOrders } from "@/features/order/hooks/useOrders";
+import type { Order } from "@/features/order/types";
 import { getImageUrl } from "@/lib/imageUrl";
 
 const getStatusDetails = (status: string) => {
@@ -141,14 +143,17 @@ export default function OrdersPage() {
   } = useOrders();
 
   const totalItems = orders.reduce(
-    (total, order) =>
+    (total: number, order: Order) =>
       total +
-      order.items.reduce((itemTotal, item) => itemTotal + item.quantity, 0),
+      order.items.reduce(
+        (itemTotal: number, item) => itemTotal + item.quantity,
+        0,
+      ),
     0,
   );
 
   const totalSpent = orders.reduce(
-    (total, order) => total + Number(order.totalPrice || 0),
+    (total: number, order: Order) => total + Number(order.totalPrice || 0),
     0,
   );
 
@@ -177,7 +182,6 @@ export default function OrdersPage() {
           iconColor="text-emerald-700"
         />
 
-        {/* Order Summary */}
         {!isLoading && !isError && orders.length > 0 && (
           <section className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
             <SummaryCard
@@ -205,7 +209,6 @@ export default function OrdersPage() {
           </section>
         )}
 
-        {/* Loading State */}
         {isLoading && (
           <section className="space-y-4">
             {[1, 2, 3].map((item) => (
@@ -220,7 +223,6 @@ export default function OrdersPage() {
           </section>
         )}
 
-        {/* Error State */}
         {isError && (
           <section className="rounded-xl border border-red-200 bg-red-50 p-5">
             <p className="text-sm font-semibold text-red-700">
@@ -244,7 +246,6 @@ export default function OrdersPage() {
           </section>
         )}
 
-        {/* Empty State */}
         {!isLoading && !isError && orders.length === 0 && (
           <section className="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
             <ShoppingBag className="mx-auto h-11 w-11 text-slate-300" />
@@ -266,7 +267,6 @@ export default function OrdersPage() {
           </section>
         )}
 
-        {/* Orders List */}
         {!isLoading && !isError && orders.length > 0 && (
           <section className="space-y-4">
             {orders.map((order) => {
@@ -292,7 +292,6 @@ export default function OrdersPage() {
                   key={order.id}
                   className="overflow-hidden rounded-xl border border-slate-200 bg-white"
                 >
-                  {/* Order Header */}
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3 sm:px-5">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -323,21 +322,22 @@ export default function OrdersPage() {
                   </div>
 
                   <div className="p-4 sm:p-5">
-                    {/* Payment Information */}
                     <div className="mb-4 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-3">
                       <div>
-                        <p className="text-xs text-slate-500">Payment method</p>
+                        <p className="text-xs text-slate-500">
+                          Payment method
+                        </p>
                         <p className="mt-1 text-sm font-semibold text-slate-800">
                           {formatPaymentMethod(order.paymentMethod)}
                         </p>
                       </div>
 
                       <div>
-                        <p className="text-xs text-slate-500">Payment status</p>
+                        <p className="text-xs text-slate-500">
+                          Payment status
+                        </p>
                         <p
-                          className={`mt-1 text-sm font-semibold ${
-                            paymentStatus.className
-                          }`}
+                          className={`mt-1 text-sm font-semibold ${paymentStatus.className}`}
                         >
                           {paymentLabel}
                         </p>
@@ -351,7 +351,6 @@ export default function OrdersPage() {
                       </div>
                     </div>
 
-                    {/* Ordered Products */}
                     <div className="space-y-3">
                       {order.items.map((item) => (
                         <div key={item.id} className="flex items-center gap-3">
@@ -384,7 +383,6 @@ export default function OrdersPage() {
           </section>
         )}
 
-        {/* Continue Shopping */}
         {!isLoading && !isError && orders.length > 0 && (
           <div className="mt-6 flex justify-center">
             <Link href="/shop/products">
@@ -408,7 +406,7 @@ function SummaryCard({
   description,
   className = "",
 }: {
-  icon: React.ReactNode;
+  icon: ReactNode;
   label: string;
   value: string | number;
   color: string;

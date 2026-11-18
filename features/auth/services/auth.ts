@@ -289,9 +289,7 @@ export const getAdminUsers = async (): Promise<User[]> => {
   } catch (error) {
     const err = error as AxiosError<{ message?: string }>;
 
-    throw new Error(
-      err.response?.data?.message || "Failed to fetch users.",
-    );
+    throw new Error(err.response?.data?.message || "Failed to fetch users.");
   }
 };
 
@@ -305,8 +303,6 @@ export const deleteUser = async (userId: number): Promise<void> => {
   } catch (error) {
     const err = error as AxiosError<{ message?: string }>;
 
-    throw new Error(
-      err.response?.data?.message || "Failed to delete user.",
-    );
+    throw new Error(err.response?.data?.message || "Failed to delete user.");
   }
 };
