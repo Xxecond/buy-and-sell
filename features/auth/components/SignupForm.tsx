@@ -14,6 +14,9 @@ import { useAuth } from "@/contexts/auth/authContext";
 import { Polling } from "../hooks/pollingSession";
 import Spinner from "@/components/ui/Spinner";
 
+const InputClass =
+  "block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
+
 export default function SignupForm() {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -70,7 +73,7 @@ export default function SignupForm() {
         value={name}
         placeholder="Andrews Ampadu"
         onChange={(e) => setName(e.target.value)}
-        className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+        className={InputClass}
         required
         disabled={polling}
       />
@@ -85,7 +88,7 @@ export default function SignupForm() {
         value={email}
         autoComplete="email"
         onChange={(e) => setEmail(e.target.value.toLowerCase())}
-        className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+        className={InputClass}
         required
         disabled={polling}
       />
@@ -101,7 +104,7 @@ export default function SignupForm() {
           placeholder="•••••••••••"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+          className={InputClass}
           required
           disabled={polling}
         />
@@ -130,7 +133,7 @@ export default function SignupForm() {
             placeholder="••••••••••••"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+            className={InputClass}
             required
             disabled={polling}
           />

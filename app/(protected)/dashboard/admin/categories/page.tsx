@@ -1,6 +1,8 @@
 "use client";
 
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+
 import {
   Edit3,
   FolderPlus,
@@ -11,58 +13,59 @@ import {
   X,
   Layers3,
   Package,
-  AlertCircle,
-  CheckCircle2,
   ChevronRight,
   ChevronDown,
   ChevronUp,
   Plus,
 } from "lucide-react";
-import Image from "next/image";
-import {
-  createCategory,
-  updateCategory,
-  deleteCategory,
-} from "@/features/category/services/adminCategory";
-import { useCategories } from "@/features/category/hooks/useCategories";
-import { getImageUrl } from "@/lib/imageUrl";
-import HeaderCard from "@/components/cards/AdminHeroCard";
-import { useCategoryHierarchy } from "@/features/category/hooks/useCategoryHierarchy";
 
-interface Category {
-  id: number;
-  name: string;
-  imageUrl?: string | null;
-  imagePublicId?: string | null;
-  parentId?: number | null;
-  parent?: Category | null;
-  children?: Category[];
-  _count?: {
-    products?: number;
-    productCount?: number;
-  };
-}
+import Modal from "@/components/ui/Modal";
+import HeaderCard from "@/components/cards/AdminHeroCard";
+
+import { useCategories } from "@/features/category/hooks/useCategories";
+import {
+  useCreateCategory,
+  useUpdateCategory,
+  useDeleteCategory,
+} from "@/features/category/hooks/useAdminCategories";
+
+import {
+  flattenCategoryTree,
+  type CategoryNode,
+} from "@/features/category/types";
+
+import { useCategoryHierarchy } from "@/features/category/hooks/useCategoryHierarchy";
+import { getImageUrl } from "@/lib/imageUrl";
 
 type CreationMode = "main" | "sub";
 
-export default function AdminCategoriesPage() {
-  const {
-    data: categories = [],
-    isLoading: loading,
-    error: categoriesError,
-    refetch,
-  } = useCategories();
+type ModalState = {
+  message: string;
+  singleButton: boolean;
+  onConfirm: () => void | Promise<void>;
+};
 
-  const hierarchy = useCategoryHierarchy(categories as Category[]);
-  const mainCategories = hierarchy.mainCategories as Category[];
+export default function AdminCategoriesPage() {
+  const { data: categories = [], isLoading } = useCategories();
+
+  const createMutation = useCreateCategory();
+  const updateMutation = useUpdateCategory();
+  const deleteMutation = useDeleteCategory();
+
+  const { mainCategories } = useCategoryHierarchy(categories);
+
+  const allCategories = useMemo(
+    () => flattenCategoryTree(categories),
+    [categories],
+  );
 
   const formRef = useRef<HTMLElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [saving, setSaving] = useState(false);
   const [creationMode, setCreationMode] = useState<CreationMode>("main");
-
   const [name, setName] = useState("");
   const [parentId, setParentId] = useState("");
+
   const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
 
@@ -72,59 +75,79 @@ export default function AdminCategoriesPage() {
   const [editingImage, setEditingImage] = useState<File | null>(null);
   const [editingPreview, setEditingPreview] = useState<string | null>(null);
 
-  const [deletingId, setDeletingId] = useState<number | null>(null);
-
   const [expandedCategories, setExpandedCategories] = useState<Set<number>>(
     new Set(),
   );
 
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [modal, setModal] = useState<ModalState | null>(null);
 
-  const toggleCategory = (categoryId: number) => {
-    setExpandedCategories((previous) => {
-      const updated = new Set(previous);
+  const saving = createMutation.isPending || updateMutation.isPending;
 
-      if (updated.has(categoryId)) {
-        updated.delete(categoryId);
-      } else {
-        updated.add(categoryId);
-      }
+  const stats = useMemo(
+    () => ({
+      total: allCategories.length,
+      main: mainCategories.length,
+      sub: allCategories.filter((category) => category.parentId).length,
+      withImages: allCategories.filter((category) => category.imageUrl).length,
+    }),
+    [allCategories, mainCategories],
+  );
 
-      return updated;
+  // Modal
+
+  const closeModal = () => setModal(null);
+
+  const showMessage = (message: string) => {
+    setModal({
+      message,
+      singleButton: true,
+      onConfirm: closeModal,
     });
   };
 
-  const expandAllCategories = () => {
-    setExpandedCategories(
-      new Set(mainCategories.map((category) => category.id)),
-    );
+  const showError = (error: unknown, fallback: string) => {
+    const message =
+      (
+        error as {
+          response?: {
+            data?: {
+              message?: string;
+            };
+          };
+        }
+      )?.response?.data?.message || fallback;
+
+    showMessage(message);
   };
 
-  const collapseAllCategories = () => {
-    setExpandedCategories(new Set());
-  };
+  // Image handling
 
-  const allCategoriesExpanded =
-    mainCategories.length > 0 &&
-    mainCategories.every((category) => expandedCategories.has(category.id));
+  const handleImageChange = (file: File | undefined, isEditing = false) => {
+    if (!file) return;
 
-  useEffect(() => {
-    if (categoriesError) {
-      console.error("Failed to load categories:", categoriesError);
-      setError("Failed to load categories. Please try again.");
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    const maxSize = 5 * 1024 * 1024;
+
+    if (!allowedTypes.includes(file.type)) {
+      showMessage("Select a JPG, PNG or WebP image.");
+      return;
     }
-  }, [categoriesError]);
 
-  useEffect(() => {
-    if (!notice) return;
+    if (file.size > maxSize) {
+      showMessage("Image must not exceed 5MB.");
+      return;
+    }
 
-    const timeout = window.setTimeout(() => {
-      setNotice("");
-    }, 4000);
+    const imageUrl = URL.createObjectURL(file);
 
-    return () => window.clearTimeout(timeout);
-  }, [notice]);
+    if (isEditing) {
+      setEditingImage(file);
+      setEditingPreview(imageUrl);
+    } else {
+      setImage(file);
+      setPreview(imageUrl);
+    }
+  };
 
   useEffect(() => {
     return () => {
@@ -138,78 +161,23 @@ export default function AdminCategoriesPage() {
     };
   }, [preview, editingPreview]);
 
-  const validateImage = (file: File): string | null => {
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-
-    if (!allowedTypes.includes(file.type)) {
-      return "Please select a JPG, PNG, or WebP image.";
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      return "Image must be smaller than 5MB.";
-    }
-
-    return null;
-  };
-
-  const clearCreateImage = () => {
-    setImage(null);
-    setPreview(null);
-
-    const input = document.getElementById(
-      "category-image",
-    ) as HTMLInputElement | null;
-
-    if (input) input.value = "";
-  };
-
-  const handleCreateImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    const validationError = validateImage(file);
-
-    if (validationError) {
-      setError(validationError);
-      event.target.value = "";
-      return;
-    }
-
-    setError("");
-    setImage(file);
-    setPreview(URL.createObjectURL(file));
-  };
-
-  const handleEditImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    const validationError = validateImage(file);
-
-    if (validationError) {
-      setError(validationError);
-      event.target.value = "";
-      return;
-    }
-
-    setError("");
-    setEditingImage(file);
-    setEditingPreview(URL.createObjectURL(file));
-  };
+  // Creation
 
   const resetCreateForm = () => {
     setName("");
     setParentId("");
     setCreationMode("main");
-    clearCreateImage();
+    setImage(null);
+    setPreview(null);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
   const openCreateForm = (mode: CreationMode, selectedParentId = "") => {
     setCreationMode(mode);
     setParentId(selectedParentId);
-    setError("");
 
     formRef.current?.scrollIntoView({
       behavior: "smooth",
@@ -219,66 +187,52 @@ export default function AdminCategoriesPage() {
 
   const handleCreate = async () => {
     if (!name.trim()) {
-      setError("Category name is required.");
+      showMessage("Category name is required.");
       return;
     }
 
     if (creationMode === "sub" && !parentId) {
-      setError("Please select a main category.");
+      showMessage("Select a parent category.");
       return;
     }
 
     try {
-      setSaving(true);
-      setError("");
-
-      await createCategory(
-        name.trim(),
+      await createMutation.mutateAsync({
+        name: name.trim(),
+        parentId: parentId ? Number(parentId) : null,
         image,
-        creationMode === "sub" ? Number(parentId) : null,
-      );
-
-      await refetch();
+      });
 
       if (creationMode === "sub") {
-        const selectedParentId = Number(parentId);
-
         setExpandedCategories((previous) => {
           const updated = new Set(previous);
-          updated.add(selectedParentId);
+          updated.add(Number(parentId));
           return updated;
         });
       }
 
       resetCreateForm();
 
-      setNotice(
+      showMessage(
         creationMode === "main"
-          ? "Main category created successfully."
+          ? "Category created successfully."
           : "Subcategory created successfully.",
       );
-    } catch (err: unknown) {
-      console.error("Failed to create category:", err);
-
-      const message =
-        (
-          err as {
-            response?: { data?: { message?: string } };
-          }
-        )?.response?.data?.message || "Failed to create category.";
-
-      setError(message);
-    } finally {
-      setSaving(false);
+    } catch (error) {
+      showError(error, "Failed to create category.");
     }
   };
 
-  const startEditing = (category: Category) => {
-    setError("");
+  // Editing
+
+  const startEditing = (category: CategoryNode) => {
+    if (saving || deleteMutation.isPending) return;
+
     setEditingId(category.id);
     setEditingName(category.name);
     setEditingParentId(category.parentId ? String(category.parentId) : "");
     setEditingImage(null);
+
     setEditingPreview(
       category.imageUrl ? getImageUrl(category.imageUrl) : null,
     );
@@ -300,146 +254,132 @@ export default function AdminCategoriesPage() {
     setEditingPreview(null);
   };
 
-  const handleUpdate = async (category: Category) => {
+  const handleUpdate = async (category: CategoryNode) => {
     if (!editingName.trim()) {
-      setError("Category name is required.");
+      showMessage("Category name is required.");
       return;
     }
 
     try {
-      setSaving(true);
-      setError("");
-
-      await updateCategory(
-        category.id,
-        editingName.trim(),
-        editingImage,
-        category.parentId ? Number(editingParentId) : null,
-      );
-
-      await refetch();
-
-      cancelEditing();
-
-      setNotice("Category updated successfully.");
-    } catch (err: unknown) {
-      console.error("Failed to update category:", err);
-
-      const message =
-        (
-          err as {
-            response?: { data?: { message?: string } };
-          }
-        )?.response?.data?.message || "Failed to update category.";
-
-      setError(message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async (category: Category) => {
-    const hasChildren = Boolean(category.children?.length);
-
-    const message = hasChildren
-      ? `Delete "${category.name}"? This category has ${category.children?.length} subcategories.`
-      : `Are you sure you want to delete "${category.name}"?`;
-
-    const confirmed = window.confirm(message);
-
-    if (!confirmed) return;
-
-    try {
-      setDeletingId(category.id);
-      setError("");
-
-      await deleteCategory(category.id);
-
-      await refetch();
-
-      if (editingId === category.id) {
-        cancelEditing();
-      }
-
-      setExpandedCategories((previous) => {
-        const updated = new Set(previous);
-        updated.delete(category.id);
-
-        if (category.parentId) {
-          updated.add(category.parentId);
-        }
-
-        return updated;
+      await updateMutation.mutateAsync({
+        id: category.id,
+        payload: {
+          name: editingName.trim(),
+          parentId: category.parentId ? Number(editingParentId) : null,
+          image: editingImage,
+        },
       });
 
-      setNotice("Category deleted successfully.");
-    } catch (err: unknown) {
-      console.error("Failed to delete category:", err);
-
-      const message =
-        (
-          err as {
-            response?: { data?: { message?: string } };
-          }
-        )?.response?.data?.message || "Failed to delete category.";
-
-      setError(message);
-    } finally {
-      setDeletingId(null);
+      cancelEditing();
+      showMessage("Category updated successfully.");
+    } catch (error) {
+      showError(error, "Failed to update category.");
     }
   };
 
-  const categoryStats = useMemo(
-    () => ({
-      total: categories.length,
-      main: mainCategories.length,
-      sub: categories.filter((category) => category.parentId).length,
-      withImages: categories.filter((category) => category.imageUrl).length,
-    }),
-    [categories, mainCategories.length],
-  );
+  // Deletion
 
-  const renderCategoryCard = (category: Category) => {
+  const handleDelete = (category: CategoryNode) => {
+    if (saving || deleteMutation.isPending) return;
+
+    const hasChildren = Boolean(category.children?.length);
+
+    setModal({
+      message: hasChildren
+        ? `Delete "${category.name}" and its ${category.children?.length} subcategories?`
+        : `Delete "${category.name}"?`,
+
+      singleButton: false,
+
+      onConfirm: async () => {
+        closeModal();
+
+        try {
+          await deleteMutation.mutateAsync(category.id);
+
+          if (editingId === category.id) {
+            cancelEditing();
+          }
+
+          setExpandedCategories((previous) => {
+            const updated = new Set(previous);
+            updated.delete(category.id);
+
+            if (category.parentId) {
+              updated.add(category.parentId);
+            }
+
+            return updated;
+          });
+
+          showMessage("Category deleted successfully.");
+        } catch (error) {
+          showError(error, "Failed to delete category.");
+        }
+      },
+    });
+  };
+
+  // Expansion
+
+  const toggleCategory = (id: number) => {
+    setExpandedCategories((previous) => {
+      const updated = new Set(previous);
+
+      if (updated.has(id)) {
+        updated.delete(id);
+      } else {
+        updated.add(id);
+      }
+
+      return updated;
+    });
+  };
+
+  const allExpanded =
+    mainCategories.length > 0 &&
+    mainCategories.every((category) => expandedCategories.has(category.id));
+
+  // Category card
+
+  const renderCategoryCard = (category: CategoryNode) => {
     const isEditing = editingId === category.id;
-    const isDeleting = deletingId === category.id;
     const isMain = !category.parentId;
+
+    const productCount =
+      category._count?.products ?? category._count?.productCount ?? 0;
+
+    const imageSource = isEditing
+      ? editingPreview
+      : category.imageUrl
+        ? getImageUrl(category.imageUrl)
+        : null;
 
     return (
       <article
         key={category.id}
-        className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-200 hover:border-emerald-200 hover:shadow-md"
+        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
       >
         <div className="relative aspect-[16/9] bg-slate-100">
-          {isEditing && editingPreview ? (
+          {imageSource ? (
             <Image
-              src={editingPreview}
+              src={imageSource}
               alt={category.name}
               fill
-              unoptimized={editingPreview.startsWith("blob:")}
-              sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
-              className="object-cover"
-            />
-          ) : category.imageUrl ? (
-            <Image
-              src={getImageUrl(category.imageUrl)}
-              alt={category.name}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+              unoptimized={imageSource.startsWith("blob:")}
+              sizes="(max-width: 640px) 100vw, 25vw"
               className="object-cover"
             />
           ) : (
-            <div className="flex h-full flex-col items-center justify-center text-slate-400">
-              <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm">
-                <ImagePlus size={20} className="text-slate-300" />
-              </div>
-              <span className="text-xs font-medium">No category image</span>
+            <div className="flex h-full items-center justify-center">
+              <ImagePlus size={28} className="text-slate-300" />
             </div>
           )}
 
           {isEditing && (
             <label
               htmlFor={`edit-image-${category.id}`}
-              className="absolute bottom-2 right-2 flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-md transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+              className="absolute bottom-2 right-2 flex cursor-pointer items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-md"
             >
               <ImagePlus size={14} />
               Replace Image
@@ -448,7 +388,9 @@ export default function AdminCategoriesPage() {
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 className="hidden"
-                onChange={handleEditImageChange}
+                onChange={(event) =>
+                  handleImageChange(event.target.files?.[0], true)
+                }
               />
             </label>
           )}
@@ -457,51 +399,27 @@ export default function AdminCategoriesPage() {
         <div className="p-4">
           {isEditing ? (
             <>
-              <label
-                htmlFor={`edit-name-${category.id}`}
-                className="mb-2 block text-xs font-bold uppercase tracking-wider text-emerald-700"
-              >
-                {isMain ? "Main category name" : "Subcategory name"}
-              </label>
-
               <input
-                id={`edit-name-${category.id}`}
-                type="text"
                 value={editingName}
                 onChange={(event) => setEditingName(event.target.value)}
-                className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                placeholder="Category name"
+                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-emerald-500"
               />
 
               {!isMain && (
-                <>
-                  <label
-                    htmlFor={`edit-parent-${category.id}`}
-                    className="mb-2 mt-4 block text-xs font-bold uppercase tracking-wider text-emerald-700"
-                  >
-                    Parent category
-                  </label>
-
-                  <select
-                    id={`edit-parent-${category.id}`}
-                    value={editingParentId}
-                    onChange={(event) => setEditingParentId(event.target.value)}
-                    className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 transition focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                  >
-                    {mainCategories
-                      .filter((item) => item.id !== category.id)
-                      .map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                  </select>
-                </>
-              )}
-
-              {editingImage && (
-                <p className="mt-2 break-all text-xs text-emerald-700">
-                  Selected: {editingImage.name}
-                </p>
+                <select
+                  value={editingParentId}
+                  onChange={(event) => setEditingParentId(event.target.value)}
+                  className="mt-3 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
+                >
+                  {mainCategories
+                    .filter((item) => item.id !== category.id)
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                </select>
               )}
 
               <div className="mt-4 flex gap-2">
@@ -509,22 +427,21 @@ export default function AdminCategoriesPage() {
                   type="button"
                   onClick={() => void handleUpdate(category)}
                   disabled={saving || !editingName.trim()}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-bold text-white disabled:opacity-50"
                 >
-                  {saving ? (
+                  {updateMutation.isPending ? (
                     <Loader2 size={15} className="animate-spin" />
                   ) : (
                     <Save size={15} />
                   )}
-                  {saving ? "Saving..." : "Save Changes"}
+                  Save
                 </button>
 
                 <button
                   type="button"
                   onClick={cancelEditing}
                   disabled={saving}
-                  aria-label="Cancel editing"
-                  className="flex items-center justify-center rounded-xl border border-slate-200 px-3 py-2.5 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 disabled:opacity-50"
+                  className="rounded-xl border border-slate-200 px-3 py-2.5 text-slate-500"
                 >
                   <X size={16} />
                 </button>
@@ -532,26 +449,24 @@ export default function AdminCategoriesPage() {
             </>
           ) : (
             <>
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700">
-                    {isMain ? "Main category" : "Subcategory"}
+                    {isMain ? "Main Category" : "Subcategory"}
                   </p>
 
                   <h3 className="mt-1 break-words text-base font-bold text-slate-900">
                     {category.name}
                   </h3>
 
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    ID: {category.id}
-                  </p>
-
                   {category.parentId && (
-                    <p className="mt-1 text-[11px] font-medium text-slate-500">
+                    <p className="mt-1 text-xs text-slate-500">
                       Parent:{" "}
-                      {mainCategories.find(
-                        (item) => item.id === category.parentId,
-                      )?.name ?? "Unknown"}
+                      {
+                        mainCategories.find(
+                          (item) => item.id === category.parentId,
+                        )?.name
+                      }
                     </p>
                   )}
                 </div>
@@ -560,55 +475,43 @@ export default function AdminCategoriesPage() {
                   type="button"
                   onClick={() => startEditing(category)}
                   aria-label={`Edit ${category.name}`}
-                  className="shrink-0 rounded-xl border border-slate-200 p-2.5 text-slate-400 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+                  className="rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700"
                 >
                   <Edit3 size={16} />
                 </button>
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-700">
-                  <Package size={12} />
-                  {category._count?.products ??
-                    category._count?.productCount ??
-                    0}{" "}
-                  products
+              <div className="mt-4 flex items-center border-t border-slate-100 pt-3">
+                <span className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                  <Package size={13} />
+                  {productCount} products
                 </span>
-
-                {!isMain && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700">
-                    <ChevronRight size={12} />
-                    Subcategory
-                  </span>
-                )}
               </div>
 
               {isMain && (
                 <button
                   type="button"
                   onClick={() => openCreateForm("sub", String(category.id))}
-                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-700 transition hover:bg-emerald-100"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-700"
                 >
                   <Plus size={15} />
                   Add Subcategory
                 </button>
               )}
 
-              <div className="mt-3 border-t border-slate-100 pt-3">
-                <button
-                  type="button"
-                  onClick={() => void handleDelete(category)}
-                  disabled={isDeleting || saving}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-100 bg-white px-3 py-2.5 text-sm font-bold text-red-600 transition hover:border-red-200 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isDeleting ? (
-                    <Loader2 size={15} className="animate-spin" />
-                  ) : (
-                    <Trash2 size={15} />
-                  )}
-                  {isDeleting ? "Deleting..." : "Delete Category"}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => handleDelete(category)}
+                disabled={deleteMutation.isPending || saving}
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-red-100 px-3 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 disabled:opacity-50"
+              >
+                {deleteMutation.isPending ? (
+                  <Loader2 size={15} className="animate-spin" />
+                ) : (
+                  <Trash2 size={15} />
+                )}
+                Delete
+              </button>
             </>
           )}
         </div>
@@ -621,173 +524,81 @@ export default function AdminCategoriesPage() {
       <HeaderCard
         icon={Layers3}
         title="Categories"
-        description="Organize your marketplace products by creating and managing product categories."
-        rightContent={
-          <div className="hidden rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm sm:block">
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-              Marketplace
-            </p>
-            <div className="mt-2 flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-              <span className="text-sm font-semibold text-white">
-                Category Management
-              </span>
-            </div>
-          </div>
-        }
+        description="Manage your product categories."
       />
 
-      {notice && (
-        <div
-          role="status"
-          className="flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-        >
-          <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
-          <p className="flex-1 font-medium">{notice}</p>
-          <button
-            type="button"
-            onClick={() => setNotice("")}
-            aria-label="Dismiss notification"
-            className="rounded-lg p-1 transition hover:bg-emerald-100"
-          >
-            <X size={16} />
-          </button>
-        </div>
+      {modal && (
+        <Modal
+          message={modal.message}
+          singleButton={modal.singleButton}
+          onCancel={closeModal}
+          onConfirm={modal.onConfirm}
+        />
       )}
 
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          <AlertCircle size={18} className="mt-0.5 shrink-0" />
-          <p className="flex-1">{error}</p>
-          <button
-            type="button"
-            onClick={() => setError("")}
-            aria-label="Dismiss error"
-            className="rounded-lg p-1 transition hover:bg-red-100"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+      {isLoading ? (
+        <div className="grid grid-cols-2 gap-4">
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
-              className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5"
-            >
-              <div className="h-10 w-10 animate-pulse rounded-xl bg-slate-100" />
-              <div className="mt-5 h-7 w-20 animate-pulse rounded-lg bg-slate-100" />
-              <div className="mt-2 h-3 w-28 animate-pulse rounded bg-slate-100" />
-            </div>
+              className="h-32 animate-pulse rounded-2xl bg-slate-100"
+            />
           ))}
         </div>
       ) : (
         <>
-          <section>
-            <div className="mb-4">
-              <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                Platform Snapshot
+          {/* Statistics */}
+
+          <section className="grid grid-cols-2 gap-4">
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+              <Layers3 size={20} className="text-emerald-700" />
+
+              <p className="mt-4 text-xl font-bold text-slate-900">
+                {stats.total}
               </p>
-              <h2 className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">
-                Category Statistics
-              </h2>
+
+              <p className="text-sm font-semibold text-slate-700">Categories</p>
+
+              <p className="mt-1 text-xs text-slate-400">
+                {stats.main} main · {stats.sub} subcategories
+              </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-              <div className="group rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md sm:p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
-                    <Layers3 size={18} className="text-emerald-700" />
-                  </div>
-                  <Package size={15} className="text-slate-300" />
-                </div>
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+              <ImagePlus size={20} className="text-blue-600" />
 
-                <p className="mt-5 text-xl font-black tracking-tight text-slate-900 sm:text-2xl">
-                  {categoryStats.total}
-                </p>
+              <p className="mt-4 text-xl font-bold text-slate-900">
+                {stats.withImages}
+              </p>
 
-                <p className="mt-1 text-xs font-semibold text-slate-700">
-                  Total Categories
-                </p>
-
-                <p className="mt-0.5 text-[11px] text-slate-400">
-                  {categoryStats.main} main · {categoryStats.sub} subcategories
-                </p>
-              </div>
-
-              <div className="group rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md sm:p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50">
-                    <ImagePlus size={18} className="text-blue-600" />
-                  </div>
-                  <Package size={15} className="text-slate-300" />
-                </div>
-
-                <p className="mt-5 text-xl font-black tracking-tight text-slate-900 sm:text-2xl">
-                  {categoryStats.withImages}
-                </p>
-
-                <p className="mt-1 text-xs font-semibold text-slate-700">
-                  Categories With Images
-                </p>
-
-                <p className="mt-0.5 text-[11px] text-slate-400">
-                  Includes main and child categories
-                </p>
-              </div>
+              <p className="text-sm font-semibold text-slate-700">
+                With Images
+              </p>
             </div>
           </section>
 
+          {/* Create Category */}
+
           <section ref={formRef}>
             <div className="mb-4">
-              <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                Category Management
-              </p>
-
-              <h2 className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">
-                Add Categories
-              </h2>
+              <h2 className="text-lg font-bold text-slate-900">Add Category</h2>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
-              <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
-                    <FolderPlus size={18} className="text-emerald-700" />
-                  </div>
-
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900 sm:text-base">
-                      Create New Category
-                    </h3>
-                    <p className="text-xs text-slate-400">
-                      Choose whether to create a main category or a subcategory.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-5 sm:p-6">
-                <div className="mb-6 grid grid-cols-2 gap-3">
+            <div className="rounded-2xl border border-slate-100 bg-white shadow-sm">
+              <div className="p-5">
+                <div className="mb-5 grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => {
                       setCreationMode("main");
                       setParentId("");
-                      setError("");
                     }}
-                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-bold transition ${
+                    className={`rounded-xl border px-3 py-3 text-sm font-bold ${
                       creationMode === "main"
                         ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        : "border-slate-200 text-slate-600"
                     }`}
                   >
-                    <Layers3 size={17} />
                     Main Category
                   </button>
 
@@ -796,109 +607,75 @@ export default function AdminCategoriesPage() {
                     onClick={() => {
                       setCreationMode("sub");
                       setParentId("");
-                      setError("");
                     }}
-                    disabled={mainCategories.length === 0}
-                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                    disabled={!mainCategories.length}
+                    className={`rounded-xl border px-3 py-3 text-sm font-bold disabled:opacity-50 ${
                       creationMode === "sub"
                         ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        : "border-slate-200 text-slate-600"
                     }`}
                   >
-                    <Plus size={17} />
                     Subcategory
                   </button>
                 </div>
 
-                <div className="grid gap-6 lg:grid-cols-[1fr_220px]">
+                <div className="grid gap-6 lg:grid-cols-[1fr_200px]">
                   <div>
-                    <label
-                      htmlFor="category-name"
-                      className="mb-2 block text-sm font-semibold text-slate-700"
-                    >
-                      {creationMode === "main"
-                        ? "Main Category Name"
-                        : "Subcategory Name"}
-                    </label>
-
                     <input
-                      id="category-name"
-                      type="text"
                       value={name}
                       onChange={(event) => setName(event.target.value)}
                       placeholder={
                         creationMode === "main"
-                          ? "e.g. Clothing"
-                          : "e.g. Men's Clothing"
+                          ? "Main category name"
+                          : "Subcategory name"
                       }
-                      className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 transition placeholder:text-slate-400 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                      className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
                     />
 
                     {creationMode === "sub" && (
-                      <>
-                        <label
-                          htmlFor="category-parent"
-                          className="mb-2 mt-5 block text-sm font-semibold text-slate-700"
-                        >
-                          Parent Category
-                        </label>
+                      <select
+                        value={parentId}
+                        onChange={(event) => setParentId(event.target.value)}
+                        className="mt-4 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
+                      >
+                        <option value="">Select parent category</option>
 
-                        <select
-                          id="category-parent"
-                          value={parentId}
-                          onChange={(event) => setParentId(event.target.value)}
-                          className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 transition focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                        >
-                          <option value="">Select a main category</option>
-
-                          {mainCategories.map((category) => (
-                            <option
-                              key={category.id}
-                              value={String(category.id)}
-                            >
-                              {category.name}
-                            </option>
-                          ))}
-                        </select>
-                      </>
+                        {mainCategories.map((category) => (
+                          <option key={category.id} value={category.id}>
+                            {category.name}
+                          </option>
+                        ))}
+                      </select>
                     )}
 
                     <div className="mt-5">
-                      <label className="mb-2 block text-sm font-semibold text-slate-700">
-                        Category Image
-                      </label>
-
                       <label
                         htmlFor="category-image"
-                        className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 transition hover:border-emerald-400 hover:bg-emerald-50/50"
+                        className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 hover:border-emerald-400"
                       >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm">
-                          <ImagePlus size={19} className="text-emerald-700" />
-                        </div>
+                        <ImagePlus size={22} className="text-emerald-700" />
 
                         <div>
                           <p className="text-sm font-semibold text-slate-700">
-                            Choose an image
+                            {image ? image.name : "Choose an image"}
                           </p>
-                          <p className="mt-1 text-xs text-slate-400">
-                            JPG, PNG or WebP · Maximum 5MB
+
+                          <p className="text-xs text-slate-400">
+                            JPG, PNG or WebP · Max 5MB
                           </p>
                         </div>
 
                         <input
+                          ref={fileInputRef}
                           id="category-image"
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
                           className="hidden"
-                          onChange={handleCreateImageChange}
+                          onChange={(event) =>
+                            handleImageChange(event.target.files?.[0])
+                          }
                         />
                       </label>
-
-                      {image && (
-                        <p className="mt-2 break-all text-xs text-emerald-700">
-                          Selected: {image.name}
-                        </p>
-                      )}
                     </div>
 
                     <div className="mt-5 flex flex-wrap gap-3">
@@ -910,35 +687,35 @@ export default function AdminCategoriesPage() {
                           !name.trim() ||
                           (creationMode === "sub" && !parentId)
                         }
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                       >
-                        {saving ? (
+                        {createMutation.isPending ? (
                           <Loader2 size={16} className="animate-spin" />
                         ) : (
                           <FolderPlus size={16} />
                         )}
 
-                        {saving
+                        {createMutation.isPending
                           ? "Creating..."
-                          : creationMode === "main"
-                            ? "Create Main Category"
-                            : "Create Subcategory"}
+                          : "Create Category"}
                       </button>
 
                       <button
                         type="button"
                         onClick={resetCreateForm}
                         disabled={saving}
-                        className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                        className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600"
                       >
                         Clear
                       </button>
                     </div>
                   </div>
 
+                  {/* Preview */}
+
                   <div>
                     <p className="mb-2 text-sm font-semibold text-slate-700">
-                      Image Preview
+                      Preview
                     </p>
 
                     <div className="relative aspect-square overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
@@ -948,18 +725,11 @@ export default function AdminCategoriesPage() {
                           alt="Category preview"
                           fill
                           unoptimized
-                          sizes="(max-width: 1024px) 100vw, 220px"
                           className="object-cover"
                         />
                       ) : (
-                        <div className="flex h-full flex-col items-center justify-center text-slate-400">
-                          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-sm">
-                            <ImagePlus size={25} className="text-slate-300" />
-                          </div>
-
-                          <span className="text-xs font-medium">
-                            No image selected
-                          </span>
+                        <div className="flex h-full items-center justify-center">
+                          <ImagePlus size={30} className="text-slate-300" />
                         </div>
                       )}
                     </div>
@@ -969,102 +739,67 @@ export default function AdminCategoriesPage() {
             </div>
           </section>
 
+          {/* Categories */}
+
           <section>
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                  Marketplace Organization
-                </p>
-
-                <h2 className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">
-                  All Categories
-                </h2>
-
-                <p className="mt-1 text-sm text-slate-500">
-                  Open a main category to show its subcategories. Close it to
-                  hide them.
-                </p>
-              </div>
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                <h2 className="text-lg font-bold text-slate-900">
+                All Categories
+              </h2>
 
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={expandAllCategories}
-                  disabled={
-                    mainCategories.length === 0 || allCategoriesExpanded
+                  onClick={() =>
+                    setExpandedCategories(
+                      new Set(mainCategories.map((item) => item.id)),
+                    )
                   }
-                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={allExpanded}
+                  className="flex items-center gap-1 rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700 disabled:opacity-50"
                 >
                   <ChevronDown size={14} />
-                  Expand All
+                  Expand
                 </button>
 
                 <button
                   type="button"
-                  onClick={collapseAllCategories}
-                  disabled={expandedCategories.size === 0}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  onClick={() => setExpandedCategories(new Set())}
+                  disabled={!expandedCategories.size}
+                  className="flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 disabled:opacity-50"
                 >
                   <ChevronUp size={14} />
-                  Collapse All
+                  Collapse
                 </button>
 
                 <button
                   type="button"
                   onClick={() => openCreateForm("main")}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700"
+                  className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white"
                 >
                   <Plus size={14} />
                   Add Main
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => openCreateForm("sub")}
-                  disabled={mainCategories.length === 0}
-                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Plus size={14} />
-                  Add Subcategory
-                </button>
               </div>
             </div>
 
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
-              <Layers3 size={14} />
-              {categoryStats.total}{" "}
-              {categoryStats.total === 1 ? "Category" : "Categories"}
-            </div>
-
             {mainCategories.length === 0 ? (
-              <div className="rounded-2xl border border-slate-100 bg-white px-5 py-12 text-center shadow-sm">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-50">
-                  <FolderPlus size={25} className="text-slate-300" />
-                </div>
+              <div className="rounded-2xl border border-slate-100 bg-white py-12 text-center">
+                <FolderPlus size={30} className="mx-auto text-slate-300" />
 
-                <h3 className="mt-4 text-base font-bold text-slate-900">
+                <h3 className="mt-3 font-bold text-slate-900">
                   No categories yet
                 </h3>
 
-                <p className="mt-2 text-sm text-slate-500">
-                  Create your first main category to get started.
+                <p className="mt-1 text-sm text-slate-500">
+                  Create your first category.
                 </p>
-
-                {categoriesError && (
-                  <button
-                    type="button"
-                    onClick={() => void refetch()}
-                    className="mt-4 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                  >
-                    Try Again
-                  </button>
-                )}
               </div>
             ) : (
               <div className="space-y-4">
                 {mainCategories.map((category) => {
                   const isExpanded = expandedCategories.has(category.id);
-                  const childrenCount = category.children?.length ?? 0;
+                  const children = category.children ?? [];
 
                   return (
                     <div
@@ -1075,93 +810,45 @@ export default function AdminCategoriesPage() {
                         type="button"
                         onClick={() => toggleCategory(category.id)}
                         aria-expanded={isExpanded}
-                        aria-controls={`subcategories-${category.id}`}
-                        className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition hover:bg-slate-50 sm:px-5"
+                        className="flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-slate-50 sm:p-5"
                       >
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
                             <Layers3 size={19} className="text-emerald-700" />
                           </div>
 
                           <div className="min-w-0">
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700">
-                              Main Category
-                            </p>
-
-                            <h3 className="mt-0.5 truncate text-sm font-bold text-slate-900 sm:text-base">
+                            <h3 className="truncate font-bold text-slate-900">
                               {category.name}
                             </h3>
 
-                            <p className="mt-0.5 text-xs text-slate-400">
-                              {childrenCount}{" "}
-                              {childrenCount === 1
-                                ? "subcategory"
-                                : "subcategories"}
+                            <p className="text-xs text-slate-400">
+                              {children.length} subcategories
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                          <span className="hidden rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:inline-flex">
-                            {isExpanded ? "Hide" : "Show"} subcategories
-                          </span>
-
-                          <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 sm:hidden">
-                            {isExpanded ? "Hide" : "Show"}
-                          </span>
-
-                          <div
-                            className={`flex h-9 w-9 items-center justify-center rounded-full transition duration-200 ${
-                              isExpanded
-                                ? "rotate-90 bg-emerald-100 text-emerald-700"
-                                : "bg-slate-100 text-slate-500"
-                            }`}
-                          >
-                            <ChevronRight size={19} />
-                          </div>
+                        <div
+                          className={`flex h-9 w-9 items-center justify-center rounded-full ${
+                            isExpanded
+                              ? "rotate-90 bg-emerald-100 text-emerald-700"
+                              : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          <ChevronRight size={19} />
                         </div>
                       </button>
 
                       {isExpanded && (
-                        <div
-                          id={`subcategories-${category.id}`}
-                          className="border-t border-slate-100 bg-slate-50/70 p-4 sm:p-5"
-                        >
-                          <div className="mb-4 flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2">
-                              <div className="h-4 w-1 rounded-full bg-emerald-500" />
-
-                              <h4 className="text-xs font-bold uppercase tracking-widest text-slate-600">
-                                Subcategories
-                              </h4>
-                            </div>
-
-                            <span className="text-xs font-medium text-slate-400">
-                              {childrenCount} total
-                            </span>
-                          </div>
-
-                          {childrenCount > 0 ? (
+                        <div className="border-t border-slate-100 bg-slate-50/70 p-4 sm:p-5">
+                          {children.length > 0 ? (
                             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                              {category.children!.map((child) =>
-                                renderCategoryCard(child),
-                              )}
+                              {children.map(renderCategoryCard)}
                             </div>
                           ) : (
-                            <div className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center">
-                              <FolderPlus
-                                size={22}
-                                className="mx-auto text-slate-300"
-                              />
-
-                              <p className="mt-2 text-sm font-semibold text-slate-600">
-                                No subcategories yet
-                              </p>
-
-                              <p className="mt-1 text-xs text-slate-400">
-                                Add subcategories to organize this category.
-                              </p>
-                            </div>
+                            <p className="py-6 text-center text-sm text-slate-500">
+                              No subcategories.
+                            </p>
                           )}
 
                           <button
@@ -1169,7 +856,7 @@ export default function AdminCategoriesPage() {
                             onClick={() =>
                               openCreateForm("sub", String(category.id))
                             }
-                            className="mt-4 inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50"
+                            className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-xs font-bold text-emerald-700"
                           >
                             <Plus size={14} />
                             Add Subcategory

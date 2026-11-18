@@ -2,27 +2,28 @@
 
 import { useEffect, useState } from "react";
 import {
-  Check,
   CreditCard,
   Mail,
   Phone,
   Save,
   Settings,
   ShieldCheck,
-  SlidersHorizontal,
   Store,
   ToggleLeft,
   ToggleRight,
-  Wrench,
 } from "lucide-react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import HeaderCard from "@/components/cards/AdminHeroCard";
+import Modal from "@/components/ui/Modal";
+
 import {
   getAdminSettings,
   saveAdminSettings,
   type AdminSettings,
 } from "@/features/admin/services/admin";
+
 import { queryKeys } from "@/lib/react-query/queryKeys";
 
 const emptySettings: AdminSettings = {
@@ -38,16 +39,25 @@ const emptySettings: AdminSettings = {
   maintenanceMode: false,
 };
 
+const inputClass =
+  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100";
+
 export default function AdminSettingsPage() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({
+
+  const [form, setForm] = useState<AdminSettings>(emptySettings);
+  const [modal, setModal] = useState<{
+    message: string;
+    singleButton: boolean;
+    onConfirm?: () => void;
+    onCancel?: () => void;
+  } | null>(null);
+
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.admin.settings,
     queryFn: getAdminSettings,
     staleTime: 1000 * 60 * 2,
   });
-
-  const [form, setForm] = useState<AdminSettings>(emptySettings);
-  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     if (data) {
@@ -57,10 +67,25 @@ export default function AdminSettingsPage() {
 
   const mutation = useMutation({
     mutationFn: saveAdminSettings,
+
     onSuccess: (updatedSettings) => {
       queryClient.setQueryData(queryKeys.admin.settings, updatedSettings);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
+
+      setForm(updatedSettings);
+
+      setModal({
+        message: "Settings saved successfully.",
+        singleButton: true,
+        onConfirm: () => setModal(null),
+      });
+    },
+
+    onError: (error: Error) => {
+      setModal({
+        message: error.message || "Failed to save settings.",
+        singleButton: true,
+        onConfirm: () => setModal(null),
+      });
     },
   });
 
@@ -68,25 +93,40 @@ export default function AdminSettingsPage() {
     key: K,
     value: AdminSettings[K],
   ) => {
-    setForm((previous) => ({ ...previous, [key]: value }));
+    setForm((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
   };
 
-  const handleSubmit = () => {
-    mutation.mutate(form);
+  const handleSave = () => {
+    setModal({
+      message: "Are you sure you want to save these changes?",
+      singleButton: false,
+
+      onConfirm: () => {
+        setModal(null);
+        mutation.mutate(form);
+      },
+
+      onCancel: () => setModal(null),
+    });
   };
 
   const toggleRow = (label: string, enabled: boolean, onToggle: () => void) => (
-    <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+    <div className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3">
       <div>
-        <p className="font-semibold text-slate-900">{label}</p>
-        <p className="text-xs text-slate-500">
+        <p className="text-sm font-semibold text-slate-800">{label}</p>
+        <p className="text-xs text-slate-400">
           {enabled ? "Enabled" : "Disabled"}
         </p>
       </div>
+
       <button
         type="button"
         onClick={onToggle}
-        className="text-slate-400 transition hover:text-slate-700"
+        aria-label={`Toggle ${label}`}
+        aria-pressed={enabled}
       >
         {enabled ? (
           <ToggleRight className="h-8 w-8 text-emerald-600" />
@@ -99,17 +139,18 @@ export default function AdminSettingsPage() {
 
   if (isLoading) {
     return (
-      <main className="min-h-full">
+      <main>
         <HeaderCard
           icon={Settings}
           title="Settings"
-          description="Manage platform preferences and marketplace configuration."
+          description="Manage marketplace configuration."
         />
+
         <div className="space-y-4">
-          {Array.from({ length: 4 }).map((_, index) => (
+          {[1, 2, 3].map((item) => (
             <div
-              key={index}
-              className="h-20 animate-pulse rounded-2xl bg-slate-100"
+              key={item}
+              className="h-24 animate-pulse rounded-2xl bg-slate-100"
             />
           ))}
         </div>
@@ -117,73 +158,86 @@ export default function AdminSettingsPage() {
     );
   }
 
+  if (isError) {
+    return (
+      <main>
+        <HeaderCard
+          icon={Settings}
+          title="Settings"
+          description="Manage marketplace configuration."
+        />
+
+        <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-600">
+          <p>Failed to load settings.</p>
+
+          <button
+            onClick={() => refetch()}
+            className="mt-3 font-semibold underline"
+          >
+            Try again
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   return (
-    <main className="min-h-full">
+    <main className="relative min-h-full">
       <HeaderCard
         icon={Settings}
         title="Settings"
-        description="Manage marketplace preferences, seller controls, payment policies, and operational configuration."
+        description="Manage marketplace configuration."
         rightContent={
           <button
             type="button"
-            onClick={handleSubmit}
+            onClick={handleSave}
             disabled={mutation.isPending}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-900 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Save size={16} />
+
             {mutation.isPending ? "Saving..." : "Save changes"}
           </button>
         }
       />
 
-      {saved ? (
-        <div className="mb-6 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-          <Check className="h-4 w-4" />
-          Settings updated successfully.
-        </div>
-      ) : null}
+      <section className="grid gap-6 xl:grid-cols-2">
+        {/* Marketplace */}
 
-      <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <div className="space-y-6">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-                <Store size={18} />
-              </div>
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-                  Marketplace
-                </p>
-                <h2 className="text-lg font-black text-slate-900">
-                  Store information
-                </h2>
-              </div>
+            <div className="mb-5 flex items-center gap-3">
+              <Store className="text-emerald-600" size={20} />
+
+              <h2 className="font-bold text-slate-900">
+                Marketplace information
+              </h2>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <label className="block text-sm text-slate-600">
-                <span className="mb-1.5 block font-medium text-slate-700">
+            <div className="space-y-4">
+              <label className="block text-sm">
+                <span className="mb-1.5 block font-medium text-slate-600">
                   Marketplace name
                 </span>
+
                 <input
                   value={form.marketplaceName}
-                  onChange={(event) =>
-                    updateField("marketplaceName", event.target.value)
+                  onChange={(e) =>
+                    updateField("marketplaceName", e.target.value)
                   }
-                  className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                  className={inputClass}
                 />
               </label>
 
-              <label className="block text-sm text-slate-600">
-                <span className="mb-1.5 block font-medium text-slate-700">
+              <label className="block text-sm">
+                <span className="mb-1.5 block font-medium text-slate-600">
                   Currency
                 </span>
+
                 <select
                   value={form.currency}
-                  onChange={(event) =>
-                    updateField("currency", event.target.value)
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 outline-none transition focus:border-emerald-400 focus:bg-white"
+                  onChange={(e) => updateField("currency", e.target.value)}
+                  className={inputClass}
                 >
                   <option value="GHS">GHS</option>
                   <option value="USD">USD</option>
@@ -191,66 +245,67 @@ export default function AdminSettingsPage() {
                 </select>
               </label>
 
-              <label className="block text-sm text-slate-600 md:col-span-2">
-                <span className="mb-1.5 block font-medium text-slate-700">
+              <label className="block text-sm">
+                <span className="mb-1.5 block font-medium text-slate-600">
                   Support email
                 </span>
+
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
                   <input
+                    type="email"
                     value={form.supportEmail}
-                    onChange={(event) =>
-                      updateField("supportEmail", event.target.value)
+                    onChange={(e) =>
+                      updateField("supportEmail", e.target.value)
                     }
-                    className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                    className={`${inputClass} pl-10`}
                   />
                 </div>
               </label>
 
-              <label className="block text-sm text-slate-600 md:col-span-2">
-                <span className="mb-1.5 block font-medium text-slate-700">
+              <label className="block text-sm">
+                <span className="mb-1.5 block font-medium text-slate-600">
                   Support phone
                 </span>
+
                 <div className="relative">
-                  <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
                   <input
+                    type="tel"
                     value={form.supportPhone}
-                    onChange={(event) =>
-                      updateField("supportPhone", event.target.value)
+                    onChange={(e) =>
+                      updateField("supportPhone", e.target.value)
                     }
-                    className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                    className={`${inputClass} pl-10`}
                   />
                 </div>
               </label>
             </div>
           </div>
 
+          {/* Payments */}
+
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
-                <CreditCard size={18} />
-              </div>
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-                  Payments
-                </p>
-                <h2 className="text-lg font-black text-slate-900">
-                  Payout and billing rules
-                </h2>
-              </div>
+            <div className="mb-5 flex items-center gap-3">
+              <CreditCard className="text-violet-600" size={20} />
+
+              <h2 className="font-bold text-slate-900">Payment settings</h2>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <label className="block text-sm text-slate-600">
-                <span className="mb-1.5 block font-medium text-slate-700">
+            <div className="space-y-4">
+              <label className="block text-sm">
+                <span className="mb-1.5 block font-medium text-slate-600">
                   Payout schedule
                 </span>
+
                 <select
                   value={form.payoutSchedule}
-                  onChange={(event) =>
-                    updateField("payoutSchedule", event.target.value)
+                  onChange={(e) =>
+                    updateField("payoutSchedule", e.target.value)
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 outline-none transition focus:border-emerald-400 focus:bg-white"
+                  className={inputClass}
                 >
                   <option value="Daily">Daily</option>
                   <option value="Weekly">Weekly</option>
@@ -259,101 +314,72 @@ export default function AdminSettingsPage() {
                 </select>
               </label>
 
-              <label className="block text-sm text-slate-600">
-                <span className="mb-1.5 block font-medium text-slate-700">
+              <label className="block text-sm">
+                <span className="mb-1.5 block font-medium text-slate-600">
                   Low stock threshold
                 </span>
+
                 <input
                   type="number"
                   min={1}
                   value={form.lowStockThreshold}
-                  onChange={(event) =>
+                  onChange={(e) =>
                     updateField(
                       "lowStockThreshold",
-                      Number(event.target.value) || 1,
+                      Math.max(1, Number(e.target.value)),
                     )
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 outline-none transition focus:border-emerald-400 focus:bg-white"
+                  className={inputClass}
                 />
               </label>
             </div>
           </div>
         </div>
 
-        <div className="space-y-6">
+        {/* Platform controls */}
+
+        <div>
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-                <ShieldCheck size={18} />
-              </div>
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-                  Security
-                </p>
-                <h2 className="text-lg font-black text-slate-900">
-                  Platform controls
-                </h2>
-              </div>
+            <div className="mb-5 flex items-center gap-3">
+              <ShieldCheck className="text-emerald-600" size={20} />
+
+              <h2 className="font-bold text-slate-900">Platform controls</h2>
             </div>
 
             <div className="space-y-3">
-              {toggleRow(
-                "Seller approval required",
-                form.sellerApprovalRequired,
-                () =>
-                  updateField(
-                    "sellerApprovalRequired",
-                    !form.sellerApprovalRequired,
-                  ),
+              {toggleRow("Seller approval", form.sellerApprovalRequired, () =>
+                updateField(
+                  "sellerApprovalRequired",
+                  !form.sellerApprovalRequired,
+                ),
               )}
+
               {toggleRow("Auto-hold payouts", form.autoHoldPayouts, () =>
                 updateField("autoHoldPayouts", !form.autoHoldPayouts),
               )}
+
               {toggleRow("Tax collection", form.taxEnabled, () =>
                 updateField("taxEnabled", !form.taxEnabled),
               )}
+
               {toggleRow("Maintenance mode", form.maintenanceMode, () =>
                 updateField("maintenanceMode", !form.maintenanceMode),
               )}
             </div>
           </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-                <SlidersHorizontal size={18} />
-              </div>
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-                  Operations
-                </p>
-                <h2 className="text-lg font-black text-slate-900">
-                  Advanced preferences
-                </h2>
-              </div>
-            </div>
-
-            <div className="space-y-4 text-sm text-slate-600">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-medium text-slate-700">
-                    Order auto-verification
-                  </span>
-                  <Wrench className="h-4 w-4 text-slate-400" />
-                </div>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-medium text-slate-700">
-                    Seller onboarding review
-                  </span>
-                  <Wrench className="h-4 w-4 text-slate-400" />
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
+
+      {/* Modal */}
+
+      {modal && (
+        <Modal
+          message={modal.message}
+          singleButton={modal.singleButton}
+          onConfirm={modal.onConfirm}
+          onCancel={modal.onCancel}
+        />
+      )}
     </main>
   );
 }

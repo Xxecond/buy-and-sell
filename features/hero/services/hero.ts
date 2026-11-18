@@ -1,55 +1,95 @@
 import api from "@/lib/api";
-import type { HeroSlide } from "@/components/sections/HeroSlider";
 
-export async function getHeroSlides(): Promise<HeroSlide[]> {
-  console.log("========== HERO SLIDES DEBUG ==========");
+export type ContentSpacing = "compact" | "normal" | "relaxed" | "spacious";
 
-  try {
-    console.log("API Base URL:", api.defaults.baseURL);
-    console.log("Request URL:", "/api/hero-slides");
+export type HeroSlide = {
+  id: number;
+  backgroundImageUrl: string | null;
+  foregroundImageUrl: string | null;
+  heading: string | null;
+  description: string | null;
+  buttonText: string | null;
+  buttonLink: string | null;
+  textPosition: "left" | "center" | "right";
+  verticalPosition: "top" | "center" | "bottom";
+  textAlignment: "left" | "center" | "right";
+  textColor: string;
+  headingSize: "small" | "medium" | "large" | "extra-large";
+  contentSpacing: ContentSpacing;
+  isActive: boolean;
+  displayOrder: number;
+};
 
-    const response = await api.get("/api/hero-slides", {
-      headers: {
-        "Cache-Control": "no-cache",
-      },
-    });
+export type HeroSlidePayload = {
+  backgroundImage?: File;
+  foregroundImage?: File;
+  heading: string;
+  description: string;
+  buttonText: string;
+  buttonLink: string;
+  textPosition: string;
+  verticalPosition: string;
+  textAlignment: string;
+  textColor: string;
+  headingSize: string;
+  contentSpacing: string;
+};
 
-    console.log("Response status:", response.status);
-    console.log("Response data:", response.data);
+const ENDPOINT = "/api/hero-slides";
 
-    const allSlides = (response.data?.data ?? []) as HeroSlide[];
+function createFormData(payload: HeroSlidePayload) {
+  const formData = new FormData();
 
-    console.log("Total slides:", allSlides.length);
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value !== undefined) {
+      formData.append(key, value);
+    }
+  });
 
-    allSlides.forEach((slide) => {
-      console.log(`Slide ${slide.id}:`, {
-        isActive: slide.isActive,
-        backgroundImageUrl: slide.backgroundImageUrl,
-        foregroundImageUrl: slide.foregroundImageUrl,
-        displayOrder: slide.displayOrder,
-      });
-    });
-
-    const activeSlides = allSlides
-      .filter((slide) => slide.isActive)
-      .sort((a, b) => a.displayOrder - b.displayOrder);
-
-    console.log("Active slides:", activeSlides.length);
-    console.log("Final slides:", activeSlides);
-
-    console.log("========== END HERO SLIDES DEBUG ==========");
-
-    return activeSlides;
-  } catch (error: any) {
-    console.error("========== HERO SLIDES ERROR ==========");
-
-    console.error("Message:", error.message);
-    console.error("Request URL:", error.config?.baseURL, error.config?.url);
-    console.error("Response status:", error.response?.status);
-    console.error("Response data:", error.response?.data);
-
-    console.error("========== END HERO ERROR ==========");
-
-    return [];
-  }
+  return formData;
 }
+
+export const heroSlideService = {
+  // Public slides
+  async getAll(): Promise<HeroSlide[]> {
+    const { data } = await api.get(ENDPOINT, {
+      headers: { "Cache-Control": "no-cache" },
+    });
+
+    return (data?.data ?? [])
+      .filter((slide: HeroSlide) => slide.isActive)
+      .sort((a: HeroSlide, b: HeroSlide) => a.displayOrder - b.displayOrder);
+  },
+
+  // All slides for admin
+  async getAdminSlides(): Promise<HeroSlide[]> {
+    const { data } = await api.get(`${ENDPOINT}/admin`);
+    return data?.data ?? [];
+  },
+
+  async create(payload: HeroSlidePayload) {
+    const { data } = await api.post(
+      `${ENDPOINT}/admin`,
+      createFormData(payload),
+    );
+
+    return data;
+  },
+
+  async update(id: number, payload: HeroSlidePayload) {
+    const { data } = await api.patch(
+      `${ENDPOINT}/admin/${id}`,
+      createFormData(payload),
+    );
+
+    return data;
+  },
+
+  async delete(id: number) {
+    const { data } = await api.delete(`${ENDPOINT}/admin/${id}`);
+    return data;
+  },
+};
+
+// Keep this export if your homepage currently imports getHeroSlides.
+export const getHeroSlides = () => heroSlideService.getAll();

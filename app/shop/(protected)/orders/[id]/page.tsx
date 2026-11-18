@@ -1,248 +1,251 @@
 "use client";
+
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft,
-  Package,
-  MapPin,
-  Phone,
-  User,
-  Calendar,
-  XCircle,
-  CreditCard,
-  CheckCircle2,
-  Truck,
-  Clock3,
   Banknote,
+  Calendar,
+  CheckCircle2,
+  CreditCard,
+  MapPin,
+  Package,
+  Phone,
+  Truck,
+  User,
+  XCircle,
+  Clock3,
 } from "lucide-react";
-import Image from "next/image";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { cancelOrder, getOrderById } from "@/features/order/services/order";
+
+import { Button } from "@/components/ui/button";
+import { useOrder, useCancelOrder } from "@/features/order/hooks/useOrders";
 import { getImageUrl } from "@/lib/imageUrl";
-import { Order } from "@/features/order/types";
-import { queryKeys } from "@/lib/react-query/queryKeys";
-// ============================================================
-// ORDER STATUS
-// ============================================================
-const orderStatusLabels: Record<string, string> = {
-  PENDING: "Pending",
-  PROCESSING: "Processing",
-  SHIPPED: "Shipped",
-  DELIVERED: "Delivered",
-  CANCELLED: "Cancelled",
+
+const formatCurrency = (amount: number | string) =>
+  `GH₵ ${Number(amount || 0).toLocaleString("en-GH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+const formatDate = (date: string) =>
+  new Date(date).toLocaleDateString("en-GH", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+const orderStatuses: Record<
+  string,
+  { label: string; icon: typeof Clock3; styles: string }
+> = {
+  PENDING: {
+    label: "Pending",
+    icon: Clock3,
+    styles: "bg-amber-50 text-amber-700 border-amber-100",
+  },
+  PROCESSING: {
+    label: "Processing",
+    icon: Package,
+    styles: "bg-blue-50 text-blue-700 border-blue-100",
+  },
+  SHIPPED: {
+    label: "Shipped",
+    icon: Truck,
+    styles: "bg-purple-50 text-purple-700 border-purple-100",
+  },
+  DELIVERED: {
+    label: "Delivered",
+    icon: CheckCircle2,
+    styles: "bg-emerald-50 text-emerald-700 border-emerald-100",
+  },
+  CANCELLED: {
+    label: "Cancelled",
+    icon: XCircle,
+    styles: "bg-red-50 text-red-700 border-red-100",
+  },
 };
-const getStatusStyles = (status: string) => {
-  switch (status) {
-    case "PENDING":
-      return "bg-amber-50 text-amber-700 border-amber-100";
-    case "PROCESSING":
-      return "bg-blue-50 text-blue-700 border-blue-100";
-    case "SHIPPED":
-      return "bg-purple-50 text-purple-700 border-purple-100";
-    case "DELIVERED":
-      return "bg-emerald-50 text-emerald-700 border-emerald-100";
-    case "CANCELLED":
-      return "bg-red-50 text-red-700 border-red-100";
-    default:
-      return "bg-slate-50 text-slate-700 border-slate-100";
-  }
+
+const paymentStatuses: Record<string, { label: string; styles: string }> = {
+  PAID: {
+    label: "Paid",
+    styles: "bg-emerald-50 text-emerald-700 border-emerald-100",
+  },
+  PENDING: {
+    label: "Pending",
+    styles: "bg-amber-50 text-amber-700 border-amber-100",
+  },
+  FAILED: {
+    label: "Failed",
+    styles: "bg-red-50 text-red-700 border-red-100",
+  },
+  REFUNDED: {
+    label: "Refunded",
+    styles: "bg-purple-50 text-purple-700 border-purple-100",
+  },
 };
-const getStatusIcon = (status: string) => {
-  switch (status) {
-    case "PENDING":
-      return Clock3;
-    case "PROCESSING":
-      return Package;
-    case "SHIPPED":
-      return Truck;
-    case "DELIVERED":
-      return CheckCircle2;
-    case "CANCELLED":
-      return XCircle;
-    default:
-      return Package;
-  }
+
+const paymentMethods: Record<string, string> = {
+  CASH_ON_DELIVERY: "Cash on Delivery",
+  MOBILE_MONEY: "Mobile Money",
+  BANK_TRANSFER: "Bank Transfer",
+  CARD: "Card",
 };
-// ============================================================
-// PAYMENT
-// ============================================================
-const getPaymentMethodLabel = (method?: string | null) => {
-  if (!method) return "Not specified";
-  switch (method) {
-    case "CASH_ON_DELIVERY":
-      return "Cash on Delivery";
-    case "MOBILE_MONEY":
-      return "Mobile Money";
-    case "BANK_TRANSFER":
-      return "Bank Transfer";
-    case "CARD":
-      return "Card";
-    default:
-      return method.replaceAll("_", " ");
-  }
-};
-const getPaymentStatusLabel = (
-  status?: string | null,
+
+function getPaymentStatus(
+  paymentStatus?: string | null,
   isCashOnDelivery = false,
   orderStatus?: string,
-) => {
-  if (orderStatus === "CANCELLED" && status !== "PAID") {
+) {
+  if (orderStatus === "CANCELLED" && paymentStatus !== "PAID") {
     return "Not due";
   }
-  switch (status) {
-    case "PAID":
-      return "Paid";
-    case "PENDING":
-      return isCashOnDelivery ? "Due on delivery" : "Awaiting payment";
-    case "FAILED":
-      return "Payment failed";
-    case "REFUNDED":
-      return "Refunded";
-    default:
-      return status || "Pending";
-  }
-};
-const getPaymentStatusStyles = (status?: string | null) => {
-  switch (status) {
-    case "PAID":
-      return "bg-emerald-50 text-emerald-700 border-emerald-100";
-    case "FAILED":
-      return "bg-red-50 text-red-700 border-red-100";
-    case "REFUNDED":
-      return "bg-purple-50 text-purple-700 border-purple-100";
-    default:
-      return "bg-amber-50 text-amber-700 border-amber-100";
-  }
-};
-// ============================================================
-// PAGE
-// ============================================================
-export default function OrderDetailPage() {
-  const params = useParams();
-  const queryClient = useQueryClient();
-  const orderId = Number(params.id);
-  const {
-    data: order,
-    isLoading: loading,
-    error,
-  } = useQuery<Order | null>({
-    queryKey: queryKeys.orders.detail(orderId),
-    queryFn: () => getOrderById(orderId),
-    enabled: Number.isInteger(orderId) && orderId > 0,
-    staleTime: 1000 * 60 * 2,
-    gcTime: 1000 * 60 * 10,
-  });
-  const [cancelling, setCancelling] = useState(false);
-  const [cancelError, setCancelError] = useState("");
-  // ============================================================
-  // CANCEL ORDER
-  // ============================================================
-  const handleCancelOrder = async () => {
-    const confirmed = window.confirm(
-      "Are you sure you want to cancel this order?",
-    );
-    if (!confirmed) return;
-    try {
-      setCancelling(true);
-      setCancelError("");
-      await cancelOrder(orderId);
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.orders.detail(orderId),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.orders.all,
-      });
-    } catch (error: any) {
-      setCancelError(
-        error?.response?.data?.message || "Failed to cancel order.",
-      );
-    } finally {
-      setCancelling(false);
-    }
-  };
-  // ============================================================
-  // LOADING STATE
-  // ============================================================
-  if (loading) {
-    return (
-      <main className="min-h-screen bg-slate-50">
-        <div className="mx-auto max-w-6xl px-5 py-7 sm:py-10 lg:px-8">
-          <div className="h-5 w-32 animate-pulse rounded bg-slate-200" />
-          <div className="mt-6 h-40 animate-pulse rounded-3xl bg-white" />
-          <div className="mt-6 grid gap-6 lg:grid-cols-3">
-            <div className="space-y-6 lg:col-span-2">
-              <div className="h-80 animate-pulse rounded-2xl bg-white" />
-              <div className="h-52 animate-pulse rounded-2xl bg-white" />
-            </div>
-            <div className="h-72 animate-pulse rounded-2xl bg-white" />
-          </div>
+
+  if (paymentStatus === "PAID") return "Paid";
+  if (paymentStatus === "FAILED") return "Payment failed";
+  if (paymentStatus === "REFUNDED") return "Refunded";
+
+  return isCashOnDelivery ? "Due on delivery" : "Awaiting payment";
+}
+
+function LoadingState() {
+  return (
+    <main className="min-h-screen bg-slate-50 px-4 py-8">
+      <div className="mx-auto max-w-6xl animate-pulse space-y-5">
+        <div className="h-5 w-32 rounded bg-slate-200" />
+        <div className="h-32 rounded-2xl bg-white" />
+        <div className="grid gap-5 lg:grid-cols-3">
+          <div className="h-80 rounded-2xl bg-white lg:col-span-2" />
+          <div className="h-80 rounded-2xl bg-white" />
         </div>
-      </main>
-    );
-  }
-  // ============================================================
-  // ERROR STATE
-  // ============================================================
-  if (error || !order) {
+      </div>
+    </main>
+  );
+}
+
+function OrderSection({
+  title,
+  subtitle,
+  icon,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <div className="mb-4 flex items-center gap-3">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+          {icon}
+        </div>
+
+        <div>
+          <h2 className="text-sm font-bold text-slate-900">{title}</h2>
+          {subtitle && (
+            <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
+          )}
+        </div>
+      </div>
+
+      {children}
+    </section>
+  );
+}
+
+export default function OrderDetailPage() {
+  const params = useParams<{ id: string }>();
+  const orderId = Number(params.id);
+
+  const { data: order, isLoading, isError, error, refetch } = useOrder(orderId);
+
+  const cancelMutation = useCancelOrder();
+
+  const [showCancelModal, setShowCancelModal] = useState(false);
+
+  if (isLoading) return <LoadingState />;
+
+  if (isError || !order) {
     return (
-      <main className="min-h-screen bg-slate-50">
-        <div className="mx-auto max-w-6xl px-5 py-7 sm:py-10 lg:px-8">
+      <main className="min-h-screen bg-slate-50 px-4 py-8">
+        <div className="mx-auto max-w-6xl">
           <Link
             href="/shop/orders"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-emerald-700"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-emerald-700"
           >
             <ArrowLeft size={16} />
             Back to orders
           </Link>
-          <div className="mt-6 overflow-hidden rounded-3xl border border-red-100 bg-white shadow-sm">
-            <div className="bg-red-50 p-6 sm:p-8">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-100">
-                <XCircle size={23} className="text-red-600" />
-              </div>
-              <h1 className="mt-5 text-xl font-black text-slate-900">
-                Unable to load order
-              </h1>
-              <p className="mt-2 text-sm leading-6 text-red-600">
-                {(error as Error)?.message || "Order not found."}
-              </p>
-              <Link
-                href="/shop/orders"
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-800"
-              >
-                <ArrowLeft size={16} />
-                Back to Orders
+
+          <section className="mt-5 rounded-xl border border-red-200 bg-white p-6">
+            <XCircle size={30} className="text-red-500" />
+
+            <h1 className="mt-3 text-lg font-bold text-slate-900">
+              Unable to load order
+            </h1>
+
+            <p className="mt-1 text-sm text-slate-600">
+              {error instanceof Error ? error.message : "Order not found."}
+            </p>
+
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Button type="button" variant="special" onClick={() => refetch()}>
+                Try again
+              </Button>
+
+              <Link href="/shop/orders">
+                <Button variant="outline">Back to orders</Button>
               </Link>
             </div>
-          </div>
+          </section>
         </div>
       </main>
     );
   }
-  // ============================================================
-  // ORDER DATA
-  // ============================================================
-  const status = orderStatusLabels[order.status] || order.status;
-  const canCancel = order.status === "PENDING";
-  const subtotal = Number(order.totalPrice) - Number(order.shippingFee || 0);
-  const StatusIcon = getStatusIcon(order.status);
+
+  const status = orderStatuses[order.status] ?? {
+    label: order.status,
+    icon: Package,
+    styles: "bg-slate-50 text-slate-700 border-slate-100",
+  };
+
+  const StatusIcon = status.icon;
+
+  const paymentStatus =
+    paymentStatuses[order.paymentStatus ?? ""] ?? paymentStatuses.PENDING;
+
   const isCashOnDelivery = order.paymentMethod === "CASH_ON_DELIVERY";
   const isPaid = order.paymentStatus === "PAID";
   const isCancelled = order.status === "CANCELLED";
-  const paymentStatusLabel = getPaymentStatusLabel(
+
+  const paymentLabel = getPaymentStatus(
     order.paymentStatus,
     isCashOnDelivery,
     order.status,
   );
-  // ============================================================
-  // RENDER
-  // ============================================================
+
+  const canCancel = order.status === "PENDING";
+
+  const shippingFee = Number(order.shippingFee || 0);
+  const totalPrice = Number(order.totalPrice || 0);
+  const subtotal = totalPrice - shippingFee;
+
+  const handleCancelOrder = () => {
+    cancelMutation.mutate(orderId, {
+      onSuccess: () => setShowCancelModal(false),
+    });
+  };
+
+  const cancellationError = cancelMutation.error as {
+    response?: { data?: { message?: string } };
+    message?: string;
+  } | null;
+
   return (
     <main className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-5 sm:py-10 lg:px-8">
-        {/* ================================================== */}
-        {/* NAVIGATION */}
-        {/* ================================================== */}
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
         <Link
           href="/shop/orders"
           className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-emerald-700"
@@ -250,294 +253,344 @@ export default function OrderDetailPage() {
           <ArrowLeft size={16} />
           Back to orders
         </Link>
-        {/* ================================================== */}
-        {/* ORDER HEADER */}
-        {/* ================================================== */}
-        <section className="relative mt-6 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-5 shadow-sm sm:p-7 lg:p-8">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-emerald-100/60 blur-3xl" />
-          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            {/* Order Information */}
-            <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                Order Details
+
+        {/* Order Header */}
+        <section className="mt-5 rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                Order details
               </p>
-              <div className="mt-3 flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm sm:h-12 sm:w-12">
-                  <Package size={23} className="text-emerald-700" />
-                </div>
-                <div className="min-w-0">
-                  <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-                    Order #{order.id}
-                  </h1>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 sm:text-sm">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Calendar size={14} />
-                      {new Date(order.createdAt).toLocaleDateString("en-GH", {
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
-                      })}
-                    </span>
-                    <span className="hidden text-slate-300 sm:inline">•</span>
-                    <span>
-                      {order.items.length}{" "}
-                      {order.items.length === 1 ? "item" : "items"}
-                    </span>
-                  </div>
-                </div>
+
+              <h1 className="mt-2 text-2xl font-black text-slate-900">
+                Order #{order.id}
+              </h1>
+
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <Calendar size={14} />
+                {formatDate(order.createdAt)}
+                <span>·</span>
+                {order.items.length}{" "}
+                {order.items.length === 1 ? "item" : "items"}
               </div>
             </div>
-            {/* Status Badges */}
-            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-              <div
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold sm:text-sm ${getPaymentStatusStyles(order.paymentStatus)}`}
-              >
-                <CreditCard size={14} />
-                {paymentStatusLabel}
-              </div>
-              <div
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold sm:text-sm ${getStatusStyles(order.status)}`}
-              >
-                <StatusIcon size={14} />
-                {status}
-              </div>
+
+            <div className="flex flex-wrap gap-2">
+              <StatusBadge
+                label={paymentLabel}
+                styles={paymentStatus.styles}
+                icon={<CreditCard size={13} />}
+              />
+
+              <StatusBadge
+                label={status.label}
+                styles={status.styles}
+                icon={<StatusIcon size={13} />}
+              />
             </div>
           </div>
         </section>
-        {/* ================================================== */}
-        {/* CANCELLATION ERROR */}
-        {/* ================================================== */}
-        {cancelError && (
+
+        {cancellationError && (
           <div
             role="alert"
-            className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+            className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
           >
-            {cancelError}
+            {cancellationError.response?.data?.message ||
+              cancellationError.message ||
+              "Failed to cancel order."}
           </div>
         )}
-        {/* ================================================== */}
-        {/* MAIN CONTENT */}
-        {/* ================================================== */}
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-3">
-          {/* ================================================== */}
-          {/* LEFT COLUMN */}
-          {/* ================================================== */}
-          <div className="min-w-0 space-y-6 lg:col-span-2">
-            {/* ORDER ITEMS */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              <div className="mb-5 flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100">
-                  <Package size={18} className="text-slate-700" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-                    Order items
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {order.items.length}{" "}
-                    {order.items.length === 1 ? "product" : "products"}
-                  </p>
-                </div>
-              </div>
+
+        <div className="mt-5 grid items-start gap-5 lg:grid-cols-3">
+          {/* Main Content */}
+          <div className="space-y-5 lg:col-span-2">
+            {/* Products */}
+            <OrderSection
+              title="Order items"
+              subtitle={`${order.items.length} products`}
+              icon={<Package size={18} />}
+            >
               <div className="space-y-3">
                 {order.items.map((item) => (
                   <div
                     key={item.id}
-                    className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:gap-4"
+                    className="flex items-center gap-3 border-b border-slate-100 pb-3 last:border-0 last:pb-0"
                   >
-                    {/* Product Image */}
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white sm:h-20 sm:w-20">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
                       <Image
                         src={getImageUrl(item.product.imageUrl)}
                         alt={item.product.title}
                         fill
+                        sizes="64px"
                         className="object-cover"
-                        sizes="80px"
                       />
                     </div>
-                    {/* Product Information */}
+
                     <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 text-sm font-bold leading-5 text-slate-900">
+                      <p className="line-clamp-2 text-sm font-semibold text-slate-900">
                         {item.product.title}
                       </p>
-                      <p className="mt-1.5 text-xs text-slate-500">
-                        Qty: {item.quantity} · GH₵{" "}
-                        {Number(item.price).toFixed(2)} each
+
+                      <p className="mt-1 text-xs text-slate-500">
+                        Qty: {item.quantity} · {formatCurrency(item.price)} each
                       </p>
                     </div>
-                    {/* Item Total */}
-                    <div className="shrink-0 text-right">
-                      <p className="text-xs text-slate-500 sm:hidden">Total</p>
-                      <p className="text-sm font-black text-slate-900">
-                        GH₵{" "}
-                        {(
-                          Number(item.price) * Number(item.quantity || 0)
-                        ).toFixed(2)}
-                      </p>
-                    </div>
+
+                    <p className="shrink-0 text-sm font-bold text-slate-900">
+                      {formatCurrency(
+                        Number(item.price) * Number(item.quantity),
+                      )}
+                    </p>
                   </div>
                 ))}
               </div>
-            </section>
-            {/* SHIPPING INFORMATION */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              <div className="mb-5 flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100">
-                  <MapPin size={18} className="text-slate-700" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-                    Shipping information
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Delivery details for this order
-                  </p>
-                </div>
-              </div>
-              <div className="grid gap-5 text-sm sm:grid-cols-2">
-                {/* Recipient */}
-                <div className="flex min-w-0 items-start gap-3">
-                  <User size={16} className="mt-0.5 shrink-0 text-slate-400" />
-                  <div className="min-w-0">
-                    <p className="font-semibold text-slate-900">Recipient</p>
-                    <p className="mt-1 break-words text-slate-600">
-                      {order.recipientName || "Customer"}
-                    </p>
-                  </div>
-                </div>
-                {/* Phone */}
-                <div className="flex min-w-0 items-start gap-3">
-                  <Phone size={16} className="mt-0.5 shrink-0 text-slate-400" />
-                  <div className="min-w-0">
-                    <p className="font-semibold text-slate-900">Phone number</p>
-                    <p className="mt-1 break-all text-slate-600">
-                      {order.phone || "No phone number"}
-                    </p>
-                  </div>
-                </div>
-                {/* Address */}
-                <div className="flex min-w-0 items-start gap-3 sm:col-span-2">
-                  <MapPin
-                    size={16}
-                    className="mt-0.5 shrink-0 text-slate-400"
-                  />
-                  <div className="min-w-0">
-                    <p className="font-semibold text-slate-900">
-                      Delivery address
-                    </p>
-                    <p className="mt-1 break-words text-slate-600">
+            </OrderSection>
+
+            {/* Shipping */}
+            <OrderSection
+              title="Shipping information"
+              subtitle="Delivery details"
+              icon={<MapPin size={18} />}
+            >
+              <div className="grid gap-4 text-sm sm:grid-cols-2">
+                <InfoItem
+                  icon={<User size={16} />}
+                  label="Recipient"
+                  value={order.recipientName || "Customer"}
+                />
+
+                <InfoItem
+                  icon={<Phone size={16} />}
+                  label="Phone number"
+                  value={order.phone || "No phone number"}
+                />
+
+                <InfoItem
+                  icon={<MapPin size={16} />}
+                  label="Delivery address"
+                  value={
+                    <>
                       {order.address || "No address provided"}
-                    </p>
-                    {order.city && (
-                      <p className="mt-0.5 text-slate-500">
-                        {order.city}, {order.region || "GH"}
-                      </p>
-                    )}
-                  </div>
-                </div>
+                      {order.city && (
+                        <span className="block text-slate-500">
+                          {order.city}, {order.region || "GH"}
+                        </span>
+                      )}
+                    </>
+                  }
+                  className="sm:col-span-2"
+                />
               </div>
-            </section>
+            </OrderSection>
           </div>
-          {/* ================================================== */}
-          {/* RIGHT COLUMN */}
-          {/* ================================================== */}
-          <aside className="min-w-0 lg:sticky lg:top-6">
-            {/* PAYMENT SUMMARY */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-              <div className="mb-5 flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100">
-                  {isCashOnDelivery ? (
-                    <Banknote size={18} className="text-slate-700" />
-                  ) : (
-                    <CreditCard size={18} className="text-slate-700" />
-                  )}
-                </div>
+
+          {/* Payment Summary */}
+          <aside className="lg:sticky lg:top-6">
+            <OrderSection
+              title="Payment summary"
+              subtitle="Payment and order totals"
+              icon={
+                isCashOnDelivery ? (
+                  <Banknote size={18} />
+                ) : (
+                  <CreditCard size={18} />
+                )
+              }
+            >
+              <div className="mb-4 space-y-3 rounded-lg bg-slate-50 p-3">
                 <div>
-                  <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-                    Payment summary
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Order payment and totals
+                  <p className="text-xs text-slate-500">Payment method</p>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">
+                    {paymentMethods[order.paymentMethod ?? ""] ||
+                      order.paymentMethod ||
+                      "Not specified"}
                   </p>
                 </div>
-              </div>
-              {/* Payment Information */}
-              <div className="mb-5 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <div>
-                  <p className="text-xs font-medium text-slate-500">
-                    Payment method
-                  </p>
-                  <p className="mt-1 text-sm font-bold text-slate-900">
-                    {getPaymentMethodLabel(order.paymentMethod)}
-                  </p>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs font-medium text-slate-500">
-                    Payment status
-                  </p>
+
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-slate-500">Payment status</p>
                   <span
-                    className={`rounded-full border px-2.5 py-1 text-[10px] font-bold ${getPaymentStatusStyles(order.paymentStatus)}`}
+                    className={`rounded-full border px-2 py-1 text-xs font-semibold ${paymentStatus.styles}`}
                   >
-                    {paymentStatusLabel}
+                    {paymentLabel}
                   </span>
                 </div>
               </div>
-              {/* Price Breakdown */}
+
               <div className="space-y-3 text-sm">
-                <div className="flex items-center justify-between gap-3 text-slate-600">
-                  <span>Subtotal</span>
-                  <span className="font-medium text-slate-900">
-                    GH₵ {subtotal.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-3 text-slate-600">
-                  <span>Shipping</span>
-                  <span className="font-medium text-slate-900">
-                    GH₵ {Number(order.shippingFee || 0).toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-3 text-slate-600">
-                  <span>Tax</span>
-                  <span className="font-medium text-slate-900">GH₵ 0.00</span>
-                </div>
-                <div className="my-2 h-px bg-slate-200" />
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-base font-bold text-slate-900">
-                    Total
-                  </span>
-                  <span className="text-lg font-black text-slate-900">
-                    GH₵ {Number(order.totalPrice).toFixed(2)}
-                  </span>
+                <PriceRow label="Subtotal" value={formatCurrency(subtotal)} />
+                <PriceRow
+                  label="Shipping"
+                  value={formatCurrency(shippingFee)}
+                />
+                <PriceRow label="Tax" value={formatCurrency(0)} />
+
+                <div className="border-t border-slate-200 pt-3">
+                  <PriceRow
+                    label="Total"
+                    value={formatCurrency(totalPrice)}
+                    bold
+                  />
                 </div>
               </div>
-              {/* COD Information */}
+
               {isCashOnDelivery && !isPaid && !isCancelled && (
-                <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">
-                  Payment is due when your order is delivered. Please have the
-                  amount ready.
+                <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">
+                  Payment is due when your order is delivered.
                 </div>
               )}
-              {/* CANCEL ORDER */}
+
               {canCancel && (
-                <div className="mt-6 border-t border-slate-100 pt-5">
+                <div className="mt-5 border-t border-slate-100 pt-4">
                   <button
                     type="button"
-                    onClick={handleCancelOrder}
-                    disabled={cancelling}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                    onClick={() => {
+                      cancelMutation.reset();
+                      setShowCancelModal(true);
+                    }}
+                    className="w-full rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
                   >
-                    <XCircle size={16} />
-                    {cancelling ? "Cancelling..." : "Cancel order"}
+                    Cancel order
                   </button>
-                  <p className="mt-2 text-center text-[11px] leading-5 text-slate-400">
-                    You can cancel this order while it is pending.
+
+                  <p className="mt-2 text-center text-xs text-slate-400">
+                    Cancellation is available while your order is pending.
                   </p>
                 </div>
               )}
-            </section>
+            </OrderSection>
           </aside>
         </div>
       </div>
+
+      {/* Cancellation Confirmation */}
+      {showCancelModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setShowCancelModal(false);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cancel-order-title"
+            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl"
+          >
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
+              <XCircle size={22} />
+            </div>
+
+            <h2
+              id="cancel-order-title"
+              className="mt-4 text-lg font-bold text-slate-900"
+            >
+              Cancel this order?
+            </h2>
+
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Are you sure you want to cancel order #{order.id}? This action
+              cannot be undone.
+            </p>
+
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={cancelMutation.isPending}
+                onClick={() => setShowCancelModal(false)}
+              >
+                Keep order
+              </Button>
+
+              <Button
+                type="button"
+                disabled={cancelMutation.isPending}
+                onClick={handleCancelOrder}
+                className="bg-red-600 text-white hover:bg-red-700"
+              >
+                {cancelMutation.isPending
+                  ? "Cancelling..."
+                  : "Confirm cancellation"}
+              </Button>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
+  );
+}
+
+function StatusBadge({
+  label,
+  styles,
+  icon,
+}: {
+  label: string;
+  styles: string;
+  icon: React.ReactNode;
+}) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${styles}`}
+    >
+      {icon}
+      {label}
+    </span>
+  );
+}
+
+function InfoItem({
+  icon,
+  label,
+  value,
+  className = "",
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`flex min-w-0 items-start gap-2.5 ${className}`}>
+      <span className="mt-0.5 shrink-0 text-slate-400">{icon}</span>
+
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-slate-500">{label}</p>
+        <div className="mt-1 break-words text-sm text-slate-800">{value}</div>
+      </div>
+    </div>
+  );
+}
+
+function PriceRow({
+  label,
+  value,
+  bold = false,
+}: {
+  label: string;
+  value: string;
+  bold?: boolean;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className={bold ? "font-bold text-slate-900" : "text-slate-500"}>
+        {label}
+      </span>
+
+      <span
+        className={
+          bold
+            ? "text-base font-black text-slate-900"
+            : "font-medium text-slate-800"
+        }
+      >
+        {value}
+      </span>
+    </div>
   );
 }

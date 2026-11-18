@@ -1,7 +1,3 @@
-// ============================================================
-// FILE: lib/react-query/queryKeys.ts
-// ============================================================
-
 import type { ProductFilters } from "@/features/product/types";
 
 export const queryKeys = {
@@ -75,4 +71,10 @@ export const queryKeys = {
 
     settings: ["admin", "settings"] as const,
   },
+
+  heroSlides: {
+  all: ["hero-slides"] as const,
+  admin: ["hero-slides", "admin"] as const,
+},
 } as const;
+

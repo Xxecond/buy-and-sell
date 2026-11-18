@@ -1,149 +1,113 @@
 "use client";
-import { useMemo, useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import {
-  Heart,
-  Grid,
-  List,
-  Loader2,
-  Sparkles,
-  SlidersHorizontal,
-} from "lucide-react";
 
+import { useMemo, useState } from "react";
+import { Search, ShoppingBag, SlidersHorizontal } from "lucide-react";
+
+import HeaderStat from "@/components/cards/NavHeroCard";
+import Modal from "@/components/ui/Modal";
+
+import ProductCard from "@/features/product/components/ProductCard";
 import { useProducts } from "@/features/product/hooks/useProducts";
 import type { Product } from "@/features/product/types";
-import { getImageUrl } from "@/lib/imageUrl";
-import HeaderStat from "@/components/cards/NavHeroCard";
-import { useAuth } from "@/contexts/auth/authContext";
 
-const getProductImage = (product: Product): string => {
-  const primaryImage = product.images?.find((image) => image.isPrimary);
-  return (
-    primaryImage?.url || product.images?.[0]?.url || product.imageUrl || ""
-  );
-};
+type SortOption = "newest" | "price_asc" | "price_desc" | "popular";
 
-const formatPrice = (price: number | string): string => {
-  return Number(price).toLocaleString("en-GH");
-};
-
-const getProductRating = (product: Product): number | null => {
+const getProductRating = (product: Product): number => {
   const rating = product.rating;
+
   if (typeof rating === "number" || typeof rating === "string") {
-    const numericRating = Number(rating);
-    return Number.isFinite(numericRating) && numericRating > 0
-      ? numericRating
-      : null;
+    const value = Number(rating);
+    return Number.isFinite(value) ? value : 0;
   }
+
   if (rating && typeof rating === "object" && "rating" in rating) {
-    const numericRating = Number(rating.rating);
-    return Number.isFinite(numericRating) && numericRating > 0
-      ? numericRating
-      : null;
+    const value = Number(rating.rating);
+    return Number.isFinite(value) ? value : 0;
   }
 
-  const reviews = product.reviews;
-  if (
-    reviews &&
-    typeof reviews === "object" &&
-    !Array.isArray(reviews) &&
-    "rating" in reviews
-  ) {
-    const numericRating = Number(reviews.rating);
-    return Number.isFinite(numericRating) && numericRating > 0
-      ? numericRating
-      : null;
-  }
-  return null;
-};
-
-const getReviewCount = (product: Product): number | null => {
-  const reviews = product.reviews;
-  if (typeof reviews === "number" || typeof reviews === "string") {
-    const count = Number(reviews);
-    return Number.isFinite(count) && count >= 0 ? count : null;
-  }
-  if (Array.isArray(reviews)) {
-    return reviews.length;
-  }
-  if (reviews && typeof reviews === "object" && "count" in reviews) {
-    const count = Number(reviews.count);
-    return Number.isFinite(count) && count >= 0 ? count : null;
-  }
-  return null;
+  return 0;
 };
 
 export default function NewArrivalsPage() {
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [sortBy, setSortBy] = useState("Newest First");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const { user } = useAuth();
+  const [sortBy, setSortBy] = useState<SortOption>("newest");
+  const [search, setSearch] = useState("");
 
   const {
     data: products = [],
-    isLoading: loading,
+    isLoading,
+    isError,
     error,
+    refetch,
   } = useProducts({
     sort: "newest",
   });
 
-  const seller = products[0]?.sellerId;
-
   const categories = useMemo(() => {
     const uniqueCategories = new Set<string>();
-    products.forEach((product: Product) => {
+
+    products.forEach((product) => {
       if (product.category?.name) {
         uniqueCategories.add(product.category.name);
       }
     });
-    return ["All", ...Array.from(uniqueCategories)];
+
+    return ["All", ...Array.from(uniqueCategories).sort()];
   }, [products]);
 
   const filteredProducts = useMemo(() => {
-    const filtered = products.filter(
-      (product: Product) =>
+    const query = search.trim().toLowerCase();
+
+    const filtered = products.filter((product) => {
+      const matchesCategory =
         selectedCategory === "All" ||
-        product.category?.name === selectedCategory,
-    );
+        product.category?.name === selectedCategory;
+
+      const matchesSearch =
+        !query ||
+        product.title.toLowerCase().includes(query) ||
+        product.description.toLowerCase().includes(query);
+
+      return matchesCategory && matchesSearch;
+    });
 
     return [...filtered].sort((a, b) => {
-      if (sortBy === "Price: Low to High") {
-        return Number(a.price) - Number(b.price);
+      switch (sortBy) {
+        case "price_asc":
+          return Number(a.price) - Number(b.price);
+
+        case "price_desc":
+          return Number(b.price) - Number(a.price);
+
+        case "popular":
+          return getProductRating(b) - getProductRating(a);
+
+        default:
+          return (
+            new Date(b.createdAt ?? 0).getTime() -
+            new Date(a.createdAt ?? 0).getTime()
+          );
       }
-      if (sortBy === "Price: High to Low") {
-        return Number(b.price) - Number(a.price);
-      }
-      if (sortBy === "Most Popular") {
-        return (getProductRating(b) ?? 0) - (getProductRating(a) ?? 0);
-      }
-      return (
-        new Date(b.createdAt ?? 0).getTime() -
-        new Date(a.createdAt ?? 0).getTime()
-      );
     });
-  }, [products, selectedCategory, sortBy]);
+  }, [products, selectedCategory, search, sortBy]);
 
   const errorMessage =
     error instanceof Error
       ? error.message
-      : "Unable to load products. Please try again.";
+      : "Unable to load new arrivals. Please try again.";
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-slate-50">
       <HeaderStat
         eyebrow="Freshly added"
         title="New Arrivals"
-        description="Discover the latest products just added to our marketplace. Find something new, fresh, and made for you."
-        icon={Sparkles}
+        description="Discover the latest products on Shoply."
+        icon={ShoppingBag}
         stats={
-          !loading && !error
+          !isLoading && !isError
             ? [
                 {
-                  label:
-                    products.length === 1
-                      ? "product available"
-                      : "products available",
+                  label: "Products",
                   value: products.length,
                 },
               ]
@@ -151,270 +115,143 @@ export default function NewArrivalsPage() {
         }
       />
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-12 lg:py-10">
-        <div className="mb-8 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50">
-                  <SlidersHorizontal size={17} className="text-emerald-700" />
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        {!isError && (
+          <>
+            {/* Filters */}
+            <section className="mb-6 space-y-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="relative w-full sm:max-w-sm">
+                  <Search
+                    size={17}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search products..."
+                    aria-label="Search products"
+                    className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500"
+                  />
                 </div>
-                <div>
-                  <p className="text-sm font-semibold text-gray-900">
-                    Browse arrivals
-                  </p>
-                  <p className="hidden text-xs text-gray-500 sm:block">
-                    Filter and sort products
-                  </p>
+
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontal size={16} className="text-slate-400" />
+
+                  <select
+                    value={sortBy}
+                    onChange={(event) =>
+                      setSortBy(event.target.value as SortOption)
+                    }
+                    aria-label="Sort products"
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-emerald-500"
+                  >
+                    <option value="newest">Newest First</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                    <option value="popular">Most Popular</option>
+                  </select>
                 </div>
               </div>
 
-              <div className="flex rounded-xl bg-gray-100 p-1">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("grid")}
-                  className={`rounded-lg p-2 transition ${
-                    viewMode === "grid"
-                      ? "bg-white text-emerald-700 shadow-sm"
-                      : "text-gray-500 hover:text-gray-700"
-                  }`}
-                  aria-label="Grid view"
-                  aria-pressed={viewMode === "grid"}
-                >
-                  <Grid size={17} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("list")}
-                  className={`rounded-lg p-2 transition ${
-                    viewMode === "list"
-                      ? "bg-white text-emerald-700 shadow-sm"
-                      : "text-gray-500 hover:text-gray-700"
-                  }`}
-                  aria-label="List view"
-                  aria-pressed={viewMode === "list"}
-                >
-                  <List size={17} />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {categories.map((category) => (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() => setSelectedCategory(category)}
-                  className={`shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition ${
-                    selectedCategory === category
-                      ? "bg-emerald-700 text-white shadow-sm"
-                      : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                  }`}
-                >
-                  {category}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-              {!loading && !error ? (
-                <p className="text-sm text-gray-500">
-                  Showing{" "}
-                  <span className="font-semibold text-gray-800">
-                    {filteredProducts.length}
-                  </span>{" "}
-                  of{" "}
-                  <span className="font-semibold text-gray-800">
-                    {products.length}
-                  </span>{" "}
-                  products
-                </p>
-              ) : (
-                <div />
+              {!isLoading && categories.length > 1 && (
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {categories.map((category) => (
+                    <button
+                      key={category}
+                      type="button"
+                      onClick={() => setSelectedCategory(category)}
+                      className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition ${
+                        selectedCategory === category
+                          ? "bg-emerald-700 text-white"
+                          : "bg-white text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      {category}
+                    </button>
+                  ))}
+                </div>
               )}
+            </section>
 
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="sort-products"
-                  className="text-sm text-gray-500"
-                >
-                  Sort by
-                </label>
-                <select
-                  id="sort-products"
-                  value={sortBy}
-                  onChange={(event) => setSortBy(event.target.value)}
-                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-                >
-                  <option>Newest First</option>
-                  <option>Price: Low to High</option>
-                  <option>Price: High to Low</option>
-                  <option>Most Popular</option>
-                </select>
+            {!isLoading && (
+              <p className="mb-4 text-sm text-slate-500">
+                {filteredProducts.length}{" "}
+                {filteredProducts.length === 1 ? "product" : "products"}
+              </p>
+            )}
+          </>
+        )}
+
+        {/* Loading */}
+        {isLoading && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, index) => (
+              <div
+                key={index}
+                className="animate-pulse overflow-hidden rounded-xl bg-white"
+              >
+                <div className="aspect-square bg-slate-200" />
+                <div className="space-y-2 p-3">
+                  <div className="h-4 w-3/4 rounded bg-slate-200" />
+                  <div className="h-4 w-1/2 rounded bg-slate-200" />
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-
-        {loading && (
-          <div className="flex min-h-[320px] items-center justify-center">
-            <div className="flex flex-col items-center gap-3">
-              <Loader2 size={26} className="animate-spin text-emerald-700" />
-              <p className="text-sm text-gray-500">Loading new arrivals...</p>
-            </div>
+            ))}
           </div>
         )}
 
-        {!loading && error && (
-          <div className="rounded-2xl border border-red-100 bg-red-50 p-10 text-center">
-            <p className="text-sm text-red-600">{errorMessage}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="mt-4 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-700"
-            >
-              Try Again
-            </button>
-          </div>
+        {/* Error */}
+        {isError && (
+          <Modal
+            message={errorMessage}
+            onConfirm={() => refetch()}
+            singleButton={true}
+            action={true}
+          />
         )}
 
-        {!loading && !error && filteredProducts.length === 0 && (
-          <div className="rounded-2xl border border-gray-200 bg-white p-12 text-center shadow-sm">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50">
-              <Sparkles size={24} className="text-emerald-600" />
-            </div>
-            <h2 className="mt-4 font-semibold text-gray-900">
+        {/* Empty state */}
+        {!isLoading && !isError && filteredProducts.length === 0 && (
+          <div className="py-16 text-center">
+            <ShoppingBag size={34} className="mx-auto text-slate-300" />
+
+            <h2 className="mt-3 font-semibold text-slate-800">
               No products found
             </h2>
-            <p className="mt-1 text-sm text-gray-500">
-              There are no products in this category yet.
+
+            <p className="mt-1 text-sm text-slate-500">
+              {search.trim()
+                ? "Try another search."
+                : "No products are available in this category yet."}
             </p>
-            {selectedCategory !== "All" && (
+
+            {(search.trim() || selectedCategory !== "All") && (
               <button
                 type="button"
-                onClick={() => setSelectedCategory("All")}
-                className="mt-5 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-800"
+                onClick={() => {
+                  setSearch("");
+                  setSelectedCategory("All");
+                }}
+                className="mt-3 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
               >
-                View all products
+                Clear filters
               </button>
             )}
           </div>
         )}
 
-        {!loading && !error && filteredProducts.length > 0 && (
-          <div
-            className={`grid gap-5 sm:gap-6 ${
-              viewMode === "grid"
-                ? "grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                : "grid-cols-1"
-            }`}
-          >
-            {filteredProducts.map((product) => {
-              const productImage = getProductImage(product);
-              const rating = getProductRating(product);
-              const reviewCount = getReviewCount(product);
-
-              return (
-                <div
-                  key={product.id}
-                  className={`group overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-lg ${
-                    viewMode === "list" ? "flex gap-4 p-4" : ""
-                  }`}
-                >
-                  <Link
-                    href={`/shop/product/${product.id}`}
-                    className={`relative block overflow-hidden ${
-                      viewMode === "list"
-                        ? "h-32 w-32 shrink-0 rounded-xl"
-                        : "aspect-square"
-                    }`}
-                  >
-                    {productImage ? (
-                      <Image
-                        src={getImageUrl(productImage)}
-                        alt={product.title}
-                        fill
-                        sizes={
-                          viewMode === "list"
-                            ? "128px"
-                            : "(max-width: 768px) 50vw, 25vw"
-                        }
-                        className="object-cover transition duration-500 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-gray-100 text-sm text-gray-400">
-                        No image
-                      </div>
-                    )}
-
-                    <span className="absolute left-3 top-3 rounded-full bg-emerald-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
-                      New
-                    </span>
-                    {user && !seller && (
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.preventDefault();
-                          event.stopPropagation();
-                        }}
-                        className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow-sm backdrop-blur-sm transition hover:bg-white hover:text-red-500"
-                        aria-label="Add to wishlist"
-                      >
-                        <Heart size={17} />
-                      </button>
-                    )}
-                  </Link>
-
-                  <div
-                    className={`${
-                      viewMode === "list"
-                        ? "flex flex-1 flex-col justify-center"
-                        : "p-4"
-                    }`}
-                  >
-                    <div className="mb-2">
-                      <h3 className="line-clamp-2 text-sm font-semibold text-gray-900 lg:text-base">
-                        {product.title}
-                      </h3>
-                      {product.category?.name && (
-                        <p className="mt-1 text-xs text-gray-400">
-                          {product.category.name}
-                        </p>
-                      )}
-                    </div>
-                    <div className="mb-3">
-                      <span className="text-base font-bold text-gray-900 lg:text-lg">
-                        GH₵{formatPrice(product.price)}
-                      </span>
-                    </div>
-
-                    <Link
-                      href={`/shop/product/${product.id}`}
-                      className="block w-full rounded-xl bg-emerald-700 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-emerald-800"
-                    >
-                      View Details
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+        {/* Products */}
+        {!isLoading && !isError && filteredProducts.length > 0 && (
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+            {filteredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </section>
         )}
-
-        {!loading &&
-          !error &&
-          filteredProducts.length > 0 &&
-          filteredProducts.length < products.length && (
-            <div className="mt-12 text-center">
-              <button
-                type="button"
-                className="rounded-xl border border-emerald-700 bg-white px-8 py-3 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
-              >
-                Load More Products
-              </button>
-            </div>
-          )}
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }

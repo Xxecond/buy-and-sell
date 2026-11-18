@@ -1,5 +1,8 @@
 "use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
+
 import {
   Users,
   Store,
@@ -16,271 +19,232 @@ import {
 import { useAdminOrders } from "@/features/admin/hooks/useAdminOrders";
 import { useAdminStats } from "@/features/admin/hooks/useAdminStats";
 import { useSellerRequests } from "@/features/seller/hooks/useSellerRequests";
-import HeaderCard from "@/components/cards/AdminHeroCard";
 
-type Stats = {
-  totalUsers: number;
-  totalSellers: number;
-  totalProducts: number;
-  totalOrders: number;
-  totalRevenue: number | string;
-  pendingSellerRequests: number;
-};
+import type { AdminStats } from "@/features/admin/services/admin";
+import type { SellerRequest } from "@/features/seller/services/seller";
+
+import HeaderCard from "@/components/cards/AdminHeroCard";
+import Modal from "@/components/ui/Modal";
+
 type Order = {
   id: number;
   status: string;
   totalPrice: number | string;
-  createdAt: string;
   buyer?: {
-    id: number;
     name: string;
   };
 };
-type SellerRequest = {
-  id: number;
-  userId: number;
-  businessName: string;
-  businessType: string;
-  description: string;
-  phone: string;
-  address: string;
-  status: "PENDING" | "APPROVED" | "REJECTED";
-  createdAt: string;
-  user?: {
-    id: number;
-    name: string;
-    email?: string;
-    phone?: string;
-    role?: string;
-  };
-};
+
 export default function AdminOverviewPage() {
-  const {
-    data: statsData,
-    isLoading: statsLoading,
-    error: statsError,
-  } = useAdminStats();
-  const {
-    data: recentOrders = [],
-    isLoading: ordersLoading,
-    error: ordersError,
-  } = useAdminOrders();
-  const {
-    data: recentRequests = [],
-    isLoading: requestsLoading,
-    error: requestsError,
-  } = useSellerRequests();
+  const [showErrorModal, setShowErrorModal] = useState(false);
 
-  const stats = (statsData ?? null) as Stats | null;
-  const loading = statsLoading || ordersLoading || requestsLoading;
-  const recentOrdersList = (recentOrders ?? []).slice(0, 5) as Order[];
-  const recentRequestsList = (recentRequests ?? []).slice(
-    0,
-    5,
-  ) as SellerRequest[];
-  const error = statsError || ordersError || requestsError;
+  const statsQuery = useAdminStats();
+  const ordersQuery = useAdminOrders();
+  const requestsQuery = useSellerRequests();
 
-  const formatCurrency = (value: number | string) => {
-    return `₵${Number(value || 0).toLocaleString("en-GH", {
+  const stats = statsQuery.data as AdminStats | undefined;
+
+  const orders = (ordersQuery.data ?? []).slice(0, 5) as Order[];
+
+  const requests = (requestsQuery.data ?? []).slice(0, 5);
+
+  const error = statsQuery.error || ordersQuery.error || requestsQuery.error;
+
+  useEffect(() => {
+    if (error) setShowErrorModal(true);
+  }, [error]);
+
+  const formatCurrency = (value: number | string) =>
+    `₵${Number(value || 0).toLocaleString("en-GH", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;
-  };
-  const formatStatus = (status: string) => {
-    return status
+
+  const formatStatus = (status: string) =>
+    status
       .toLowerCase()
       .replace(/_/g, " ")
       .replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+  const statusClass = (status: string) => {
+    const classes: Record<string, string> = {
+      DELIVERED: "bg-emerald-50 text-emerald-700",
+      APPROVED: "bg-emerald-50 text-emerald-700",
+      SHIPPED: "bg-blue-50 text-blue-700",
+      PROCESSING: "bg-purple-50 text-purple-700",
+      CANCELLED: "bg-red-50 text-red-600",
+      REJECTED: "bg-red-50 text-red-600",
+      PENDING: "bg-amber-50 text-amber-700",
+    };
+
+    return classes[status.toUpperCase()] ?? "bg-slate-100 text-slate-600";
   };
-  const getOrderStatusClass = (status: string) => {
-    switch (status.toUpperCase()) {
-      case "DELIVERED":
-        return "bg-emerald-50 text-emerald-700";
-      case "SHIPPED":
-        return "bg-blue-50 text-blue-700";
-      case "PROCESSING":
-        return "bg-purple-50 text-purple-700";
-      case "CANCELLED":
-        return "bg-red-50 text-red-600";
-      case "PENDING":
-      default:
-        return "bg-amber-50 text-amber-700";
-    }
-  };
-  const getRequestStatusClass = (status: string) => {
-    switch (status.toUpperCase()) {
-      case "APPROVED":
-        return "bg-emerald-50 text-emerald-700";
-      case "REJECTED":
-        return "bg-red-50 text-red-600";
-      case "PENDING":
-      default:
-        return "bg-amber-50 text-amber-700";
-    }
-  };
-  const pendingRequests = recentRequestsList.filter(
-    (request) => request.status === "PENDING",
-  ).length;
+
   const statCards = [
     {
       icon: Users,
-      label: "Total Users",
-      value: stats?.totalUsers ?? "—",
-      description: "Registered accounts",
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-600",
+      label: "Users",
+      value: stats?.totalUsers,
+      color: "bg-blue-50 text-blue-600",
     },
     {
       icon: Store,
-      label: "Total Sellers",
-      value: stats?.totalSellers ?? "—",
-      description: "Active sellers",
-      iconBg: "bg-purple-50",
-      iconColor: "text-purple-600",
+      label: "Sellers",
+      value: stats?.totalSellers,
+      color: "bg-purple-50 text-purple-600",
     },
     {
       icon: Package,
-      label: "Total Products",
-      value: stats?.totalProducts ?? "—",
-      description: "Marketplace listings",
-      iconBg: "bg-orange-50",
-      iconColor: "text-orange-600",
+      label: "Products",
+      value: stats?.totalProducts,
+      color: "bg-orange-50 text-orange-600",
     },
     {
       icon: ShoppingBag,
-      label: "Total Orders",
-      value: stats?.totalOrders ?? "—",
-      description: "Orders placed",
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-700",
+      label: "Orders",
+      value: stats?.totalOrders,
+      color: "bg-emerald-50 text-emerald-700",
     },
     {
       icon: CircleDollarSign,
-      label: "Total Revenue",
+      label: "Revenue",
       value:
         stats?.totalRevenue !== undefined
           ? formatCurrency(stats.totalRevenue)
-          : "—",
-      description: "Marketplace revenue",
-      iconBg: "bg-teal-50",
-      iconColor: "text-teal-700",
+          : undefined,
+      color: "bg-teal-50 text-teal-700",
     },
     {
       icon: Clock,
       label: "Pending Requests",
-      value: stats?.pendingSellerRequests ?? pendingRequests,
-      description: "Awaiting review",
-      iconBg: "bg-amber-50",
-      iconColor: "text-amber-600",
+      value: stats?.pendingSellerRequests,
+      color: "bg-amber-50 text-amber-600",
     },
   ];
+
+  const quickActions = [
+    {
+      title: "Users",
+      description: "Manage accounts",
+      href: "/dashboard/admin/users",
+      icon: Users,
+      color: "bg-blue-100 text-blue-700",
+    },
+    {
+      title: "Orders",
+      description: "Manage purchases",
+      href: "/dashboard/admin/orders",
+      icon: ShoppingBag,
+      color: "bg-purple-100 text-purple-700",
+    },
+    {
+      title: "Products",
+      description: "Review listings",
+      href: "/dashboard/admin/products",
+      icon: Package,
+      color: "bg-amber-100 text-amber-700",
+    },
+    {
+      title: "Seller Requests",
+      description: "Review applications",
+      href: "/dashboard/admin/seller-requests",
+      icon: UserPlus,
+      color: "bg-emerald-100 text-emerald-700",
+    },
+  ];
+
   return (
     <div className="min-h-full">
-      {/* Page Header */}
       <HeaderCard
         icon={BarChart3}
         title="Overview"
-        description="Monitor your marketplace, manage activity, and keep track of what's happening across the platform."
+        description="Marketplace overview and activity."
         rightContent={
-          <div className="hidden rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm sm:block">
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-              Platform Status
-            </p>
-
-            <div className="mt-2 flex items-center gap-3">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-
-              <span className="text-sm font-semibold text-white">
-                Live and healthy
-              </span>
-            </div>
+          <div  className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/15 disabled:opacity-50">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+            <span className="text-sm font-semibold text-white">Live</span>
           </div>
         }
       />
 
-      {error ? (
-        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          Unable to load the admin overview. Please refresh and try again.
-        </div>
-      ) : null}
+      {/* Statistics */}
 
       <section className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {statCards.map(
-          ({ icon: Icon, label, value, description, iconBg, iconColor }) => (
-            <div
-              key={label}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <div className="flex items-center justify-between">
-                <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg}`}
-                >
-                  <Icon className={iconColor} size={20} />
-                </div>
-                <ArrowUpRight size={18} className="text-slate-400" />
+        {statCards.map(({ icon: Icon, label, value, color }) => (
+          <div
+            key={label}
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          >
+            <div className="flex items-center justify-between">
+              <div
+                className={`flex h-11 w-11 items-center justify-center rounded-xl ${color}`}
+              >
+                <Icon size={20} />
               </div>
-              <p className="mt-4 text-2xl font-black tracking-tight text-slate-900">
-                {value}
-              </p>
-              <p className="mt-1 text-sm font-semibold text-slate-800">
-                {label}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">{description}</p>
+
+              <ArrowUpRight size={17} className="text-slate-400" />
             </div>
-          ),
-        )}
+
+            <p className="mt-4 text-xl font-bold text-slate-900">
+              {statsQuery.isPending ? "..." : (value ?? "—")}
+            </p>
+
+            <p className="mt-1 text-sm font-medium text-slate-500">{label}</p>
+          </div>
+        ))}
       </section>
 
+      {/* Recent Activity */}
+
       <section className="grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
+        {/* Recent Orders */}
+
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-                Recent activity
-              </p>
-              <h2 className="mt-2 text-xl font-black text-slate-900">
-                Recent Orders
-              </h2>
-            </div>
+            <h2 className="text-lg font-bold text-slate-900">Recent Orders</h2>
+
             <Link
               href="/dashboard/admin/orders"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-800"
+              className="flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
             >
               View all
               <ArrowRight size={15} />
             </Link>
           </div>
 
-          {loading ? (
+          {ordersQuery.isPending ? (
             <div className="space-y-3">
-              {[...Array(4)].map((_, index) => (
+              {[1, 2, 3, 4].map((item) => (
                 <div
-                  key={index}
+                  key={item}
                   className="h-16 animate-pulse rounded-xl bg-slate-100"
                 />
               ))}
             </div>
-          ) : recentOrdersList.length > 0 ? (
+          ) : orders.length > 0 ? (
             <div className="space-y-3">
-              {recentOrdersList.map((order) => (
+              {orders.map((order) => (
                 <div
                   key={order.id}
                   className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-slate-900">
+                    <p className="text-sm font-bold text-slate-900">
                       #{order.id}
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">
+
+                    <p className="mt-1 truncate text-xs text-slate-500">
                       {order.buyer?.name ?? "Customer"}
                     </p>
                   </div>
+
                   <div className="text-right">
                     <p className="text-sm font-bold text-slate-900">
                       {formatCurrency(order.totalPrice)}
                     </p>
+
                     <span
-                      className={`mt-1 inline-flex rounded-full px-2 py-1 text-[10px] font-semibold ${getOrderStatusClass(order.status)}`}
+                      className={`mt-1 inline-flex rounded-full px-2 py-1 text-[10px] font-semibold ${statusClass(order.status)}`}
                     >
                       {formatStatus(order.status)}
                     </span>
@@ -289,163 +253,121 @@ export default function AdminOverviewPage() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-slate-500">No recent orders yet.</p>
+            <p className="py-6 text-center text-sm text-slate-500">
+              No orders yet.
+            </p>
           )}
         </div>
 
+        {/* Seller Requests */}
+
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-                Queue
-              </p>
-              <h2 className="mt-2 text-xl font-black text-slate-900">
-                Seller Requests
-              </h2>
-            </div>
+            <h2 className="text-lg font-bold text-slate-900">
+              Seller Requests
+            </h2>
+
             <Link
               href="/dashboard/admin/seller-requests"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-800"
+              className="flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
             >
-              Review all
+              View all
               <ArrowRight size={15} />
             </Link>
           </div>
 
-          {loading ? (
+          {requestsQuery.isPending ? (
             <div className="space-y-3">
-              {[...Array(3)].map((_, index) => (
+              {[1, 2, 3].map((item) => (
                 <div
-                  key={index}
+                  key={item}
                   className="h-14 animate-pulse rounded-xl bg-slate-100"
                 />
               ))}
             </div>
-          ) : recentRequestsList.length > 0 ? (
+          ) : requests.length > 0 ? (
             <div className="space-y-3">
-              {recentRequestsList.map((request) => (
+              {requests.map((request: SellerRequest) => (
                 <div
                   key={request.id}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-3"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-bold text-slate-900">
-                        {request.businessName}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {request.user?.name ?? "Applicant"}
-                      </p>
-                    </div>
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-1 text-[10px] font-semibold ${getRequestStatusClass(request.status)}`}
-                    >
-                      {request.status}
-                    </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-slate-900">
+                      {request.businessName}
+                    </p>
+
+                    <p className="mt-1 text-xs text-slate-500">
+                      {request.user?.name ?? "Applicant"}
+                    </p>
                   </div>
+
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${statusClass(request.status)}`}
+                  >
+                    {request.status}
+                  </span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-slate-500">
-              No seller requests at the moment.
+            <p className="py-6 text-center text-sm text-slate-500">
+              No seller requests.
             </p>
           )}
         </div>
       </section>
 
+      {/* Quick Actions */}
+
       <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-5 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-              Quick actions
-            </p>
-            <h2 className="mt-2 text-xl font-black text-slate-900">
-              Manage the marketplace
-            </h2>
-          </div>
-        </div>
+        <h2 className="mb-4 text-lg font-bold text-slate-900">
+          Quick Actions
+        </h2>
 
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <Link
-            href="/dashboard/admin/users"
-            className="group rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-emerald-200 hover:bg-emerald-50"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
-                <Users size={18} />
-              </div>
-              <ArrowUpRight
-                size={16}
-                className="text-slate-400 group-hover:text-emerald-700"
-              />
-            </div>
-            <p className="mt-4 text-base font-bold text-slate-900">Users</p>
-            <p className="mt-1 text-xs text-slate-500">
-              View and manage accounts
-            </p>
-          </Link>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {quickActions.map(
+            ({ title, description, href, icon: Icon, color }) => (
+              <Link
+                key={title}
+                href={href}
+                className="group rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-emerald-200 hover:bg-emerald-50"
+              >
+                <div className="flex items-center justify-between">
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-lg ${color}`}
+                  >
+                    <Icon size={18} />
+                  </div>
 
-          <Link
-            href="/dashboard/admin/orders"
-            className="group rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-emerald-200 hover:bg-emerald-50"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-100 text-purple-700">
-                <ShoppingBag size={18} />
-              </div>
-              <ArrowUpRight
-                size={16}
-                className="text-slate-400 group-hover:text-emerald-700"
-              />
-            </div>
-            <p className="mt-4 text-base font-bold text-slate-900">Orders</p>
-            <p className="mt-1 text-xs text-slate-500">
-              Monitor purchases and fulfillment
-            </p>
-          </Link>
+                  <ArrowUpRight
+                    size={16}
+                    className="text-slate-400 group-hover:text-emerald-700"
+                  />
+                </div>
 
-          <Link
-            href="/dashboard/admin/products"
-            className="group rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-emerald-200 hover:bg-emerald-50"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
-                <Package size={18} />
-              </div>
-              <ArrowUpRight
-                size={16}
-                className="text-slate-400 group-hover:text-emerald-700"
-              />
-            </div>
-            <p className="mt-4 text-base font-bold text-slate-900">Products</p>
-            <p className="mt-1 text-xs text-slate-500">
-              Review catalog listings
-            </p>
-          </Link>
+                <p className="mt-4 text-sm font-bold text-slate-900">{title}</p>
 
-          <Link
-            href="/dashboard/admin/seller-requests"
-            className="group rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-emerald-200 hover:bg-emerald-50"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-                <UserPlus size={18} />
-              </div>
-              <ArrowUpRight
-                size={16}
-                className="text-slate-400 group-hover:text-emerald-700"
-              />
-            </div>
-            <p className="mt-4 text-base font-bold text-slate-900">
-              Seller Requests
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Approve or reject applicants
-            </p>
-          </Link>
+                <p className="mt-1 text-xs text-slate-500">{description}</p>
+              </Link>
+            ),
+          )}
         </div>
       </section>
+
+      {/* Error Modal */}
+
+      {showErrorModal && error && (
+        <Modal
+          message={
+            error instanceof Error
+              ? error.message
+              : "Unable to load dashboard data."
+          }
+          singleButton
+          onConfirm={() => setShowErrorModal(false)}
+        />
+      )}
     </div>
   );
 }

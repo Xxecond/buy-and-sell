@@ -3,74 +3,45 @@
 import { useMemo, useState } from "react";
 import {
   Check,
-  CheckCircle,
   Clock,
   Mail,
   MapPin,
   Phone,
   Store,
   User,
-  Users,
   X,
+  Users,
+  CheckCircle,
   XCircle,
-  ArrowUpRight,
-  UserPlus,
   RefreshCw,
-  ShieldCheck,
-  BarChart3,
+  UserPlus,
 } from "lucide-react";
+
+import HeaderCard from "@/components/cards/AdminHeroCard";
+import Modal, { type ModalType } from "@/components/ui/Modal";
 
 import { useSellerRequests } from "@/features/seller/hooks/useSellerRequests";
 import {
   updateSellerRequest,
-  type SellerRequest,
   type SellerRequestStatus,
 } from "@/features/seller/services/seller";
 
-import HeaderCard from "@/components/cards/AdminHeroCard";
 type Filter = "ALL" | SellerRequestStatus;
 
 export default function AdminSellersPage() {
-  const {
-    data: requests = [],
-    isLoading: loading,
-    error,
-  } = useSellerRequests();
+  const { data: requests = [], isLoading, error, refetch: refresh, isFetching: refreshing } = useSellerRequests();
+
   const [processingId, setProcessingId] = useState<number | null>(null);
+  const [dismissedError, setDismissedError] = useState(false);
   const [filter, setFilter] = useState<Filter>("PENDING");
-  const [notice, setNotice] = useState("");
-
-  const handleDecision = async (
-    id: number,
-    status: "APPROVED" | "REJECTED",
-  ) => {
-    try {
-      setProcessingId(id);
-      setNotice("");
-
-      await updateSellerRequest(id, status);
-
-      setNotice(
-        status === "APPROVED"
-          ? "Seller application approved successfully."
-          : "Seller application rejected successfully.",
-      );
-    } catch (err) {
-      console.error("Failed to update seller request:", err);
-    } finally {
-      setProcessingId(null);
-    }
-  };
+  const [modal, setModal] = useState<ModalType | null>(null);
 
   const stats = useMemo(
     () => ({
       total: requests.length,
-      pending: requests.filter((request) => request.status === "PENDING")
-        .length,
-      approved: requests.filter((request) => request.status === "APPROVED")
-        .length,
-      rejected: requests.filter((request) => request.status === "REJECTED")
-        .length,
+      pending: requests.filter((item) => item.status === "PENDING").length,
+      approved: requests.filter((item) => item.status === "APPROVED").length,
+      rejected: requests.filter((item) => item.status === "REJECTED").length,
     }),
     [requests],
   );
@@ -83,109 +54,112 @@ export default function AdminSellersPage() {
     { key: "PENDING", label: "Pending", count: stats.pending },
     { key: "APPROVED", label: "Approved", count: stats.approved },
     { key: "REJECTED", label: "Rejected", count: stats.rejected },
-    { key: "ALL", label: "All Requests", count: stats.total },
+    { key: "ALL", label: "All", count: stats.total },
   ];
 
   const statCards = [
     {
-      icon: Users,
-      label: "Total Applications",
+      label: "Total",
       value: stats.total,
-      description: "All seller applications",
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-600",
+      icon: Users,
+      color: "text-blue-600",
+      bg: "bg-blue-50",
     },
     {
-      icon: Clock,
-      label: "Pending Requests",
+      label: "Pending",
       value: stats.pending,
-      description: "Awaiting a decision",
-      iconBg: "bg-amber-50",
-      iconColor: "text-amber-600",
+      icon: Clock,
+      color: "text-amber-600",
+      bg: "bg-amber-50",
     },
     {
-      icon: CheckCircle,
-      label: "Approved Sellers",
+      label: "Approved",
       value: stats.approved,
-      description: "Approved applications",
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-700",
+      icon: CheckCircle,
+      color: "text-emerald-600",
+      bg: "bg-emerald-50",
     },
     {
-      icon: XCircle,
-      label: "Rejected Requests",
+      label: "Rejected",
       value: stats.rejected,
-      description: "Rejected applications",
-      iconBg: "bg-red-50",
-      iconColor: "text-red-600",
+      icon: XCircle,
+      color: "text-red-600",
+      bg: "bg-red-50",
     },
   ];
 
-  const getStatusStyles = (status: SellerRequestStatus) => {
-    switch (status) {
-      case "PENDING":
-        return {
-          badge: "border-amber-100 bg-amber-50 text-amber-700",
-          icon: "text-amber-600",
-        };
-      case "APPROVED":
-        return {
-          badge: "border-emerald-100 bg-emerald-50 text-emerald-700",
-          icon: "text-emerald-600",
-        };
-      case "REJECTED":
-        return {
-          badge: "border-red-100 bg-red-50 text-red-600",
-          icon: "text-red-500",
-        };
-    }
+    const handleRefresh = () => {
+    setDismissedError(false);
+    void refresh();
   };
 
-  const formatDate = (date: string) => {
-    if (Number.isNaN(Date.parse(date))) {
-      return "Date unavailable";
-    }
+  const statusStyles = {
+    PENDING: "bg-amber-100 text-amber-700",
+    APPROVED: "bg-emerald-100 text-emerald-700",
+    REJECTED: "bg-red-100 text-red-700",
+  };
+
+  function formatDate(date: string) {
+    if (Number.isNaN(Date.parse(date))) return "Date unavailable";
 
     return new Date(date).toLocaleDateString("en-GH", {
-      year: "numeric",
-      month: "short",
       day: "numeric",
+      month: "short",
+      year: "numeric",
     });
-  };
+  }
 
-  if (loading) {
+  function handleDecision(id: number, status: "APPROVED" | "REJECTED") {
+    const action = status === "APPROVED" ? "approve" : "reject";
+
+    setModal({
+      message: `Are you sure you want to ${action} this seller application?`,
+      singleButton: false,
+      onCancel: () => setModal(null),
+      onConfirm: async () => {
+        setModal(null);
+        setProcessingId(id);
+
+        try {
+          await updateSellerRequest(id, status);
+
+          setModal({
+            message: `Seller application ${status.toLowerCase()} successfully.`,
+            singleButton: true,
+            onConfirm: () => setModal(null),
+          });
+        } catch {
+          setModal({
+            message: "Unable to update this application. Please try again.",
+            singleButton: true,
+            onConfirm: () => setModal(null),
+          });
+        } finally {
+          setProcessingId(null);
+        }
+      },
+    });
+  }
+
+  if (isLoading) {
     return (
-      <main className="min-h-full w-full min-w-0">
-        <section className="mb-7 animate-pulse overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 px-5 py-7 sm:px-7 sm:py-8 lg:px-8">
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 shrink-0 rounded-xl bg-white/10" />
+      <main className="space-y-5">
+        <div className="h-32 animate-pulse rounded-2xl bg-slate-200" />
 
-            <div className="min-w-0 flex-1 space-y-3">
-              <div className="h-3 w-32 rounded bg-white/10" />
-              <div className="h-7 w-48 max-w-full rounded bg-white/10" />
-              <div className="h-4 w-full max-w-md rounded bg-white/10" />
-            </div>
-          </div>
-        </section>
-
-        <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
-              className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5"
-            >
-              <div className="h-10 w-10 animate-pulse rounded-xl bg-slate-100" />
-              <div className="mt-5 h-7 w-20 animate-pulse rounded-lg bg-slate-100" />
-              <div className="mt-2 h-3 w-28 animate-pulse rounded bg-slate-100" />
-            </div>
+              className="h-28 animate-pulse rounded-xl bg-slate-200"
+            />
           ))}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div className="grid gap-4 xl:grid-cols-2">
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
-              className="h-64 animate-pulse rounded-2xl border border-slate-100 bg-white shadow-sm"
+              className="h-52 animate-pulse rounded-xl bg-slate-200"
             />
           ))}
         </div>
@@ -194,206 +168,198 @@ export default function AdminSellersPage() {
   }
 
   return (
-    <main className="min-h-full space-y-7">
+    <main className="space-y-5">
+      {modal && (
+        <Modal
+          message={modal.message}
+          singleButton={modal.singleButton}
+          onConfirm={modal.onConfirm}
+          onCancel={modal.onCancel}
+        />
+      )}
+
       <HeaderCard
-  icon={Store}
-  title="Seller Requests"
-  description="Review seller applications, evaluate business information, and manage who can sell on your marketplace."
-  rightContent={
-    <div className="hidden rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-sm sm:block">
-      <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-        Application Status
-      </p>
+        icon={Store}
+        title="Seller Requests"
+        description="Review and manage seller applications."
+        rightContent={
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/15 disabled:opacity-50"
+          >
+            <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
+            Refresh
+          </button>
+        }
+        
+      />
 
-      <div className="mt-2 flex items-center gap-3">
-        <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-
-        <span className="text-sm font-semibold text-white">
-          Live review queue
-        </span>
-      </div>
-    </div>
-  }
-/>
-
-      {error ? (
+      {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          Unable to load seller applications. Please try again.
+          Unable to load seller applications.
         </div>
-      ) : null}
+      )}
 
-      {notice ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-          {notice}
-        </div>
-      ) : null}
-
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {statCards.map(
-          ({ icon: Icon, label, value, description, iconBg, iconColor }) => (
-            <div
-              key={label}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <div className="flex items-center justify-between">
-                <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg}`}
-                >
-                  <Icon className={iconColor} size={20} />
-                </div>
-                <ArrowUpRight size={18} className="text-slate-400" />
+      {/* Statistics */}
+      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {statCards.map(({ label, value, icon: Icon, color, bg }) => (
+          <div
+            key={label}
+            className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm"
+          >
+            <div className="flex items-center gap-2">
+              <div
+                className={`flex items-center justify-center rounded-lg p-2 ${bg} ${color}`}
+              >
+                <Icon size={24} />
               </div>
-              <p className="mt-4 text-2xl font-black tracking-tight text-slate-900">
-                {value}
-              </p>
-              <p className="mt-1 text-sm font-semibold text-slate-800">
-                {label}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">{description}</p>
+
+              <div className="flex flex-col items-start gap-0">
+                <p className="text-xl font-bold text-gray-900">{value}</p>
+                <p className="text-xs text-gray-500 md:text-sm">{label}</p>
+              </div>
             </div>
-          ),
-        )}
+          </div>
+        ))}
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-              Filter
-            </p>
-            <h2 className="mt-2 text-xl font-black text-slate-900">
-              Request Queue
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {filters.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setFilter(item.key)}
-                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                  filter === item.key
-                    ? "bg-emerald-600 text-white shadow-sm"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                {item.label} ({item.count})
-              </button>
-            ))}
-          </div>
+      {/* Filters */}
+      <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap gap-2">
+          {filters.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setFilter(item.key)}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+                filter === item.key
+                  ? "bg-emerald-600 text-white"
+                  : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+              }`}
+            >
+              {item.label} ({item.count})
+            </button>
+          ))}
         </div>
+      </section>
 
-        <div className="space-y-4">
-          {filteredRequests.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-              <p className="text-sm text-slate-500">
-                No seller applications match this filter.
-              </p>
-            </div>
-          ) : (
-            filteredRequests.map((request) => {
-              const statusStyles = getStatusStyles(request.status);
-
-              return (
-                <article
-                  key={request.id}
-                  className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5"
-                >
-                  <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm">
-                          <UserPlus size={18} className="text-emerald-700" />
-                        </div>
-                        <div>
-                          <h3 className="text-base font-black text-slate-900">
-                            {request.businessName}
-                          </h3>
-                          <p className="text-xs text-slate-500">
-                            {request.businessType}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                        <div className="flex items-center gap-2 text-sm text-slate-600">
-                          <User size={15} className="text-slate-400" />
-                          <span>
-                            {request.user?.name ?? "Unknown applicant"}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-slate-600">
-                          <Mail size={15} className="text-slate-400" />
-                          <span>
-                            {request.user?.email ?? "No email provided"}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-slate-600">
-                          <Phone size={15} className="text-slate-400" />
-                          <span>{request.phone}</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-slate-600 sm:col-span-2 xl:col-span-3">
-                          <MapPin size={15} className="text-slate-400" />
-                          <span>{request.address}</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-slate-600 sm:col-span-2 xl:col-span-3">
-                          <Clock size={15} className="text-slate-400" />
-                          <span>
-                            Submitted on {formatDate(request.createdAt)}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 max-w-3xl rounded-xl border border-slate-200 bg-white p-3 text-sm leading-6 text-slate-600">
-                        {request.description}
-                      </div>
+      {/* Applications */}
+      <section className="space-y-3">
+        {filteredRequests.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-gray-300 bg-white p-10 text-center">
+            <Store className="mx-auto text-gray-400" size={30} />
+            <p className="mt-3 text-sm font-semibold text-gray-800">
+              No applications found
+            </p>
+          </div>
+        ) : (
+          filteredRequests.map((request) => (
+            <article
+              key={request.id}
+              className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50">
+                      <UserPlus size={18} className="text-emerald-700" />
                     </div>
 
-                    <div className="flex flex-col gap-3 xl:min-w-[180px] xl:items-end">
-                      <span
-                        className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-bold ${statusStyles.badge}`}
-                      >
-                        {request.status}
-                      </span>
-
-                      {request.status === "PENDING" ? (
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            disabled={processingId === request.id}
-                            onClick={() =>
-                              void handleDecision(request.id, "APPROVED")
-                            }
-                            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60"
-                          >
-                            <Check size={14} />
-                            Approve
-                          </button>
-                          <button
-                            type="button"
-                            disabled={processingId === request.id}
-                            onClick={() =>
-                              void handleDecision(request.id, "REJECTED")
-                            }
-                            className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-60"
-                          >
-                            <X size={14} />
-                            Reject
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-500">
-                          Already reviewed
-                        </span>
-                      )}
+                    <div className="min-w-0">
+                      <h3 className="truncate font-bold text-gray-900">
+                        {request.businessName}
+                      </h3>
+                      <p className="text-xs text-gray-500">
+                        {request.businessType}
+                      </p>
                     </div>
                   </div>
-                </article>
-              );
-            })
-          )}
-        </div>
+
+                  <div className="mt-5 grid gap-4 text-sm text-gray-600 sm:grid-cols-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <User size={17} className="shrink-0 text-gray-400" />
+                      <span className="truncate">
+                        {request.user?.name ?? "Unknown applicant"}
+                      </span>
+                    </div>
+
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Mail size={17} className="shrink-0 text-gray-400" />
+                      <span className="truncate">
+                        {request.user?.email ?? "No email provided"}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Phone size={17} className="shrink-0 text-gray-400" />
+                      <span>{request.phone}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <MapPin size={17} className="shrink-0 text-gray-400" />
+                      <span className="truncate">{request.address}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2 sm:col-span-2">
+                      <Clock size={17} className="shrink-0 text-gray-400" />
+                      <span>Submitted {formatDate(request.createdAt)}</span>
+                    </div>
+                  </div>
+
+                  {request.description && (
+                    <div className="mt-5 border-t border-gray-100 pt-4">
+                      <h4 className="mb-2 text-sm font-semibold text-gray-800">
+                        Business description
+                      </h4>
+
+                      <p className="text-sm leading-6 text-gray-600">
+                        {request.description}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex shrink-0 flex-row items-center justify-between gap-3 sm:flex-col sm:items-end">
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[request.status]}`}
+                  >
+                    {request.status}
+                  </span>
+
+                  {request.status === "PENDING" && (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={processingId === request.id}
+                        onClick={() => handleDecision(request.id, "APPROVED")}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                      >
+                        {processingId === request.id ? (
+                          <RefreshCw size={14} className="animate-spin" />
+                        ) : (
+                          <Check size={14} />
+                        )}
+                        Approve
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={processingId === request.id}
+                        onClick={() => handleDecision(request.id, "REJECTED")}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <X size={14} />
+                        Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))
+        )}
       </section>
     </main>
   );

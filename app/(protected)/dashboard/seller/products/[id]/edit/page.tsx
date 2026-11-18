@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
+
 import type {
   ProductGender,
   ProductAgeGroup,
   ProductCondition,
 } from "@/features/product/types";
+
 import {
   ArrowLeft,
   Check,
@@ -28,21 +30,17 @@ import {
   Plus,
 } from "lucide-react";
 
-import {
-  getMyProductById,
-  updateProduct,
-  uploadProductImages,
-  deleteProductImage,
-  setPrimaryProductImage,
-} from "@/features/product/services/prod";
-
 import { useCategories } from "@/features/category/hooks/useCategories";
 import { useCategoryHierarchy } from "@/features/category/hooks/useCategoryHierarchy";
 import type { CategoryNode } from "@/features/category/types";
+
+import { useEditProduct } from "@/features/product/hooks/useEditProduct";
+
 import SellerHeroCard from "@/components/cards/sellerHeroCard";
-import { getImageUrl } from "@/lib/imageUrl";
 import SaveChangesCard from "@/components/cards/SaveCard";
+import Modal from "@/components/ui/Modal";
 import { Button } from "@/components/ui";
+import { getImageUrl } from "@/lib/imageUrl";
 
 type ProductImage = {
   id: number;
@@ -50,7 +48,6 @@ type ProductImage = {
   publicId?: string | null;
   sortOrder: number;
   isPrimary: boolean;
-  isRevisionUpload?: boolean;
 };
 
 type SelectedImage = {
@@ -86,15 +83,45 @@ type ProductStatus =
   | "OUT_OF_STOCK"
   | "CHANGES_PENDING";
 
+type ModalState = {
+  message: string;
+  singleButton: boolean;
+  onConfirm: () => void;
+  onCancel?: () => void;
+};
+
 const inputClass =
-  "block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
+  "block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
 
 const labelClass = "mb-2 block text-sm font-semibold text-slate-700";
+
+const initialForm = {
+  title: "",
+  description: "",
+  price: "",
+  categoryId: "",
+  stock: "",
+  gender: "",
+  ageGroup: "",
+  brand: "",
+  material: "",
+  condition: "",
+};
 
 export default function EditProductPage() {
   const params = useParams();
   const router = useRouter();
+
   const productId = Number(params.id);
+
+  const {
+    productQuery,
+    saveMutation,
+    deleteImageMutation,
+    primaryImageMutation,
+  } = useEditProduct(productId);
+
+  const product = productQuery.data as Product | undefined;
 
   const { data: categories = [], isLoading: loadingCategories } =
     useCategories();
@@ -105,138 +132,112 @@ export default function EditProductPage() {
 
   const [images, setImages] = useState<ProductImage[]>([]);
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
-
-  const [productStatus, setProductStatus] = useState<ProductStatus>("PENDING");
-
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  const [deletingImageId, setDeletingImageId] = useState<number | null>(null);
-  const [settingPrimaryId, setSettingPrimaryId] = useState<number | null>(null);
-
   const [sizes, setSizes] = useState<string[]>([]);
   const [sizeInput, setSizeInput] = useState("");
 
-  const [form, setForm] = useState({
-    title: "",
-    description: "",
-    price: "",
-    categoryId: "",
-    stock: "",
-    gender: "",
-    ageGroup: "",
-    brand: "",
-    material: "",
-    condition: "",
-  });
+  const [productStatus, setProductStatus] = useState<ProductStatus>("PENDING");
+
+  const [form, setForm] = useState(initialForm);
 
   const [selectedMainCategoryId, setSelectedMainCategoryId] = useState("");
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState("");
 
-  const availableSubcategories = selectedMainCategoryId
-    ? getSubcategories(selectedMainCategoryId)
-    : [];
+  const [modal, setModal] = useState<ModalState | null>(null);
 
-  const updateProductState = (productData: Product) => {
-    setImages(productData.images || []);
+  const previewRef = useRef<SelectedImage[]>([]);
+
+  const saving = saveMutation.isPending;
+  const deletingImageId = deleteImageMutation.isPending
+    ? deleteImageMutation.variables
+    : null;
+  const settingPrimaryId = primaryImageMutation.isPending
+    ? primaryImageMutation.variables
+    : null;
+
+  const availableSubcategories = useMemo(
+    () =>
+      selectedMainCategoryId ? getSubcategories(selectedMainCategoryId) : [],
+    [selectedMainCategoryId, getSubcategories],
+  );
+
+  // Load product data into the form.
+  useEffect(() => {
+    if (!product) return;
+
+    setImages(product.images || []);
 
     setForm({
-      title: productData.title,
-      description: productData.description,
-      price: String(productData.price),
-      categoryId: String(productData.categoryId),
-      stock: String(productData.stock),
-      gender: productData.gender || "",
-      ageGroup: productData.ageGroup || "",
-      brand: productData.brand || "",
-      material: productData.material || "",
-      condition: productData.condition || "",
+      title: product.title,
+      description: product.description,
+      price: String(product.price),
+      categoryId: String(product.categoryId),
+      stock: String(product.stock),
+      gender: product.gender || "",
+      ageGroup: product.ageGroup || "",
+      brand: product.brand || "",
+      material: product.material || "",
+      condition: product.condition || "",
     });
 
-    setSizes(productData.sizes || []);
+    setSizes(product.sizes || []);
 
-    if (productData.pendingRevision) {
+    if (product.pendingRevision) {
       setProductStatus("CHANGES_PENDING");
-    } else if (productData.status === "REJECTED") {
+    } else if (product.status === "REJECTED") {
       setProductStatus("REJECTED");
-    } else if (productData.status === "PENDING") {
+    } else if (product.status === "PENDING") {
       setProductStatus("PENDING");
-    } else if (Number(productData.stock) <= 0) {
+    } else if (product.stock <= 0) {
       setProductStatus("OUT_OF_STOCK");
     } else {
       setProductStatus("APPROVED");
     }
-  };
+  }, [product]);
 
-  const fetchProduct = async () => {
-    const productData = (await getMyProductById(productId)) as Product;
-    updateProductState(productData);
-    return productData;
-  };
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadProduct = async () => {
-      try {
-        const productData = (await getMyProductById(productId)) as Product;
-
-        if (cancelled) return;
-
-        updateProductState(productData);
-      } catch (error) {
-        if (!cancelled) {
-          console.error("Failed to load product:", error);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    if (Number.isInteger(productId) && productId > 0) {
-      loadProduct();
-    } else {
-      setLoading(false);
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [productId]);
-
+  // Release preview URLs when the page unmounts.
   useEffect(() => {
     return () => {
-      selectedImages.forEach((image) => {
+      previewRef.current.forEach((image) => {
         URL.revokeObjectURL(image.preview);
       });
     };
-  }, [selectedImages]);
+  }, []);
 
+  // Determine the current main category.
   useEffect(() => {
     if (!categories.length || !form.categoryId) return;
 
-    const productCategoryId = form.categoryId;
-
     const parentCategory = mainCategories.find((category) =>
       getSubcategories(category.id).some(
-        (subcategory) => String(subcategory.id) === productCategoryId,
+        (subcategory) => String(subcategory.id) === form.categoryId,
       ),
     );
 
     if (parentCategory) {
       setSelectedMainCategoryId(String(parentCategory.id));
-      setSelectedSubcategoryId(productCategoryId);
+      setSelectedSubcategoryId(form.categoryId);
     }
-  }, [categories.length, form.categoryId, getSubcategories, mainCategories]);
+  }, [categories, form.categoryId, getSubcategories, mainCategories]);
+
+  const updateSelectedImages = (next: SelectedImage[]) => {
+    previewRef.current = next;
+    setSelectedImages(next);
+  };
+
+  const showMessage = (message: string) => {
+    setModal({
+      message,
+      singleButton: true,
+      onConfirm: () => setModal(null),
+    });
+  };
 
   const handleChange = (
-    e: React.ChangeEvent<
+    event: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >,
   ) => {
-    const { name, value } = e.target;
+    const { name, value } = event.target;
 
     setForm((current) => ({
       ...current,
@@ -247,13 +248,10 @@ export default function EditProductPage() {
   const addSize = () => {
     const size = sizeInput.trim();
 
-    if (!size) return;
-
-    const alreadyExists = sizes.some(
-      (existingSize) => existingSize.toLowerCase() === size.toLowerCase(),
-    );
-
-    if (alreadyExists) {
+    if (
+      !size ||
+      sizes.some((existing) => existing.toLowerCase() === size.toLowerCase())
+    ) {
       setSizeInput("");
       return;
     }
@@ -262,27 +260,27 @@ export default function EditProductPage() {
     setSizeInput("");
   };
 
-  const removeSize = (sizeToRemove: string) => {
-    setSizes((current) => current.filter((size) => size !== sizeToRemove));
+  const removeSize = (size: string) => {
+    setSizes((current) => current.filter((item) => item !== size));
   };
 
-  const handleSizeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
+  const handleSizeKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
       addSize();
     }
   };
 
-  const handleImageSelection = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
+  const handleImageSelection = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
 
-    if (files.length === 0) return;
+    if (!files.length) return;
 
-    const totalImages = images.length + selectedImages.length + files.length;
+    const total = images.length + selectedImages.length + files.length;
 
-    if (totalImages > 6) {
-      alert("A product can have a maximum of 6 images.");
-      e.target.value = "";
+    if (total > 6) {
+      showMessage("You can upload a maximum of 6 images.");
+      event.target.value = "";
       return;
     }
 
@@ -291,75 +289,38 @@ export default function EditProductPage() {
     );
 
     if (invalidFile) {
-      alert("Only JPG, PNG, and WebP images are allowed.");
-      e.target.value = "";
+      showMessage("Only JPG, PNG, and WebP images are allowed.");
+      event.target.value = "";
       return;
     }
 
     const oversizedFile = files.find((file) => file.size > 5 * 1024 * 1024);
 
     if (oversizedFile) {
-      alert("Each image must be 5MB or smaller.");
-      e.target.value = "";
+      showMessage("Each image must be 5MB or smaller.");
+      event.target.value = "";
       return;
     }
 
-    const newImages: SelectedImage[] = files.map((file) => ({
+    const newImages = files.map((file) => ({
       file,
       preview: URL.createObjectURL(file),
     }));
 
-    setSelectedImages((current) => [...current, ...newImages]);
-    e.target.value = "";
+    updateSelectedImages([...selectedImages, ...newImages]);
+    event.target.value = "";
   };
 
   const removeSelectedImage = (index: number) => {
-    setSelectedImages((current) => {
-      const image = current[index];
+    const image = selectedImages[index];
 
-      if (image) {
-        URL.revokeObjectURL(image.preview);
-      }
-
-      return current.filter((_, imageIndex) => imageIndex !== index);
-    });
-  };
-
-  const handleDeleteImage = async (imageId: number) => {
-    if (images.length <= 1) {
-      alert("A product must have at least one image.");
-      return;
+    if (image) {
+      URL.revokeObjectURL(image.preview);
     }
 
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this image?",
+    updateSelectedImages(
+      selectedImages.filter((_, imageIndex) => imageIndex !== index),
     );
-
-    if (!confirmed) return;
-
-    try {
-      setDeletingImageId(imageId);
-      await deleteProductImage(imageId);
-      await fetchProduct();
-    } catch (error) {
-      console.error("Failed to delete image:", error);
-      alert("Failed to delete image.");
-    } finally {
-      setDeletingImageId(null);
-    }
-  };
-
-  const handleSetPrimary = async (imageId: number) => {
-    try {
-      setSettingPrimaryId(imageId);
-      await setPrimaryProductImage(imageId);
-      await fetchProduct();
-    } catch (error) {
-      console.error("Failed to set primary image:", error);
-      alert("Failed to set primary image.");
-    } finally {
-      setSettingPrimaryId(null);
-    }
   };
 
   const handleCategorySelection = (
@@ -375,21 +336,55 @@ export default function EditProductPage() {
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleDeleteImage = (imageId: number) => {
+    if (images.length <= 1) {
+      showMessage("A product must have at least one image.");
+      return;
+    }
+
+    setModal({
+      message: "Are you sure you want to delete this image?",
+      singleButton: false,
+      onConfirm: async () => {
+        setModal(null);
+
+        try {
+          await deleteImageMutation.mutateAsync(imageId);
+          showMessage("Image deleted successfully.");
+        } catch (error) {
+          console.error("Failed to delete image:", error);
+          showMessage("Failed to delete image. Please try again.");
+        }
+      },
+      onCancel: () => setModal(null),
+    });
+  };
+
+  const handleSetPrimary = async (imageId: number) => {
+    try {
+      await primaryImageMutation.mutateAsync(imageId);
+      showMessage("Primary image updated.");
+    } catch (error) {
+      console.error("Failed to set primary image:", error);
+      showMessage("Failed to update primary image.");
+    }
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
 
     if (!form.title.trim()) {
-      alert("Product title is required.");
+      showMessage("Product title is required.");
       return;
     }
 
     if (!form.description.trim()) {
-      alert("Product description is required.");
+      showMessage("Product description is required.");
       return;
     }
 
     if (!selectedSubcategoryId || !form.categoryId) {
-      alert("Please select a subcategory for your product.");
+      showMessage("Please select a product subcategory.");
       return;
     }
 
@@ -397,155 +392,139 @@ export default function EditProductPage() {
     const stock = Number(form.stock);
 
     if (form.price.trim() === "" || !Number.isFinite(price) || price < 0) {
-      alert("Please enter a valid price.");
+      showMessage("Enter a valid product price.");
       return;
     }
 
     if (form.stock.trim() === "" || !Number.isInteger(stock) || stock < 0) {
-      alert("Please enter a valid whole-number stock quantity.");
+      showMessage("Enter a valid whole-number stock quantity.");
       return;
     }
 
     try {
-      setSaving(true);
-
-      if (selectedImages.length > 0) {
-        await uploadProductImages(
-          productId,
-          selectedImages.map((image) => image.file),
-        );
-      }
-
-      const updatedProduct = (await getMyProductById(productId)) as Product;
-
-      const updatedImages = updatedProduct.images || [];
-
-      const primaryImage =
-        updatedImages.find((image) => image.isPrimary)?.url ||
-        updatedImages[0]?.url ||
-        updatedProduct.imageUrl ||
-        "";
-
-      const result = await updateProduct(productId, {
-        title: form.title.trim(),
-        description: form.description.trim(),
-        price,
-        categoryId: Number(form.categoryId),
-        imageUrl: primaryImage,
-        stock,
-
-        gender: (form.gender || null) as ProductGender | null,
-        ageGroup: (form.ageGroup || null) as ProductAgeGroup | null,
-        brand: form.brand.trim() || null,
-        sizes,
-        material: form.material.trim() || null,
-        condition: (form.condition || null) as ProductCondition | null,
+      const result = await saveMutation.mutateAsync({
+        files: selectedImages.map((image) => image.file),
+        data: {
+          title: form.title.trim(),
+          description: form.description.trim(),
+          price,
+          categoryId: Number(form.categoryId),
+          stock,
+          gender: (form.gender || null) as ProductGender | null,
+          ageGroup: (form.ageGroup || null) as ProductAgeGroup | null,
+          brand: form.brand.trim() || null,
+          sizes,
+          material: form.material.trim() || null,
+          condition: (form.condition || null) as ProductCondition | null,
+          imageUrl: images.find((image) => image.isPrimary)?.url || "",
+        },
       });
 
-      selectedImages.forEach((image) => {
+      previewRef.current.forEach((image) => {
         URL.revokeObjectURL(image.preview);
       });
 
+      previewRef.current = [];
       setSelectedImages([]);
 
-      if (
+      const requiresApproval =
         result?.requiresApproval === true ||
         Boolean(result?.revision?.id) ||
-        Boolean(result?.revisionId)
-      ) {
-        alert(
-          "Your changes have been submitted for admin approval. Customers will continue seeing the approved version until your changes are approved.",
-        );
-      } else {
-        alert("Product updated successfully.");
-      }
+        Boolean(result?.revisionId);
+
+      showMessage(
+        requiresApproval
+          ? "Your changes have been submitted for admin approval."
+          : "Product updated successfully.",
+      );
 
       router.push("/dashboard/seller/products");
     } catch (error) {
       console.error("Failed to update product:", error);
-      alert("Failed to update product. Please try again.");
-    } finally {
-      setSaving(false);
+
+      showMessage(
+        error instanceof Error
+          ? error.message
+          : "Failed to update product. Please try again.",
+      );
     }
   };
 
   const getStatusContent = () => {
-    if (productStatus === "CHANGES_PENDING") {
-      return {
+    const statuses = {
+      CHANGES_PENDING: {
         icon: <Clock3 size={19} />,
         title: "Changes awaiting approval",
-        description:
-          "Your product edits have been submitted for review. Customers will continue seeing the currently approved version until an admin approves your changes.",
+        description: "Your submitted changes are being reviewed.",
         container: "border-blue-200 bg-blue-50",
         iconContainer: "bg-blue-100 text-blue-700",
         titleColor: "text-blue-900",
         descriptionColor: "text-blue-700",
-      };
-    }
-
-    if (productStatus === "OUT_OF_STOCK") {
-      return {
+      },
+      OUT_OF_STOCK: {
         icon: <Package size={19} />,
         title: "Out of stock",
-        description:
-          "This product is approved, but it currently has no stock available.",
+        description: "This product has no available stock.",
         container: "border-amber-200 bg-amber-50",
         iconContainer: "bg-amber-100 text-amber-700",
         titleColor: "text-amber-900",
         descriptionColor: "text-amber-700",
-      };
-    }
-
-    if (productStatus === "APPROVED") {
-      return {
+      },
+      APPROVED: {
         icon: <Check size={19} />,
         title: "Product approved",
-        description:
-          "Your product is approved. Changes to its details will require admin approval before they appear publicly.",
+        description: "Changes to approved details require admin approval.",
         container: "border-emerald-200 bg-emerald-50",
         iconContainer: "bg-emerald-100 text-emerald-700",
         titleColor: "text-emerald-900",
         descriptionColor: "text-emerald-700",
-      };
-    }
-
-    if (productStatus === "REJECTED") {
-      return {
+      },
+      REJECTED: {
         icon: <X size={19} />,
         title: "Product rejected",
-        description:
-          "This product was rejected. Update its information and submit it for review again.",
+        description: "Update the product and submit it for review again.",
         container: "border-red-200 bg-red-50",
         iconContainer: "bg-red-100 text-red-700",
         titleColor: "text-red-900",
         descriptionColor: "text-red-700",
-      };
-    }
-
-    return {
-      icon: <Clock3 size={19} />,
-      title: "Pending admin approval",
-      description:
-        "This product is waiting for approval. It will not be visible to customers until it is approved.",
-      container: "border-amber-200 bg-amber-50",
-      iconContainer: "bg-amber-100 text-amber-700",
-      titleColor: "text-amber-900",
-      descriptionColor: "text-amber-700",
+      },
+      PENDING: {
+        icon: <Clock3 size={19} />,
+        title: "Pending approval",
+        description: "This product is waiting for admin approval.",
+        container: "border-amber-200 bg-amber-50",
+        iconContainer: "bg-amber-100 text-amber-700",
+        titleColor: "text-amber-900",
+        descriptionColor: "text-amber-700",
+      },
     };
+
+    return statuses[productStatus];
   };
 
-  if (loading) {
+  if (!Number.isInteger(productId) || productId <= 0) {
     return (
-      <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-8 h-5 w-36 animate-pulse rounded bg-slate-200" />
-          <div className="mb-8 h-40 animate-pulse rounded-2xl bg-white" />
-          <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
-            <div className="h-[650px] animate-pulse rounded-2xl bg-white" />
-            <div className="h-[650px] animate-pulse rounded-2xl bg-white" />
-          </div>
-        </div>
-      </main>
+      <PageMessage
+        message="Invalid product."
+        onBack={() => router.push("/dashboard/seller/products")}
+      />
+    );
+  }
+
+  if (productQuery.isLoading) {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-700" />
+      </div>
+    );
+  }
+
+  if (productQuery.isError || !product) {
+    return (
+      <PageMessage
+        message="Unable to load this product."
+        onBack={() => router.push("/dashboard/seller/products")}
+      />
     );
   }
 
@@ -557,17 +536,17 @@ export default function EditProductPage() {
         <button
           type="button"
           onClick={() => router.back()}
-          className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-emerald-700"
+          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-emerald-700"
         >
           <ArrowLeft size={17} />
-          Back to Products
+          Back to products
         </button>
 
-        <div className="mb-8">
+        <div className="mb-6">
           <SellerHeroCard
-            eyebrow="Product Management"
+            eyebrow="Seller Center"
             title="Edit Product"
-            description="Keep your listing accurate, attractive, and ready for customers."
+            description="Update your product listing."
             icon={Package}
           />
         </div>
@@ -575,34 +554,25 @@ export default function EditProductPage() {
         <form onSubmit={handleSubmit}>
           <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_0.85fr]">
             <div className="space-y-6">
-              <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:px-6">
+              {/* Images */}
+              <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-                      <ImagePlus size={20} />
-                    </div>
-
-                    <div>
-                      <h2 className="font-bold text-slate-900">
-                        Product images
-                      </h2>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        Showcase your product clearly.
-                      </p>
-                    </div>
+                    <ImagePlus className="text-emerald-700" size={20} />
+                    <h2 className="font-bold text-slate-900">Product images</h2>
                   </div>
 
-                  <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">
-                    {images.length + selectedImages.length} / 6 images
+                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                    {images.length + selectedImages.length}/6
                   </span>
                 </div>
 
-                <div className="p-5 sm:p-6">
+                <div className="p-5">
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {images.map((image) => (
                       <div
                         key={image.id}
-                        className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                        className="group relative overflow-hidden rounded-xl border border-slate-200"
                       >
                         <div className="relative aspect-square">
                           <Image
@@ -610,12 +580,15 @@ export default function EditProductPage() {
                             alt={form.title || "Product image"}
                             fill
                             sizes="(max-width: 640px) 50vw, 33vw"
-                            className="object-cover transition duration-500 group-hover:scale-105"
+                            className="object-cover"
                           />
 
                           {image.isPrimary && (
-                            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-700 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
-                              <Star size={10} className="fill-current" />
+                            <span className="absolute left-2 top-2 rounded-full bg-emerald-700 px-2 py-1 text-[10px] font-bold text-white">
+                              <Star
+                                size={10}
+                                className="mr-1 inline fill-current"
+                              />
                               Primary
                             </span>
                           )}
@@ -625,14 +598,11 @@ export default function EditProductPage() {
                               type="button"
                               onClick={() => handleSetPrimary(image.id)}
                               disabled={settingPrimaryId === image.id || saving}
-                              className="absolute bottom-2 left-2 right-2 flex items-center justify-center gap-1.5 rounded-lg bg-white/95 px-2 py-2 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur transition hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-60 sm:opacity-0 sm:group-hover:opacity-100"
+                              className="absolute bottom-2 left-2 right-2 rounded-lg bg-white/95 px-2 py-2 text-xs font-semibold text-slate-700 shadow transition hover:text-emerald-700 disabled:opacity-50 sm:opacity-0 sm:group-hover:opacity-100"
                             >
-                              {settingPrimaryId === image.id ? (
-                                <Loader2 size={13} className="animate-spin" />
-                              ) : (
-                                <Star size={13} />
-                              )}
-                              Make primary
+                              {settingPrimaryId === image.id
+                                ? "Updating..."
+                                : "Make primary"}
                             </button>
                           )}
 
@@ -641,7 +611,7 @@ export default function EditProductPage() {
                             onClick={() => handleDeleteImage(image.id)}
                             disabled={deletingImageId === image.id || saving}
                             aria-label="Delete image"
-                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-600 shadow-sm transition hover:bg-red-50 hover:text-red-600 disabled:opacity-60 sm:opacity-0 sm:group-hover:opacity-100"
+                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-red-600 shadow transition hover:bg-red-50 disabled:opacity-50 sm:opacity-0 sm:group-hover:opacity-100"
                           >
                             {deletingImageId === image.id ? (
                               <Loader2 size={14} className="animate-spin" />
@@ -655,8 +625,8 @@ export default function EditProductPage() {
 
                     {selectedImages.map((image, index) => (
                       <div
-                        key={`${image.file.name}-${index}`}
-                        className="group relative overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50"
+                        key={image.preview}
+                        className="group relative overflow-hidden rounded-xl border border-emerald-200"
                       >
                         <div className="relative aspect-square">
                           <Image
@@ -668,7 +638,7 @@ export default function EditProductPage() {
                             className="object-cover"
                           />
 
-                          <span className="absolute left-2 top-2 rounded-full bg-emerald-700 px-2.5 py-1 text-[10px] font-bold text-white">
+                          <span className="absolute left-2 top-2 rounded-full bg-emerald-700 px-2 py-1 text-[10px] font-bold text-white">
                             New
                           </span>
 
@@ -677,7 +647,7 @@ export default function EditProductPage() {
                             onClick={() => removeSelectedImage(index)}
                             disabled={saving}
                             aria-label="Remove selected image"
-                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-600 shadow-sm transition hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
+                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white text-red-600 shadow"
                           >
                             <X size={14} />
                           </button>
@@ -686,17 +656,10 @@ export default function EditProductPage() {
                     ))}
 
                     {images.length + selectedImages.length < 6 && (
-                      <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 p-4 text-center transition hover:border-emerald-400 hover:bg-emerald-50/50">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-500 shadow-sm transition group-hover:text-emerald-700">
-                          <Upload size={19} />
-                        </div>
-
-                        <span className="mt-3 text-xs font-bold text-slate-700">
+                      <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 text-slate-500 transition hover:border-emerald-400 hover:bg-emerald-50">
+                        <Upload size={22} />
+                        <span className="mt-2 text-xs font-semibold">
                           Add images
-                        </span>
-
-                        <span className="mt-1 text-[10px] text-slate-400">
-                          JPG, PNG or WebP
                         </span>
 
                         <input
@@ -711,35 +674,19 @@ export default function EditProductPage() {
                     )}
                   </div>
 
-                  <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-slate-50 p-3.5">
-                    <Info
-                      size={16}
-                      className="mt-0.5 shrink-0 text-slate-400"
-                    />
-
-                    <p className="text-xs leading-5 text-slate-500">
-                      Upload up to 6 images. Use clear, well-lit product photos.
-                      Each image must be 5MB or smaller. The primary image
-                      appears first in your listing.
-                    </p>
-                  </div>
+                  <p className="mt-4 text-xs text-slate-500">
+                    JPG, PNG or WebP · Max 5MB per image.
+                  </p>
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-                <div className="mb-6 flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                    <Package size={20} />
-                  </div>
-
-                  <div>
-                    <h2 className="font-bold text-slate-900">
-                      Product information
-                    </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Describe what you are selling.
-                    </p>
-                  </div>
+              {/* Product information */}
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <div className="mb-5 flex items-center gap-3">
+                  <Package size={20} className="text-blue-700" />
+                  <h2 className="font-bold text-slate-900">
+                    Product information
+                  </h2>
                 </div>
 
                 <div className="space-y-5">
@@ -747,13 +694,11 @@ export default function EditProductPage() {
                     <label htmlFor="title" className={labelClass}>
                       Product title
                     </label>
-
                     <input
                       id="title"
                       name="title"
                       value={form.title}
                       onChange={handleChange}
-                      placeholder="e.g. Classic Leather Watch"
                       className={inputClass}
                       required
                       disabled={saving}
@@ -762,45 +707,31 @@ export default function EditProductPage() {
 
                   <div>
                     <label htmlFor="description" className={labelClass}>
-                      Product description
+                      Description
                     </label>
-
                     <textarea
                       id="description"
                       name="description"
                       value={form.description}
                       onChange={handleChange}
-                      rows={6}
-                      placeholder="Describe the product, its condition, features, size, material and other important details."
+                      rows={5}
                       className={`${inputClass} resize-y`}
                       required
                       disabled={saving}
                     />
-
-                    <p className="mt-2 text-xs text-slate-400">
-                      Include details that help customers make informed
-                      purchasing decisions.
-                    </p>
                   </div>
                 </div>
               </section>
             </div>
 
             <div className="space-y-6">
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-                <div className="mb-6 flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-                    <Wallet size={20} />
-                  </div>
-
-                  <div>
-                    <h2 className="font-bold text-slate-900">
-                      Pricing & inventory
-                    </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Set your price and stock quantity.
-                    </p>
-                  </div>
+              {/* Pricing */}
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <div className="mb-5 flex items-center gap-3">
+                  <Wallet size={20} className="text-amber-700" />
+                  <h2 className="font-bold text-slate-900">
+                    Pricing & inventory
+                  </h2>
                 </div>
 
                 <div className="space-y-5">
@@ -808,23 +739,18 @@ export default function EditProductPage() {
                     <label htmlFor="price" className={labelClass}>
                       Price
                     </label>
-
                     <div className="relative">
                       <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">
                         GH₵
                       </span>
-
                       <input
                         id="price"
                         name="price"
                         type="number"
                         min="0"
                         step="0.01"
-                        inputMode="decimal"
-                        autoComplete="off"
                         value={form.price}
                         onChange={handleChange}
-                        placeholder="0.00"
                         className={`${inputClass} pl-14`}
                         required
                         disabled={saving}
@@ -836,52 +762,33 @@ export default function EditProductPage() {
                     <label htmlFor="stock" className={labelClass}>
                       Stock quantity
                     </label>
-
                     <div className="relative">
                       <Boxes
                         size={17}
                         className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
                       />
-
                       <input
                         id="stock"
                         name="stock"
                         type="number"
                         min="0"
                         step="1"
-                        inputMode="numeric"
-                        autoComplete="off"
                         value={form.stock}
                         onChange={handleChange}
-                        placeholder="0"
                         className={`${inputClass} pl-11`}
                         required
                         disabled={saving}
                       />
                     </div>
-
-                    <p className="mt-2 text-xs leading-5 text-slate-500">
-                      Stock changes take effect immediately. Other changes to
-                      approved products require admin approval.
-                    </p>
                   </div>
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-                <div className="mb-6 flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-purple-700">
-                    <Tag size={20} />
-                  </div>
-
-                  <div>
-                    <h2 className="font-bold text-slate-900">
-                      Product category
-                    </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Choose where your product belongs.
-                    </p>
-                  </div>
+              {/* Category */}
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <div className="mb-5 flex items-center gap-3">
+                  <Tag size={20} className="text-purple-700" />
+                  <h2 className="font-bold text-slate-900">Product category</h2>
                 </div>
 
                 <div className="space-y-5">
@@ -889,7 +796,6 @@ export default function EditProductPage() {
                     <label htmlFor="mainCategory" className={labelClass}>
                       Main category
                     </label>
-
                     <div className="relative">
                       <select
                         id="mainCategory"
@@ -900,19 +806,13 @@ export default function EditProductPage() {
                         disabled={loadingCategories || saving}
                         className={`${inputClass} appearance-none pr-10`}
                       >
-                        <option value="">
-                          {loadingCategories
-                            ? "Loading categories..."
-                            : "Select main category"}
-                        </option>
-
+                        <option value="">Select main category</option>
                         {mainCategories.map((category) => (
                           <option key={category.id} value={String(category.id)}>
                             {category.name}
                           </option>
                         ))}
                       </select>
-
                       <ChevronDown
                         size={17}
                         className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
@@ -924,7 +824,6 @@ export default function EditProductPage() {
                     <label htmlFor="subcategoryId" className={labelClass}>
                       Subcategory
                     </label>
-
                     <div className="relative">
                       <select
                         id="subcategoryId"
@@ -937,20 +836,13 @@ export default function EditProductPage() {
                         }
                         disabled={
                           !selectedMainCategoryId ||
-                          availableSubcategories.length === 0 ||
+                          !availableSubcategories.length ||
                           loadingCategories ||
                           saving
                         }
                         className={`${inputClass} appearance-none pr-10`}
                       >
-                        <option value="">
-                          {!selectedMainCategoryId
-                            ? "Select a main category first"
-                            : availableSubcategories.length === 0
-                              ? "No subcategories available"
-                              : "Select subcategory"}
-                        </option>
-
+                        <option value="">Select subcategory</option>
                         {availableSubcategories.map((subcategory) => (
                           <option
                             key={subcategory.id}
@@ -960,44 +852,22 @@ export default function EditProductPage() {
                           </option>
                         ))}
                       </select>
-
                       <ChevronDown
                         size={17}
                         className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
                       />
                     </div>
                   </div>
-
-                  <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3.5">
-                    <div className="flex items-start gap-2.5">
-                      <Info
-                        size={16}
-                        className="mt-0.5 shrink-0 text-blue-600"
-                      />
-
-                      <p className="text-xs leading-5 text-blue-700">
-                        Products must belong to a subcategory. Select a main
-                        category first, then choose the appropriate subcategory.
-                      </p>
-                    </div>
-                  </div>
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-                <div className="mb-6 flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
-                    <SlidersHorizontal size={20} />
-                  </div>
-
-                  <div>
-                    <h2 className="font-bold text-slate-900">
-                      Product attributes
-                    </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Additional product details (optional).
-                    </p>
-                  </div>
+              {/* Attributes */}
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <div className="mb-5 flex items-center gap-3">
+                  <SlidersHorizontal size={20} className="text-indigo-700" />
+                  <h2 className="font-bold text-slate-900">
+                    Product attributes
+                  </h2>
                 </div>
 
                 <div className="space-y-5">
@@ -1005,7 +875,6 @@ export default function EditProductPage() {
                     <label htmlFor="gender" className={labelClass}>
                       Gender
                     </label>
-
                     <select
                       id="gender"
                       name="gender"
@@ -1025,7 +894,6 @@ export default function EditProductPage() {
                     <label htmlFor="ageGroup" className={labelClass}>
                       Age group
                     </label>
-
                     <select
                       id="ageGroup"
                       name="ageGroup"
@@ -1045,7 +913,6 @@ export default function EditProductPage() {
                     <label htmlFor="brand" className={labelClass}>
                       Brand
                     </label>
-
                     <input
                       id="brand"
                       name="brand"
@@ -1061,7 +928,6 @@ export default function EditProductPage() {
                     <label htmlFor="material" className={labelClass}>
                       Material
                     </label>
-
                     <input
                       id="material"
                       name="material"
@@ -1077,7 +943,6 @@ export default function EditProductPage() {
                     <label htmlFor="condition" className={labelClass}>
                       Condition
                     </label>
-
                     <select
                       id="condition"
                       name="condition"
@@ -1099,11 +964,11 @@ export default function EditProductPage() {
                       Available sizes
                     </label>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex gap-2">
                       <input
                         id="sizeInput"
                         value={sizeInput}
-                        onChange={(e) => setSizeInput(e.target.value)}
+                        onChange={(event) => setSizeInput(event.target.value)}
                         onKeyDown={handleSizeKeyDown}
                         placeholder="e.g. S, M, L, XL"
                         disabled={saving}
@@ -1122,39 +987,33 @@ export default function EditProductPage() {
                       </Button>
                     </div>
 
-                    {sizes.length > 0 ? (
-                      <div className="mt-4 flex flex-wrap gap-2">
+                    {sizes.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-2">
                         {sizes.map((size) => (
                           <span
                             key={size}
                             className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 py-1.5 pl-3 pr-1.5 text-xs font-semibold text-emerald-800"
                           >
                             {size}
-
                             <button
                               type="button"
                               onClick={() => removeSize(size)}
                               disabled={saving}
                               aria-label={`Remove size ${size}`}
-                              className="flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-emerald-100 hover:text-red-600 disabled:opacity-50"
+                              className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-emerald-100 hover:text-red-600"
                             >
                               <X size={13} />
                             </button>
                           </span>
                         ))}
                       </div>
-                    ) : (
-                      <p className="mt-3 text-xs text-slate-500">
-                        No sizes added yet.
-                      </p>
                     )}
                   </div>
                 </div>
               </section>
 
-              <section
-                className={`rounded-2xl border p-5 shadow-sm sm:p-6 ${status.container}`}
-              >
+              {/* Product status */}
+              <section className={`rounded-2xl border p-5 ${status.container}`}>
                 <div className="flex items-start gap-3">
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${status.iconContainer}`}
@@ -1162,51 +1021,31 @@ export default function EditProductPage() {
                     {status.icon}
                   </div>
 
-                  <div className="min-w-0">
+                  <div>
                     <h2 className={`font-bold ${status.titleColor}`}>
                       {status.title}
                     </h2>
-
-                    <p
-                      className={`mt-1 text-sm leading-5 ${status.descriptionColor}`}
-                    >
+                    <p className={`mt-1 text-sm ${status.descriptionColor}`}>
                       {status.description}
                     </p>
                   </div>
                 </div>
-
-                <div className="mt-4 rounded-xl bg-white/70 p-3.5">
-                  <p className="text-xs leading-5 text-slate-600">
-                    <span className="font-semibold text-slate-800">
-                      Admin approval
-                    </span>{" "}
-                    is required for changes to approved product details. Sellers
-                    cannot manually approve their own listings.
-                  </p>
-                </div>
               </section>
 
               <SaveChangesCard
-                title={
-                  productStatus === "APPROVED" ||
-                  productStatus === "CHANGES_PENDING"
-                    ? "Submit your changes?"
-                    : "Ready to save?"
-                }
-                description={
-                  productStatus === "APPROVED" ||
-                  productStatus === "CHANGES_PENDING"
-                    ? "Your edits will require admin approval before appearing on the live listing."
-                    : "Save your updated product information."
-                }
+                title="Save product"
+                description="Your changes will be saved."
                 primaryLabel={
                   productStatus === "APPROVED" ||
                   productStatus === "CHANGES_PENDING"
-                    ? "Submit for Review"
-                    : "Save Changes"
+                    ? "Submit for review"
+                    : "Save changes"
                 }
+                loadingLabel="Saving..."
                 onPrimaryAction={() => {
-                  document.querySelector("form")?.requestSubmit();
+                  document
+                    .querySelector<HTMLFormElement>("form")
+                    ?.requestSubmit();
                 }}
                 onCancel={() => router.back()}
                 loading={saving}
@@ -1215,6 +1054,33 @@ export default function EditProductPage() {
           </div>
         </form>
       </div>
+
+      {modal && (
+        <Modal
+          message={modal.message}
+          singleButton={modal.singleButton}
+          onConfirm={modal.onConfirm}
+          onCancel={modal.onCancel}
+        />
+      )}
     </main>
+  );
+}
+
+function PageMessage({
+  message,
+  onBack,
+}: {
+  message: string;
+  onBack: () => void;
+}) {
+  return (
+    <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 bg-slate-50">
+      <Info className="h-9 w-9 text-slate-400" />
+      <p className="font-medium text-slate-700">{message}</p>
+      <Button onClick={onBack} variant="special">
+        Back to products
+      </Button>
+    </div>
   );
 }

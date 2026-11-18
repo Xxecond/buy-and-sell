@@ -15,20 +15,19 @@ import {
   Search,
   AlertCircle,
   CheckCircle2,
-  X,
-  Boxes,
   Clock,
-  Ban,
+  Boxes,
 } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
 
 import SellerHeroCard from "@/components/cards/sellerHeroCard";
-import { deleteProduct } from "@/features/product/services/prod";
-import { getImageUrl } from "@/lib/imageUrl";
-import { useMyProducts } from "@/features/product/hooks/useMyProducts";
-import { queryKeys } from "@/lib/react-query/queryKeys";
-import type { Product } from "@/features/product/types";
+import Modal from "@/components/ui/Modal";
 import { Button } from "@/components/ui/button";
+
+import { useMyProducts } from "@/features/product/hooks/useMyProducts";
+import { useDeleteProduct } from "@/features/product/hooks/useDeleteProduct";
+
+import { getImageUrl } from "@/lib/imageUrl";
+import type { Product } from "@/features/product/types";
 
 type ProductFilter =
   | "ALL"
@@ -38,14 +37,71 @@ type ProductFilter =
   | "OUT_OF_STOCK"
   | "UNAVAILABLE";
 
-type Notice = {
-  type: "success" | "error";
+type ModalState = {
   message: string;
+  singleButton: boolean;
+  onConfirm: () => void;
+  onCancel?: () => void;
 };
 
-export default function SellerProductsPage() {
-  const queryClient = useQueryClient();
+const currencyFormatter = new Intl.NumberFormat("en-GH", {
+  style: "currency",
+  currency: "GHS",
+});
 
+const formatPrice = (price: number | string) => {
+  const amount = Number(price);
+
+  return Number.isFinite(amount) ? currencyFormatter.format(amount) : "GH₵0.00";
+};
+
+function getProductStatus(product: Product) {
+  if (product.status === "REJECTED") {
+    return {
+      label: "Rejected",
+      className: "bg-red-50 text-red-700 ring-red-200",
+      filter: "REJECTED" as ProductFilter,
+    };
+  }
+
+  if (product.status === "PENDING") {
+    return {
+      label: "Pending approval",
+      className: "bg-amber-50 text-amber-700 ring-amber-200",
+      filter: "PENDING" as ProductFilter,
+    };
+  }
+
+  if (product.stock <= 0) {
+    return {
+      label: "Out of stock",
+      className: "bg-red-50 text-red-700 ring-red-200",
+      filter: "OUT_OF_STOCK" as ProductFilter,
+    };
+  }
+
+  if (!product.available) {
+    return {
+      label: "Unavailable",
+      className: "bg-slate-100 text-slate-600 ring-slate-200",
+      filter: "UNAVAILABLE" as ProductFilter,
+    };
+  }
+
+  return {
+    label: "Available",
+    className: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    filter: "AVAILABLE" as ProductFilter,
+  };
+}
+
+function getCategoryName(product: Product) {
+  return typeof product.category === "string"
+    ? product.category
+    : product.category?.name || "Uncategorized";
+}
+
+export default function SellerProductsPage() {
   const {
     data: products = [],
     isLoading,
@@ -54,92 +110,11 @@ export default function SellerProductsPage() {
     refetch,
   } = useMyProducts();
 
+  const deleteMutation = useDeleteProduct();
+
   const [filter, setFilter] = useState<ProductFilter>("ALL");
   const [searchTerm, setSearchTerm] = useState("");
-  const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
-
-  const currencyFormatter = useMemo(
-    () =>
-      new Intl.NumberFormat("en-GH", {
-        style: "currency",
-        currency: "GHS",
-      }),
-    [],
-  );
-
-  const formatPrice = (price: number | string) => {
-    const amount = Number(price);
-
-    return Number.isFinite(amount)
-      ? currencyFormatter.format(amount)
-      : "GH₵0.00";
-  };
-
-  const getProductStatus = (product: Product) => {
-    if (product.status === "REJECTED") {
-      return {
-        label: "Rejected",
-        className: "bg-red-50 text-red-700 ring-red-200",
-        filter: "REJECTED" as ProductFilter,
-      };
-    }
-
-    if (product.status === "PENDING") {
-      return {
-        label: "Pending approval",
-        className: "bg-amber-50 text-amber-700 ring-amber-200",
-        filter: "PENDING" as ProductFilter,
-      };
-    }
-
-    if (product.status === "APPROVED") {
-      if (product.stock <= 0) {
-        return {
-          label: "Out of stock",
-          className: "bg-red-50 text-red-700 ring-red-200",
-          filter: "OUT_OF_STOCK" as ProductFilter,
-        };
-      }
-
-      if (!product.available) {
-        return {
-          label: "Unavailable",
-          className: "bg-slate-100 text-slate-600 ring-slate-200",
-          filter: "UNAVAILABLE" as ProductFilter,
-        };
-      }
-
-      return {
-        label: "Available",
-        className: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-        filter: "AVAILABLE" as ProductFilter,
-      };
-    }
-
-    if (product.stock <= 0) {
-      return {
-        label: "Out of stock",
-        className: "bg-red-50 text-red-700 ring-red-200",
-        filter: "OUT_OF_STOCK" as ProductFilter,
-      };
-    }
-
-    if (product.available) {
-      return {
-        label: "Available",
-        className: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-        filter: "AVAILABLE" as ProductFilter,
-      };
-    }
-
-    return {
-      label: "Unavailable",
-      className: "bg-slate-100 text-slate-600 ring-slate-200",
-      filter: "UNAVAILABLE" as ProductFilter,
-    };
-  };
+  const [modal, setModal] = useState<ModalState | null>(null);
 
   const availableCount = products.filter(
     (product) =>
@@ -164,89 +139,27 @@ export default function SellerProductsPage() {
   ).length;
 
   const filteredProducts = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
+    const search = searchTerm.trim().toLowerCase();
 
     return products.filter((product) => {
       const matchesFilter =
         filter === "ALL" || getProductStatus(product).filter === filter;
 
-      const categoryName =
-        typeof product.category === "string"
-          ? product.category
-          : (product.category?.name ?? "");
-
       const matchesSearch =
-        !normalizedSearch ||
-        product.title.toLowerCase().includes(normalizedSearch) ||
-        categoryName.toLowerCase().includes(normalizedSearch);
+        !search ||
+        product.title.toLowerCase().includes(search) ||
+        getCategoryName(product).toLowerCase().includes(search);
 
       return matchesFilter && matchesSearch;
     });
   }, [products, filter, searchTerm]);
-
-  const handleRefresh = async () => {
-    setNotice(null);
-
-    try {
-      const result = await refetch();
-
-      if (result.error) {
-        setNotice({
-          type: "error",
-          message: "Unable to refresh your products. Please try again.",
-        });
-      }
-    } catch {
-      setNotice({
-        type: "error",
-        message: "Unable to refresh your products. Please try again.",
-      });
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!deletingProduct) return;
-
-    const productId = deletingProduct.id;
-    const productTitle = deletingProduct.title;
-
-    try {
-      setDeletingId(productId);
-      setNotice(null);
-
-      await deleteProduct(productId);
-
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.products.myProducts,
-      });
-
-      setDeletingProduct(null);
-
-      setNotice({
-        type: "success",
-        message: `"${productTitle}" was deleted successfully.`,
-      });
-    } catch (error) {
-      console.error("Failed to delete product:", error);
-
-      setNotice({
-        type: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "We couldn't delete this product. Please try again.",
-      });
-    } finally {
-      setDeletingId(null);
-    }
-  };
 
   const filterOptions: {
     label: string;
     value: ProductFilter;
     count: number;
   }[] = [
-    { label: "All products", value: "ALL", count: products.length },
+    { label: "All", value: "ALL", count: products.length },
     { label: "Available", value: "AVAILABLE", count: availableCount },
     { label: "Pending", value: "PENDING", count: pendingCount },
     { label: "Rejected", value: "REJECTED", count: rejectedCount },
@@ -254,224 +167,178 @@ export default function SellerProductsPage() {
     { label: "Unavailable", value: "UNAVAILABLE", count: unavailableCount },
   ];
 
+  const handleRefresh = async () => {
+    try {
+      const result = await refetch();
+
+      if (result.error) {
+        setModal({
+          message: "Unable to refresh your products. Please try again.",
+          singleButton: true,
+          onConfirm: () => setModal(null),
+        });
+      }
+    } catch {
+      setModal({
+        message: "Unable to refresh your products. Please try again.",
+        singleButton: true,
+        onConfirm: () => setModal(null),
+      });
+    }
+  };
+
+  const handleDelete = async (product: Product) => {
+    setModal(null);
+
+    try {
+      await deleteMutation.mutateAsync(product.id);
+
+      setModal({
+        message: `"${product.title}" was deleted successfully.`,
+        singleButton: true,
+        onConfirm: () => setModal(null),
+      });
+    } catch (error) {
+      console.error("Failed to delete product:", error);
+
+      setModal({
+        message:
+          error instanceof Error
+            ? error.message
+            : "Unable to delete this product. Please try again.",
+        singleButton: true,
+        onConfirm: () => setModal(null),
+      });
+    }
+  };
+
+  const confirmDelete = (product: Product) => {
+    setModal({
+      message: `Are you sure you want to delete "${product.title}"? This action cannot be undone.`,
+      singleButton: false,
+      onConfirm: () => handleDelete(product),
+      onCancel: () => setModal(null),
+    });
+  };
+
   if (isLoading) {
     return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center gap-3 bg-slate-50 px-4">
-        <Loader2 className="h-9 w-9 animate-spin text-emerald-700" />
-        <p className="text-sm font-medium text-slate-600">
-          Loading your products...
-        </p>
+      <div className="flex min-h-[400px] flex-col items-center justify-center gap-3 bg-slate-50">
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-700" />
+        <p className="text-sm text-slate-500">Loading products...</p>
       </div>
     );
   }
 
   if (queryError && products.length === 0) {
     return (
-      <div className="min-h-[400px] bg-slate-50 px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-xl flex-col items-center rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50">
-            <AlertCircle className="h-7 w-7 text-red-600" />
-          </div>
+      <div className="flex min-h-[400px] flex-col items-center justify-center bg-slate-50 px-4">
+        <AlertCircle className="mb-3 h-10 w-10 text-red-500" />
 
-          <h2 className="text-lg font-semibold text-slate-900">
-            Unable to load your products
-          </h2>
+        <h2 className="font-semibold text-slate-900">
+          Unable to load products
+        </h2>
 
-          <p className="mt-2 text-sm leading-6 text-slate-500">
-            Please check your connection and try again.
-          </p>
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isFetching}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
-            />
-            {isFetching ? "Retrying..." : "Try again"}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleRefresh}
+          disabled={isFetching}
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+        >
+          <RefreshCw
+            className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
+          />
+          Try again
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="min-w-0 bg-slate-50 px-4 sm:px-6 lg:px-8 ">
+    <div className="min-w-0 bg-slate-50 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <SellerHeroCard
           eyebrow="Seller Center"
           title="Products"
-          description="Manage your listings, monitor product availability, and keep your store up to date."
+          description="Manage your store listings."
           icon={ShoppingBag}
           rightContent={
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={handleRefresh}
-                disabled={isFetching}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <RefreshCw
-                  className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
-                />
-                {isFetching ? "Refreshing..." : "Refresh"}
-              </button>
-            </div>
-          }
-        />
-
-        {notice && (
-          <div
-            role={notice.type === "error" ? "alert" : "status"}
-            className={`mb-6 flex items-start gap-3 rounded-xl border p-4 ${
-              notice.type === "success"
-                ? "border-emerald-200 bg-emerald-50"
-                : "border-red-200 bg-red-50"
-            }`}
-          >
-            {notice.type === "success" ? (
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
-            ) : (
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
-            )}
-
-            <p
-              className={`flex-1 text-sm ${
-                notice.type === "success" ? "text-emerald-800" : "text-red-700"
-              }`}
-            >
-              {notice.message}
-            </p>
-
-            <button
-              type="button"
-              onClick={() => setNotice(null)}
-              aria-label="Dismiss notification"
-              className="rounded-md p-1 transition hover:bg-black/5"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
-        {queryError && products.length > 0 && (
-          <div
-            role="alert"
-            className="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4"
-          >
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-
-            <div className="flex-1">
-              <p className="text-sm font-medium text-amber-900">
-                We couldn't refresh your products.
-              </p>
-              <p className="mt-1 text-sm text-amber-800">
-                Your previously loaded products are still displayed.
-              </p>
-            </div>
-
             <button
               type="button"
               onClick={handleRefresh}
               disabled={isFetching}
-              className="text-sm font-semibold text-amber-900 underline underline-offset-2 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-60"
             >
-              Retry
+              <RefreshCw
+                className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
+              />
+              {isFetching ? "Refreshing..." : "Refresh"}
             </button>
-          </div>
+          }
+        />
+
+        {queryError && products.length > 0 && (
+          <p className="mb-4 text-sm text-amber-700">
+            Unable to refresh. Showing previously loaded products.
+          </p>
         )}
 
-        {/* Product statistics */}
-        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50">
-                <Package className="h-5 w-5 text-emerald-700" />
-              </div>
-              <span className="text-xs font-medium text-slate-400">
-                All listings
-              </span>
-            </div>
-            <p className="mt-5 text-2xl font-bold text-slate-900">
-              {products.length}
-            </p>
-            <p className="mt-1 text-sm text-slate-500">Total products</p>
-          </div>
+        {/* Statistics */}
+        <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <StatCard
+            label="Total products"
+            value={products.length}
+            icon={Package}
+            iconClass="bg-emerald-50 text-emerald-700"
+          />
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50">
-                <CheckCircle2 className="h-5 w-5 text-emerald-700" />
-              </div>
-              <span className="text-xs font-medium text-emerald-700">
-                Live listings
-              </span>
-            </div>
-            <p className="mt-5 text-2xl font-bold text-slate-900">
-              {availableCount}
-            </p>
-            <p className="mt-1 text-sm text-slate-500">Available for sale</p>
-          </div>
+          <StatCard
+            label="Available"
+            value={availableCount}
+            icon={CheckCircle2}
+            iconClass="bg-emerald-50 text-emerald-700"
+          />
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50">
-                <Clock className="h-5 w-5 text-amber-700" />
-              </div>
-              <span className="text-xs font-medium text-amber-700">
-                Awaiting review
-              </span>
-            </div>
-            <p className="mt-5 text-2xl font-bold text-slate-900">
-              {pendingCount}
-            </p>
-            <p className="mt-1 text-sm text-slate-500">Pending approval</p>
-          </div>
+          <StatCard
+            label="Pending approval"
+            value={pendingCount}
+            icon={Clock}
+            iconClass="bg-amber-50 text-amber-700"
+          />
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50">
-                <Boxes className="h-5 w-5 text-red-600" />
-              </div>
-              <span className="text-xs font-medium text-red-600">
-                Restock needed
-              </span>
-            </div>
-            <p className="mt-5 text-2xl font-bold text-slate-900">
-              {outOfStockCount}
-            </p>
-            <p className="mt-1 text-sm text-slate-500">
-              Approved but out of stock
-            </p>
-          </div>
+          <StatCard
+            label="Out of stock"
+            value={outOfStockCount}
+            icon={Boxes}
+            iconClass="bg-red-50 text-red-600"
+          />
         </div>
 
-        {/* Product list */}
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-100 p-5 sm:p-6">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        {/* Products */}
+        <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="mb-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">
+                <h2 className="text-lg font-bold text-slate-900">
                   Your listings
                 </h2>
+
                 <p className="mt-1 text-sm text-slate-500">
                   {filteredProducts.length}{" "}
-                  {filteredProducts.length === 1 ? "product" : "products"}{" "}
-                  displayed
+                  {filteredProducts.length === 1 ? "product" : "products"}
                 </p>
               </div>
 
-              <div className="relative w-full lg:max-w-sm">
+              <div className="relative w-full sm:max-w-xs">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
                 <input
                   type="search"
                   value={searchTerm}
                   onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Search products or categories..."
-                  aria-label="Search products or categories"
-                  className="pl-10 block focus:outline-none ring-black ring focus:ring-2 p-2  rounded-lg w-full max-[350px]:placeholder:text-sm max-[350px]:p-1"
+                  placeholder="Search products..."
+                  aria-label="Search products"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-emerald-500"
                 />
               </div>
             </div>
@@ -484,11 +351,12 @@ export default function SellerProductsPage() {
                   onClick={() => setFilter(option.value)}
                   className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition ${
                     filter === option.value
-                      ? "bg-emerald-700 text-white shadow-sm"
-                      : "border border-slate-200 bg-white text-slate-600 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"
+                      ? "bg-emerald-700 text-white"
+                      : "border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50"
                   }`}
                 >
                   {option.label}
+
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs ${
                       filter === option.value
@@ -504,41 +372,27 @@ export default function SellerProductsPage() {
           </div>
 
           {products.length === 0 ? (
-            <div className="px-6 py-16 text-center sm:py-20">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50">
-                <Package className="h-8 w-8 text-emerald-700" />
-              </div>
+            <div className="rounded-xl border border-dashed border-slate-300 px-4 py-12 text-center">
+              <Package className="mx-auto h-10 w-10 text-emerald-700" />
 
-              <h3 className="mt-5 text-lg font-semibold text-slate-900">
-                Your store is ready for its first product
+              <h3 className="mt-4 font-semibold text-slate-900">
+                No products yet
               </h3>
 
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-                Add your first product to start building your catalog and
-                selling to customers.
-              </p>
-
-              <Link
-                href="/dashboard/seller/products/new"
-              >
-                <Button className="mt-6" variant="special">
+              <Link href="/dashboard/seller/products/new">
+                <Button className="mt-5" variant="special">
                   <Plus className="h-4 w-4" />
-                  Add your first product
+                  Add product
                 </Button>
               </Link>
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="px-6 py-16 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100">
-                <Search className="h-6 w-6 text-slate-500" />
-              </div>
+            <div className="py-12 text-center">
+              <Search className="mx-auto h-8 w-8 text-slate-400" />
 
-              <h3 className="mt-4 text-base font-semibold text-slate-900">
+              <h3 className="mt-3 font-semibold text-slate-900">
                 No matching products
               </h3>
-              <p className="mt-2 text-sm text-slate-500">
-                Try a different search term or select another filter.
-              </p>
 
               <button
                 type="button"
@@ -546,7 +400,7 @@ export default function SellerProductsPage() {
                   setFilter("ALL");
                   setSearchTerm("");
                 }}
-                className="mt-4 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+                className="mt-3 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
               >
                 Clear filters
               </button>
@@ -564,17 +418,12 @@ export default function SellerProductsPage() {
                   ? getImageUrl(primaryImage)
                   : null;
 
-                const categoryName =
-                  typeof product.category === "string"
-                    ? product.category
-                    : product.category?.name || "Uncategorized";
-
                 return (
                   <article
                     key={product.id}
-                    className="flex flex-col gap-4 p-4 transition hover:bg-slate-50/70 sm:flex-row sm:items-center sm:p-5 lg:p-6"
+                    className="flex flex-col gap-4 rounded-lg p-4 transition hover:bg-slate-50/70 sm:flex-row sm:items-center"
                   >
-                    <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
+                    <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-slate-100 bg-slate-50">
                       {imageUrl ? (
                         <Image
                           src={imageUrl}
@@ -604,10 +453,10 @@ export default function SellerProductsPage() {
                       </div>
 
                       <p className="mt-1 text-sm text-slate-500">
-                        {categoryName}
+                        {getCategoryName(product)}
                       </p>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                      <div className="mt-3 flex flex-wrap items-center gap-5 text-sm">
                         <span className="text-slate-500">
                           Stock:{" "}
                           <span
@@ -631,7 +480,7 @@ export default function SellerProductsPage() {
                       <Link
                         href={`/dashboard/seller/products/${product.id}/edit`}
                         aria-label={`Edit ${product.title}`}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"
+                        className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"
                       >
                         <Pencil className="h-4 w-4" />
                         Edit
@@ -639,15 +488,12 @@ export default function SellerProductsPage() {
 
                       <button
                         type="button"
-                        onClick={() => {
-                          setNotice(null);
-                          setDeletingProduct(product);
-                        }}
-                        disabled={deletingId === product.id}
+                        onClick={() => confirmDelete(product)}
+                        disabled={deleteMutation.isPending}
                         aria-label={`Delete ${product.title}`}
-                        className="inline-flex items-center justify-center rounded-lg border border-red-100 bg-white p-2.5 text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex items-center justify-center rounded-lg border border-red-100 bg-white p-2 text-red-600 transition hover:bg-red-50 disabled:opacity-50"
                       >
-                        {deletingId === product.id ? (
+                        {deleteMutation.isPending ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
                           <Trash2 className="h-4 w-4" />
@@ -662,85 +508,51 @@ export default function SellerProductsPage() {
         </section>
 
         {products.length > 0 && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-slate-500">
+          <div className="mt-5 flex flex-wrap justify-between gap-3 px-1 text-xs text-slate-500">
             <p>
               {rejectedCount} rejected · {unavailableCount} unavailable
             </p>
-            <p>
-              {isFetching
-                ? "Updating product list..."
-                : "Your product list is up to date."}
-            </p>
+
+            <p>{isFetching ? "Updating..." : "Product list is up to date."}</p>
           </div>
         )}
       </div>
 
-      {deletingProduct && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && deletingId === null) {
-              setDeletingProduct(null);
-            }
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-product-title"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
-          >
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-50">
-              <Trash2 className="h-6 w-6 text-red-600" />
-            </div>
-
-            <h2
-              id="delete-product-title"
-              className="mt-5 text-lg font-bold text-slate-900"
-            >
-              Delete this product?
-            </h2>
-
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Are you sure you want to delete{" "}
-              <span className="font-semibold text-slate-900">
-                {deletingProduct.title}
-              </span>
-              ? This action cannot be undone.
-            </p>
-
-            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => setDeletingProduct(null)}
-                disabled={deletingId !== null}
-                className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Keep product
-              </button>
-
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deletingId !== null}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {deletingId !== null ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Deleting...
-                  </>
-                ) : (
-                  <>
-                    <Ban className="h-4 w-4" />
-                    Delete product
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
+      {modal && (
+        <Modal
+          message={modal.message}
+          singleButton={modal.singleButton}
+          onConfirm={modal.onConfirm}
+          onCancel={modal.onCancel}
+        />
       )}
+    </div>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  icon: Icon,
+  iconClass,
+}: {
+  label: string;
+  value: number;
+  icon: React.ElementType;
+  iconClass: string;
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${iconClass}`}
+      >
+        <Icon size={19} />
+      </div>
+
+      <div className="min-w-0">
+        <p className="text-xl font-bold text-slate-900">{value}</p>
+        <p className="text-xs font-medium text-slate-500 md:text-sm">{label}</p>
+      </div>
     </div>
   );
 }

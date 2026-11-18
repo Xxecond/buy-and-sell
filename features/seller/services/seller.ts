@@ -55,70 +55,22 @@ export const submitSellerRequest = async (data: {
 // =========================
 // SELLER: GET MY REQUEST
 // =========================
-
 export const getSellerRequest = async (): Promise<SellerRequest | null> => {
   try {
-    const response = await api.get("/api/sellers/me");
-
-    return response.data;
+    const { data } = await api.get("/api/sellers/me");
+    return data;
   } catch (error: unknown) {
-    // No seller request is an expected situation.
     if (error instanceof AxiosError && error.response?.status === 404) {
       return null;
     }
 
-    console.error("Get seller request error:", error);
-
-    return null;
-  }
-};
-
-// =========================
-// ADMIN: GET ALL REQUESTS
-// =========================
-
-export const getSellerRequests = async (
-  status?: SellerRequestStatus,
-): Promise<SellerRequest[]> => {
-  try {
-    const response = await api.get("/api/sellers/requests", {
-      params: status ? { status } : undefined,
-    });
-
-    return response.data;
-  } catch (error: unknown) {
-    console.error("Get seller requests error:", error);
-
     if (error instanceof AxiosError) {
-      throw error.response?.data?.message || "Failed to get seller requests";
+      throw new Error(
+        error.response?.data?.message || "Failed to load seller request",
+      );
     }
 
-    throw "Failed to get seller requests";
-  }
-};
-
-// =========================
-// ADMIN: UPDATE REQUEST
-// =========================
-
-export const updateSellerRequest = async (
-  requestId: number,
-  status: "APPROVED" | "REJECTED",
-) => {
-  try {
-    const response = await api.patch(`/api/sellers/requests/${requestId}`, {
-      status,
-    });
-
-    return response.data;
-  } catch (error: unknown) {
-    console.error("Update seller request error:", error);
-
-    if (error instanceof AxiosError) {
-      throw error.response?.data?.message || "Failed to update seller request";
-    }
-
-    throw "Failed to update seller request";
+    throw new Error("Failed to load seller request");
   }
 };
 
@@ -180,7 +132,9 @@ export const saveSellerSettings = async (
   try {
     const response = await api.put("/api/sellers/settings", settings);
 
-    return response.data?.settings ?? response.data ?? (settings as SellerSettings);
+    return (
+      response.data?.settings ?? response.data ?? (settings as SellerSettings)
+    );
   } catch (error: unknown) {
     console.error("Save seller settings error:", error);
 
@@ -189,5 +143,58 @@ export const saveSellerSettings = async (
     }
 
     throw new Error("Failed to save seller settings");
+  }
+};
+
+// =========================
+// ADMIN: GET ALL REQUESTS
+// =========================
+
+export const getSellerRequests = async (
+  status?: SellerRequestStatus,
+): Promise<SellerRequest[]> => {
+  try {
+    const { data } = await api.get("/api/sellers/requests", {
+      params: status ? { status } : undefined,
+    });
+
+    return data;
+  } catch (error: unknown) {
+    console.error("Get seller requests error:", error);
+
+    if (error instanceof AxiosError) {
+      throw new Error(
+        error.response?.data?.message || "Failed to get seller requests",
+      );
+    }
+
+    throw new Error("Failed to get seller requests");
+  }
+};
+
+// =========================
+// ADMIN: UPDATE REQUEST
+// =========================
+
+export const updateSellerRequest = async (
+  requestId: number,
+  status: "APPROVED" | "REJECTED",
+) => {
+  try {
+    const { data } = await api.patch(`/api/sellers/requests/${requestId}`, {
+      status,
+    });
+
+    return data;
+  } catch (error: unknown) {
+    console.error("Update seller request error:", error);
+
+    if (error instanceof AxiosError) {
+      throw new Error(
+        error.response?.data?.message || "Failed to update seller request",
+      );
+    }
+
+    throw new Error("Failed to update seller request");
   }
 };

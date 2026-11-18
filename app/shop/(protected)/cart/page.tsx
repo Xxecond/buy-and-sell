@@ -163,12 +163,6 @@ export default function CartPage() {
               <h2 className="mt-6 text-2xl font-black tracking-tight text-slate-900">
                 Your cart is empty
               </h2>
-
-              <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-500">
-                Looks like you haven&apos;t added anything yet. Explore our
-                collection and find something you love.
-              </p>
-
               <Link href="/shop/products" className="mt-7 block">
                 <Button variant="special" size="lg" className="w-full">
                   Start Shopping

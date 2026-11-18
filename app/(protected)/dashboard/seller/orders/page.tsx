@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+
 import {
   ArrowRight,
   ChevronDown,
@@ -14,26 +15,32 @@ import {
   User,
   CheckCircle2,
   AlertCircle,
-  X,
 } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
+
+import { Button } from "@/components/ui";
+
 import SellerHeroCard from "@/components/cards/sellerHeroCard";
+import Modal from "@/components/ui/Modal";
+
 import {
   useSellerOrders,
   type SellerOrder,
   type SellerOrderItemStatus,
 } from "@/features/order/hooks/useSellerOrders";
-import {
-  updateSellerOrderItemStatus,
-  confirmCashCollection,
-} from "@/features/order/services/order";
-import { queryKeys } from "@/lib/react-query/queryKeys";
+
+import { useSellerOrderActions } from "@/features/order/hooks/useSellerOrderActions";
+
 import { getImageUrl } from "@/lib/imageUrl";
 
-type OrderItemStatus = SellerOrderItemStatus;
-type OrderFilter = "ALL" | OrderItemStatus;
+type OrderFilter = "ALL" | SellerOrderItemStatus;
 
-const statusLabels: Record<OrderItemStatus, string> = {
+type ModalState = {
+  message: string;
+  singleButton: boolean;
+  onConfirm: () => void;
+};
+
+const statusLabels: Record<SellerOrderItemStatus, string> = {
   PENDING: "Pending",
   PROCESSING: "Processing",
   SHIPPED: "Shipped",
@@ -41,7 +48,7 @@ const statusLabels: Record<OrderItemStatus, string> = {
   CANCELLED: "Cancelled",
 };
 
-const statusStyles: Record<OrderItemStatus, string> = {
+const statusStyles: Record<SellerOrderItemStatus, string> = {
   PENDING: "border-amber-100 bg-amber-50 text-amber-700",
   PROCESSING: "border-blue-100 bg-blue-50 text-blue-700",
   SHIPPED: "border-violet-100 bg-violet-50 text-violet-700",
@@ -49,7 +56,7 @@ const statusStyles: Record<OrderItemStatus, string> = {
   CANCELLED: "border-red-100 bg-red-50 text-red-700",
 };
 
-const statusDots: Record<OrderItemStatus, string> = {
+const statusDots: Record<SellerOrderItemStatus, string> = {
   PENDING: "bg-amber-500",
   PROCESSING: "bg-blue-500",
   SHIPPED: "bg-violet-500",
@@ -57,7 +64,10 @@ const statusDots: Record<OrderItemStatus, string> = {
   CANCELLED: "bg-red-500",
 };
 
-const allowedTransitions: Record<OrderItemStatus, OrderItemStatus[]> = {
+const allowedTransitions: Record<
+  SellerOrderItemStatus,
+  SellerOrderItemStatus[]
+> = {
   PENDING: ["PROCESSING"],
   PROCESSING: ["SHIPPED"],
   SHIPPED: ["DELIVERED"],
@@ -68,9 +78,7 @@ const allowedTransitions: Record<OrderItemStatus, OrderItemStatus[]> = {
 const formatCurrency = (value: string | number) => {
   const amount = Number(value);
 
-  if (!Number.isFinite(amount)) {
-    return String(value);
-  }
+  if (!Number.isFinite(amount)) return String(value);
 
   return new Intl.NumberFormat("en-GH", {
     style: "currency",
@@ -81,13 +89,11 @@ const formatCurrency = (value: string | number) => {
 };
 
 const formatDate = (date: string | Date) => {
-  const parsedDate = new Date(date);
+  const parsed = new Date(date);
 
-  if (Number.isNaN(parsedDate.getTime())) {
-    return "Date unavailable";
-  }
+  if (Number.isNaN(parsed.getTime())) return "Date unavailable";
 
-  return parsedDate.toLocaleDateString("en-GH", {
+  return parsed.toLocaleDateString("en-GH", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -109,89 +115,95 @@ const getErrorMessage = (error: unknown) => {
 };
 
 export default function SellerOrdersPage() {
-  const queryClient = useQueryClient();
-
   const {
     data: orders = [],
-    isLoading: loading,
+    isLoading,
     error,
     isFetching,
     refetch,
   } = useSellerOrders();
 
+  const { updateStatus, confirmCash } = useSellerOrderActions();
+
+  const [filter, setFilter] = useState<OrderFilter>("ALL");
   const [updatingItem, setUpdatingItem] = useState<number | null>(null);
   const [confirmingCashOrder, setConfirmingCashOrder] = useState<number | null>(
     null,
   );
-  const [filter, setFilter] = useState<OrderFilter>("ALL");
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
 
-  const refreshOrders = async () => {
-    setErrorMessage("");
-    setSuccessMessage("");
+  const [modal, setModal] = useState<ModalState | null>(null);
 
+  const closeModal = () => setModal(null);
+
+  const showModal = (
+    message: string,
+    singleButton = true,
+    onConfirm: () => void = closeModal,
+  ) => {
+    setModal({
+      message,
+      singleButton,
+      onConfirm,
+    });
+  };
+
+  const handleRefresh = async () => {
     try {
       const result = await refetch();
 
       if (result.error) {
-        setErrorMessage("Unable to refresh your orders. Please try again.");
+        showModal("Unable to refresh your orders. Please try again.");
       }
     } catch {
-      setErrorMessage("Unable to refresh your orders. Please try again.");
+      showModal("Unable to refresh your orders. Please try again.");
     }
   };
 
-  const updateStatus = async (
+  const handleStatusUpdate = async (
     itemId: number,
     status: SellerOrderItemStatus,
   ) => {
     try {
       setUpdatingItem(itemId);
-      setErrorMessage("");
-      setSuccessMessage("");
 
-      await updateSellerOrderItemStatus(itemId, status);
+      await updateStatus({ itemId, status });
 
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.orders.seller,
-        exact: true,
-      });
-
-      setSuccessMessage(
-        `Order item updated to ${statusLabels[status].toLowerCase()}.`,
-      );
+      showModal(`Order item updated to ${statusLabels[status].toLowerCase()}.`);
     } catch (error: unknown) {
-      setErrorMessage(getErrorMessage(error));
+      showModal(getErrorMessage(error));
     } finally {
       setUpdatingItem(null);
     }
   };
 
-  const handleConfirmCashCollection = async (orderId: number) => {
+  const handleCashConfirmation = async (orderId: number) => {
     try {
       setConfirmingCashOrder(orderId);
-      setErrorMessage("");
-      setSuccessMessage("");
 
-      await confirmCashCollection(orderId);
+      await confirmCash(orderId);
 
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.orders.seller,
-        exact: true,
-      });
-
-      setSuccessMessage(`Cash collection confirmed for order #${orderId}.`);
+      showModal(`Cash collection confirmed for order #${orderId}.`);
     } catch (error: unknown) {
-      setErrorMessage(getErrorMessage(error));
+      showModal(getErrorMessage(error));
     } finally {
       setConfirmingCashOrder(null);
     }
   };
 
+  const requestCashConfirmation = (orderId: number) => {
+    showModal(
+      `Are you sure you have received the cash payment for order #${orderId}?`,
+      false,
+      () => {
+        closeModal();
+        void handleCashConfirmation(orderId);
+      },
+    );
+  };
+
   const handleStatusChange = async (
     itemId: number,
-    currentStatus: OrderItemStatus,
+    currentStatus: SellerOrderItemStatus,
     nextStatus: SellerOrderItemStatus,
     paymentMethod: SellerOrder["paymentMethod"],
     paymentStatus: SellerOrder["paymentStatus"],
@@ -199,28 +211,22 @@ export default function SellerOrdersPage() {
     if (currentStatus === nextStatus) return;
 
     if (!allowedTransitions[currentStatus].includes(nextStatus)) {
-      setErrorMessage(
+      showModal(
         `You cannot change ${statusLabels[currentStatus].toLowerCase()} orders to ${statusLabels[nextStatus].toLowerCase()}.`,
       );
       return;
     }
 
-    const isCashOnDelivery = paymentMethod === "CASH_ON_DELIVERY";
-
-    if (paymentStatus !== "PAID" && !isCashOnDelivery) {
-      setErrorMessage(
-        "This order cannot be processed until payment is confirmed.",
-      );
+    if (paymentStatus !== "PAID" && paymentMethod !== "CASH_ON_DELIVERY") {
+      showModal("This order cannot be processed until payment is confirmed.");
       return;
     }
 
-    await updateStatus(itemId, nextStatus);
+    await handleStatusUpdate(itemId, nextStatus);
   };
 
   const filteredOrders = useMemo(() => {
-    if (filter === "ALL") {
-      return orders;
-    }
+    if (filter === "ALL") return orders;
 
     return orders
       .map((order) => ({
@@ -231,24 +237,23 @@ export default function SellerOrdersPage() {
   }, [orders, filter]);
 
   const counts = useMemo(() => {
-    const allItems = orders.flatMap((order) => order.items);
+    const items = orders.flatMap((order) => order.items);
 
     return {
-      ALL: allItems.length,
-      PENDING: allItems.filter((item) => item.status === "PENDING").length,
-      PROCESSING: allItems.filter((item) => item.status === "PROCESSING")
-        .length,
-      SHIPPED: allItems.filter((item) => item.status === "SHIPPED").length,
-      DELIVERED: allItems.filter((item) => item.status === "DELIVERED").length,
-      CANCELLED: allItems.filter((item) => item.status === "CANCELLED").length,
+      ALL: items.length,
+      PENDING: items.filter((item) => item.status === "PENDING").length,
+      PROCESSING: items.filter((item) => item.status === "PROCESSING").length,
+      SHIPPED: items.filter((item) => item.status === "SHIPPED").length,
+      DELIVERED: items.filter((item) => item.status === "DELIVERED").length,
+      CANCELLED: items.filter((item) => item.status === "CANCELLED").length,
     };
   }, [orders]);
 
-  if (loading) {
+  if (isLoading) {
     return (
       <main className="min-h-[60vh]">
-        <div className="mx-auto max-w-7xl space-y-6">
-          <div className="animate-pulse rounded-2xl bg-slate-200 p-8">
+        <div className="mx-auto max-w-7xl space-y-6 animate-pulse">
+          <div className="rounded-2xl bg-slate-200 p-8">
             <div className="h-4 w-32 rounded bg-slate-300" />
             <div className="mt-4 h-8 w-56 rounded bg-slate-300" />
             <div className="mt-3 h-4 max-w-md rounded bg-slate-300" />
@@ -257,13 +262,12 @@ export default function SellerOrdersPage() {
           {[1, 2, 3].map((item) => (
             <div
               key={item}
-              className="animate-pulse rounded-2xl border border-slate-100 bg-white p-6"
+              className="rounded-2xl border border-slate-100 bg-white p-6"
             >
               <div className="h-5 w-40 rounded bg-slate-100" />
 
               <div className="mt-5 flex gap-4">
                 <div className="h-20 w-20 rounded-xl bg-slate-100" />
-
                 <div className="flex-1 space-y-3">
                   <div className="h-4 w-1/2 rounded bg-slate-100" />
                   <div className="h-3 w-1/3 rounded bg-slate-100" />
@@ -280,23 +284,20 @@ export default function SellerOrdersPage() {
     return (
       <main className="min-h-[60vh]">
         <section className="mx-auto max-w-3xl rounded-2xl border border-red-100 bg-white p-8 shadow-sm">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-50">
-            <AlertCircle className="h-6 w-6 text-red-600" />
-          </div>
+          <AlertCircle className="h-10 w-10 text-red-600" />
 
           <h1 className="mt-5 text-xl font-bold text-slate-900">
             Unable to load your orders
           </h1>
 
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            We couldn&apos;t retrieve your orders right now. Please check your
-            connection and try again.
+          <p className="mt-2 text-sm text-slate-600">
+            We couldn&apos;t retrieve your orders. Please try again.
           </p>
 
           <button
             type="button"
             onClick={() => void refetch()}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800"
           >
             <RefreshCw size={16} />
             Try again
@@ -308,61 +309,36 @@ export default function SellerOrdersPage() {
 
   return (
     <main className="min-h-[60vh]">
+      {modal && (
+        <Modal
+          message={modal.message}
+          singleButton={modal.singleButton}
+          onCancel={closeModal}
+          onConfirm={modal.onConfirm}
+        />
+      )}
+
       <div className="mx-auto max-w-7xl">
         <SellerHeroCard
           eyebrow="Order Management"
           title="Orders Received"
-          description="Track customer purchases, manage fulfilment, and keep every order moving towards delivery."
+          description="Manage customer purchases and track fulfilment."
           icon={ShoppingBag}
           rightContent={
             <button
               type="button"
-              onClick={() => void refreshOrders()}
+              onClick={() => void handleRefresh()}
               disabled={isFetching}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white shadow-sm backdrop-blur-sm transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-60"
             >
               <RefreshCw
                 size={16}
                 className={isFetching ? "animate-spin" : ""}
               />
-              {isFetching ? "Refreshing..." : "Refresh orders"}
+              {isFetching ? "Refreshing..." : "Refresh"}
             </button>
           }
         />
-
-        {(errorMessage || successMessage) && (
-          <div
-            role="status"
-            aria-live="polite"
-            className={`mb-6 flex items-start gap-3 rounded-xl border p-4 ${
-              errorMessage
-                ? "border-red-100 bg-red-50 text-red-700"
-                : "border-emerald-100 bg-emerald-50 text-emerald-800"
-            }`}
-          >
-            {errorMessage ? (
-              <AlertCircle size={19} className="mt-0.5 shrink-0" />
-            ) : (
-              <CheckCircle2 size={19} className="mt-0.5 shrink-0" />
-            )}
-
-            <p className="flex-1 text-sm font-medium">
-              {errorMessage || successMessage}
-            </p>
-
-            <button
-              type="button"
-              onClick={() => {
-                setErrorMessage("");
-                setSuccessMessage("");
-              }}
-              aria-label="Dismiss notification"
-              className="shrink-0 rounded-md p-1 opacity-70 transition hover:opacity-100"
-            >
-              <X size={16} />
-            </button>
-          </div>
-        )}
 
         <section className="mb-6">
           <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -417,26 +393,22 @@ export default function SellerOrdersPage() {
         </section>
 
         {orders.length === 0 ? (
-          <section className="rounded-2xl border border-dashed border-emerald-200 bg-white px-6 py-14 text-center shadow-sm sm:px-10">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50">
-              <ShoppingBag size={30} className="text-emerald-600" />
-            </div>
+          <section className="rounded-2xl border border-dashed border-emerald-200 bg-white px-6 py-14 text-center shadow-sm">
+            <ShoppingBag size={30} className="mx-auto text-emerald-600" />
 
             <h2 className="mt-5 text-xl font-bold text-slate-900">
               No orders yet
             </h2>
 
-            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">
-              When customers purchase your products, their orders will appear
-              here.
+            <p className="mt-2 text-sm text-slate-500">
+              Customer purchases will appear here.
             </p>
 
-            <Link
-              href="/dashboard/seller/products"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800"
-            >
-              View My Products
-              <ArrowRight size={16} />
+            <Link href="/dashboard/seller/products">
+              <Button variant="special" className="max-w-sm mt-6">
+                View My Products
+                <ArrowRight size={16} />
+              </Button>
             </Link>
           </section>
         ) : filteredOrders.length === 0 ? (
@@ -445,18 +417,18 @@ export default function SellerOrdersPage() {
 
             <h2 className="mt-4 text-lg font-bold text-slate-900">
               No{" "}
-              {filter === "ALL" ? "" : statusLabels[filter].toLowerCase() + " "}
+              {filter === "ALL" ? "" : `${statusLabels[filter].toLowerCase()} `}
               orders found
             </h2>
 
             <p className="mt-2 text-sm text-slate-500">
-              There are no orders matching your selected filter.
+              No orders match this filter.
             </p>
 
             <button
               type="button"
               onClick={() => setFilter("ALL")}
-              className="mt-5 text-sm font-semibold text-emerald-700 transition hover:text-emerald-800"
+              className="mt-5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
             >
               View all orders
             </button>
@@ -467,11 +439,9 @@ export default function SellerOrdersPage() {
               const isCashOnDelivery =
                 order.paymentMethod === "CASH_ON_DELIVERY";
 
-              const isOnlineOrder = !isCashOnDelivery;
-
               const paymentConfirmed = order.paymentStatus === "PAID";
 
-              const canFulfilOrder = !isOnlineOrder || paymentConfirmed;
+              const canFulfilOrder = isCashOnDelivery || paymentConfirmed;
 
               const needsCashConfirmation =
                 isCashOnDelivery &&
@@ -485,9 +455,9 @@ export default function SellerOrdersPage() {
               return (
                 <article
                   key={order.id}
-                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
+                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
                 >
-                  <div className="border-b border-slate-100 bg-white px-5 py-5 sm:px-6">
+                  <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2.5">
@@ -501,39 +471,24 @@ export default function SellerOrdersPage() {
                         </div>
 
                         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500 sm:text-sm">
-                          <span className="inline-flex min-w-0 items-center gap-1.5">
-                            <User
-                              size={15}
-                              className="shrink-0 text-emerald-600"
-                            />
-
-                            <span className="break-words">
-                              {order.recipientName}
-                            </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <User size={15} className="text-emerald-600" />
+                            {order.recipientName}
                           </span>
 
                           <a
                             href={`tel:${order.phone}`}
-                            className="inline-flex items-center gap-1.5 transition hover:text-emerald-700"
+                            className="inline-flex items-center gap-1.5 hover:text-emerald-700"
                           >
-                            <Phone
-                              size={14}
-                              className="shrink-0 text-emerald-600"
-                            />
+                            <Phone size={14} className="text-emerald-600" />
                             {order.phone}
                           </a>
                         </div>
                       </div>
 
-                      <div className="inline-flex max-w-full items-center gap-2 self-start rounded-xl border border-emerald-100 bg-emerald-50/50 px-3 py-2 text-xs font-medium text-slate-600 sm:text-sm lg:self-center">
-                        <MapPin
-                          size={15}
-                          className="shrink-0 text-emerald-700"
-                        />
-
-                        <span className="break-words">
-                          {order.city || order.region || "Address available"}
-                        </span>
+                      <div className="inline-flex items-center gap-2 self-start rounded-xl border border-emerald-100 bg-emerald-50/50 px-3 py-2 text-xs font-medium text-slate-600 sm:text-sm lg:self-center">
+                        <MapPin size={15} className="text-emerald-700" />
+                        {order.city || order.region || "Address available"}
                       </div>
                     </div>
 
@@ -558,9 +513,8 @@ export default function SellerOrdersPage() {
                           </p>
 
                           {order.paymentStatus === "PENDING" && (
-                            <p className="mt-1 text-xs leading-5 text-slate-500">
-                              Confirm cash only after every item in this order
-                              has been delivered.
+                            <p className="mt-1 text-xs text-slate-500">
+                              Confirm payment after all items are delivered.
                             </p>
                           )}
                         </div>
@@ -569,13 +523,13 @@ export default function SellerOrdersPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              void handleConfirmCashCollection(Number(order.id))
+                              requestCashConfirmation(Number(order.id))
                             }
                             disabled={
                               cashConfirmationInProgress ||
                               confirmingCashOrder !== null
                             }
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {cashConfirmationInProgress ? (
                               <>
@@ -593,17 +547,15 @@ export default function SellerOrdersPage() {
                       </div>
                     )}
 
-                    {isOnlineOrder && !paymentConfirmed && (
-                      <div
-                        role="status"
-                        className="mt-4 rounded-xl border border-amber-100 bg-amber-50 p-4"
-                      >
+                    {!isCashOnDelivery && !paymentConfirmed && (
+                      <div className="mt-4 rounded-xl border border-amber-100 bg-amber-50 p-4">
                         <p className="text-sm font-semibold text-amber-800">
                           Payment not confirmed
                         </p>
-                        <p className="mt-1 text-xs leading-5 text-amber-700">
-                          Fulfilment actions are disabled until online payment
-                          is confirmed. Current status: {order.paymentStatus}.
+
+                        <p className="mt-1 text-xs text-amber-700">
+                          Fulfilment is disabled until online payment is
+                          confirmed. Current status: {order.paymentStatus}.
                         </p>
                       </div>
                     )}
@@ -611,11 +563,11 @@ export default function SellerOrdersPage() {
 
                   <div className="space-y-3 p-4 sm:p-6">
                     {order.items.map((item) => {
-                      const itemStatus = item.status as OrderItemStatus;
+                      const itemStatus = item.status as SellerOrderItemStatus;
                       const transitions = allowedTransitions[itemStatus] ?? [];
                       const isUpdating = updatingItem === item.id;
 
-                      const statusActionDisabled =
+                      const disabled =
                         isUpdating ||
                         transitions.length === 0 ||
                         !canFulfilOrder;
@@ -636,15 +588,13 @@ export default function SellerOrdersPage() {
                           </div>
 
                           <div className="min-w-0 flex-1">
-                            <p className="break-words text-sm font-bold leading-5 text-slate-900">
+                            <p className="break-words text-sm font-bold text-slate-900">
                               {item.product.title}
                             </p>
 
-                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
                               <span>Quantity: {item.quantity}</span>
-
                               <span className="text-slate-300">•</span>
-
                               <span className="font-semibold text-slate-700">
                                 {formatCurrency(item.price)}
                               </span>
@@ -653,28 +603,22 @@ export default function SellerOrdersPage() {
 
                           <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:justify-end">
                             <span
-                              className={`inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${
-                                statusStyles[itemStatus] ||
-                                "border-slate-200 bg-slate-100 text-slate-600"
-                              }`}
+                              className={`inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${statusStyles[itemStatus]}`}
                             >
                               <span
-                                className={`h-2 w-2 rounded-full ${
-                                  statusDots[itemStatus] || "bg-slate-400"
-                                }`}
+                                className={`h-2 w-2 rounded-full ${statusDots[itemStatus]}`}
                               />
-
-                              {statusLabels[itemStatus] || itemStatus}
+                              {statusLabels[itemStatus]}
                             </span>
 
                             <div className="relative w-full sm:w-auto">
                               <select
                                 aria-label={`Update status for ${item.product.title}`}
                                 value={item.status}
-                                disabled={statusActionDisabled}
+                                disabled={disabled}
                                 title={
                                   !canFulfilOrder
-                                    ? "Online payment must be confirmed before fulfilment."
+                                    ? "Online payment must be confirmed first."
                                     : undefined
                                 }
                                 onChange={(event) =>

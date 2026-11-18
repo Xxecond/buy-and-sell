@@ -7,16 +7,10 @@ import Reviews from "@/components/sections/Reviews";
 import Newsletter from "@/components/sections/NewsLetter";
 import PromoSection from "@/components/sections/PromoSection";
 
-import { getHeroSlides } from "@/features/hero/services/hero";
-
-export const dynamic = "force-dynamic";
-
 export default async function Home() {
-  const slides = await getHeroSlides();
-
   return (
     <main className="min-h-screen bg-slate-50">
-      <HeroSlider slides={slides} />
+      <HeroSlider />
       <PromoSection />
       <Categories />
       <FeaturedProducts />

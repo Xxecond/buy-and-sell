@@ -1,4 +1,5 @@
 import api from "../../../lib/api";
+
 import {
   User,
   LoginResponse,
@@ -254,30 +255,6 @@ export const getCurrentUser = async () => {
 };
 
 // =========================
-// ADMIN: GET ALL USERS
-// =========================
-
-export const getAdminUsers = async () => {
-  try {
-    const response = await api.get<User[]>("/api/users/");
-
-    return response.data;
-  } catch (error: unknown) {
-    console.error("Get admin users error:", error);
-
-    if (error instanceof AxiosError) {
-      throw (
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        "Failed to load users"
-      );
-    }
-
-    throw "Failed to load users";
-  }
-};
-
-// =========================
 // ADMIN: PROMOTE USER
 // =========================
 
@@ -302,26 +279,19 @@ export const promoteUser = async (userId: string) => {
 };
 
 // =========================
-// ADMIN: DEMOTE USER
+// ADMIN: GET ALL USERS
 // =========================
 
-export const demoteUser = async (userId: number) => {
+export const getAdminUsers = async (): Promise<User[]> => {
   try {
-    const response = await api.put(`/api/users/demote/${userId}`);
-
+    const response = await api.get<User[]>("/api/users/");
     return response.data;
-  } catch (error: unknown) {
-    console.error("Demote user error:", error);
+  } catch (error) {
+    const err = error as AxiosError<{ message?: string }>;
 
-    if (error instanceof AxiosError) {
-      throw (
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        "Failed to demote user"
-      );
-    }
-
-    throw "Failed to demote user";
+    throw new Error(
+      err.response?.data?.message || "Failed to fetch users.",
+    );
   }
 };
 
@@ -329,22 +299,14 @@ export const demoteUser = async (userId: number) => {
 // ADMIN: DELETE USER
 // =========================
 
-export const deleteUser = async (userId: number) => {
+export const deleteUser = async (userId: number): Promise<void> => {
   try {
-    const response = await api.delete(`/api/users/delete/${userId}`);
+    await api.delete(`/api/users/delete/${userId}`);
+  } catch (error) {
+    const err = error as AxiosError<{ message?: string }>;
 
-    return response.data;
-  } catch (error: unknown) {
-    console.error("Delete user error:", error);
-
-    if (error instanceof AxiosError) {
-      throw (
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        "Failed to delete user"
-      );
-    }
-
-    throw "Failed to delete user";
+    throw new Error(
+      err.response?.data?.message || "Failed to delete user.",
+    );
   }
 };

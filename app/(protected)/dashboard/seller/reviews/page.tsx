@@ -1,18 +1,23 @@
 "use client";
 
 import Image from "next/image";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Star,
+  Search,
   MessageSquare,
-  Package,
-  Loader2,
+  RefreshCw,
   AlertCircle,
   UserRound,
+  Package,
   CalendarDays,
+  CheckCircle2,
+  Filter,
 } from "lucide-react";
 
 import api from "@/lib/api";
+import SellerHeroCard from "@/components/cards/sellerHeroCard";
 
 interface SellerReview {
   id: number;
@@ -36,25 +41,16 @@ interface SellerReviewsResponse {
   reviews: SellerReview[];
 }
 
-const ratingLabels = [5, 4, 3, 2, 1];
-
-function RatingStars({
-  rating,
-  size = "h-4 w-4",
-}: {
-  rating: number;
-  size?: string;
-}) {
+function RatingStars({ rating, size = 15 }: { rating: number; size?: number }) {
   return (
-    <div className="flex items-center gap-0.5">
+    <div className="flex items-center">
       {[1, 2, 3, 4, 5].map((star) => (
         <Star
           key={star}
-          className={`${size} ${
-            star <= rating
-              ? "fill-amber-400 text-amber-400"
-              : "fill-slate-100 text-slate-200"
-          }`}
+          size={size}
+          className={
+            star <= rating ? "fill-amber-400 text-amber-400" : "text-slate-200"
+          }
         />
       ))}
     </div>
@@ -62,16 +58,23 @@ function RatingStars({
 }
 
 function formatDate(date: string) {
-  return new Intl.DateTimeFormat("en", {
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "—";
+
+  return parsedDate.toLocaleDateString("en-GH", {
     day: "numeric",
     month: "short",
     year: "numeric",
-  }).format(new Date(date));
+  });
 }
 
 export default function SellerReviewsPage() {
-  const { data, isLoading, isError, refetch } = useQuery<SellerReviewsResponse>(
-    {
+  const [search, setSearch] = useState("");
+  const [ratingFilter, setRatingFilter] = useState("ALL");
+
+  const { data, isLoading, isError, refetch, isFetching } =
+    useQuery<SellerReviewsResponse>({
       queryKey: ["seller", "reviews"],
       queryFn: async () => {
         const response = await api.get("/api/reviews/seller");
@@ -80,261 +83,331 @@ export default function SellerReviewsPage() {
       staleTime: 5 * 60 * 1000,
       gcTime: 10 * 60 * 1000,
       retry: 1,
-    },
-  );
+    });
 
   const reviews = data?.reviews ?? [];
-  const totalReviews = data?.totalReviews ?? 0;
-  const averageRating = data?.averageRating ?? 0;
 
-  const ratingCounts = ratingLabels.map((rating) => ({
-    rating,
-    count: reviews.filter((review) => review.rating === rating).length,
-  }));
+  const filteredReviews = useMemo(() => {
+    const term = search.trim().toLowerCase();
+
+    return reviews.filter((review) => {
+      const matchesSearch =
+        !term ||
+        review.user?.name?.toLowerCase().includes(term) ||
+        review.product?.title?.toLowerCase().includes(term) ||
+        review.comment?.toLowerCase().includes(term) ||
+        String(review.id).includes(term);
+
+      const matchesRating =
+        ratingFilter === "ALL" || review.rating === Number(ratingFilter);
+
+      return matchesSearch && matchesRating;
+    });
+  }, [reviews, search, ratingFilter]);
+
+  const averageRating =
+    reviews.length > 0
+      ? reviews.reduce((total, review) => total + review.rating, 0) /
+        reviews.length
+      : 0;
+
+  const fiveStarReviews = reviews.filter(
+    (review) => review.rating === 5,
+  ).length;
+
+  const lowRatingReviews = reviews.filter(
+    (review) => review.rating <= 2,
+  ).length;
+
+  const stats = [
+    {
+      label: "Total Reviews",
+      value: reviews.length,
+      icon: MessageSquare,
+      color: "text-blue-600",
+      bg: "bg-blue-50",
+    },
+    {
+      label: "Average Rating",
+      value: `${averageRating.toFixed(1)} / 5`,
+      icon: Star,
+      color: "text-amber-500",
+      bg: "bg-amber-50",
+    },
+    {
+      label: "5-Star Reviews",
+      value: fiveStarReviews,
+      icon: CheckCircle2,
+      color: "text-emerald-600",
+      bg: "bg-emerald-50",
+    },
+    {
+      label: "Low Ratings",
+      value: lowRatingReviews,
+      icon: AlertCircle,
+      color: "text-red-600",
+      bg: "bg-red-50",
+    },
+  ];
+
+  const clearFilters = () => {
+    setSearch("");
+    setRatingFilter("ALL");
+  };
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-7">
+    <div className="min-h-full space-y-6">
       {/* Header */}
-      <div>
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <MessageSquare className="h-4 w-4" />
-          Seller Center
-          <span>/</span>
-          <span className="font-medium text-emerald-700">Reviews</span>
-        </div>
-
-        <div className="mt-3">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Customer Reviews
-          </h1>
-
-          <p className="mt-2 text-sm text-slate-500">
-            See what customers are saying about your products.
-          </p>
-        </div>
-      </div>
-
-      {/* Loading */}
-      {isLoading && (
-        <div className="flex min-h-[350px] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white">
-          <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
-          <p className="text-sm text-slate-500">Loading customer reviews...</p>
-        </div>
-      )}
-
-      {/* Error */}
-      {isError && !isLoading && (
-        <div className="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-red-100 bg-white px-5 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
-            <AlertCircle className="h-6 w-6 text-red-500" />
+      <SellerHeroCard
+        icon={MessageSquare}
+        title="Customer Reviews"
+        description="View feedback and ratings for your products."
+        rightContent={
+          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+            <p className="text-xs text-slate-400">Total Reviews</p>
+            <p className="text-lg font-semibold text-white">
+              {isLoading ? "—" : (data?.totalReviews ?? 0)}
+            </p>
           </div>
+        }
+      />
 
-          <h2 className="mt-4 font-semibold text-slate-900">
-            Unable to load reviews
-          </h2>
-
-          <p className="mt-2 max-w-sm text-sm text-slate-500">
-            Something went wrong while retrieving your customer reviews. Please
-            try again.
-          </p>
-
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="mt-5 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
-          >
-            Try again
-          </button>
-        </div>
-      )}
-
-      {/* Content */}
-      {!isLoading && !isError && (
-        <>
-          {/* Rating Overview */}
-          <div className="grid gap-5 lg:grid-cols-3">
-            {/* Average Rating */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <p className="text-sm font-medium text-slate-500">
-                Average Rating
-              </p>
-
-              <div className="mt-5 flex items-center gap-4">
-                <span className="text-5xl font-bold tracking-tight text-slate-900">
-                  {averageRating.toFixed(1)}
-                </span>
-
-                <div>
-                  <RatingStars
-                    rating={Math.round(averageRating)}
-                    size="h-5 w-5"
-                  />
-
-                  <p className="mt-2 text-xs text-slate-500">Out of 5 stars</p>
-                </div>
+      {/* Statistics */}
+      <section>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {stats.map(({ label, value, icon: Icon, color, bg }) => (
+            <div
+              key={label}
+              className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4"
+            >
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${bg}`}
+              >
+                <Icon size={19} className={color} />
               </div>
 
-              <p className="mt-5 text-xs text-slate-400">
-                Based on {totalReviews}{" "}
-                {totalReviews === 1 ? "review" : "reviews"}
-              </p>
-            </div>
-
-            {/* Total Reviews */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-slate-500">
-                  Total Reviews
-                </p>
-
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
-                  <MessageSquare className="h-5 w-5 text-emerald-600" />
-                </div>
-              </div>
-
-              <p className="mt-5 text-4xl font-bold tracking-tight text-slate-900">
-                {totalReviews}
-              </p>
-
-              <p className="mt-3 text-xs text-slate-400">
-                Customer feedback across your products
-              </p>
-            </div>
-
-            {/* Rating Distribution */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Rating Distribution
-              </h2>
-
-              <div className="mt-5 space-y-3">
-                {ratingCounts.map(({ rating, count }) => {
-                  const percentage =
-                    totalReviews > 0 ? (count / totalReviews) * 100 : 0;
-
-                  return (
-                    <div key={rating} className="flex items-center gap-3">
-                      <span className="w-3 text-xs font-medium text-slate-600">
-                        {rating}
-                      </span>
-
-                      <Star className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-400" />
-
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-full rounded-full bg-amber-400 transition-all duration-500"
-                          style={{ width: `${percentage}%` }}
-                        />
-                      </div>
-
-                      <span className="w-6 text-right text-xs text-slate-500">
-                        {count}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Reviews List */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex flex-col gap-2 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div>
-                <h2 className="font-semibold text-slate-900">All Reviews</h2>
+                <p className="text-xl font-bold text-slate-900">
+                  {isLoading ? "—" : value}
+                </p>
 
-                <p className="mt-1 text-xs text-slate-500">
-                  Customer feedback for your products
+                <p className="text-xs font-medium text-slate-500 md:text-sm">
+                  {label}
                 </p>
               </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
-              <span className="w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                {totalReviews} {totalReviews === 1 ? "Review" : "Reviews"}
-              </span>
+      {/* Reviews */}
+      <section>
+        <div className="mb-4">
+          <h2 className="text-lg font-bold text-slate-900">All Reviews</h2>
+          <p className="text-sm text-slate-500">{reviews.length} reviews</p>
+        </div>
+
+        {/* Search and Filters */}
+        <div className="mb-5 rounded-xl border border-slate-200 bg-white p-4">
+          <div className="flex flex-col gap-3 md:flex-row">
+            <div className="relative flex-1">
+              <Search
+                size={18}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search reviews..."
+                className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-4 text-sm outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+              />
             </div>
 
-            {reviews.length === 0 ? (
-              <div className="flex min-h-[300px] flex-col items-center justify-center px-5 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-50">
-                  <MessageSquare className="h-7 w-7 text-slate-300" />
-                </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="relative">
+                <Filter
+                  size={16}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
 
-                <h3 className="mt-5 font-semibold text-slate-900">
-                  No reviews yet
-                </h3>
-
-                <p className="mt-2 max-w-sm text-sm text-slate-500">
-                  Customer reviews will appear here when buyers share their
-                  experiences with your products.
-                </p>
+                <select
+                  value={ratingFilter}
+                  onChange={(e) => setRatingFilter(e.target.value)}
+                  aria-label="Filter by rating"
+                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-4 text-sm outline-none focus:border-emerald-500"
+                >
+                  <option value="ALL">All ratings</option>
+                  <option value="5">5 stars</option>
+                  <option value="4">4 stars</option>
+                  <option value="3">3 stars</option>
+                  <option value="2">2 stars</option>
+                  <option value="1">1 star</option>
+                </select>
               </div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {reviews.map((review) => (
-                  <article
-                    key={review.id}
-                    className="p-5 transition-colors hover:bg-slate-50/50 sm:p-6"
-                  >
-                    <div className="flex flex-col gap-4 sm:flex-row">
-                      {/* Product Image */}
-                      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
-                        {review.product.imageUrl ? (
-                          <Image
-                            src={review.product.imageUrl}
-                            alt={review.product.title}
-                            fill
-                            sizes="64px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center">
-                            <Package className="h-6 w-6 text-slate-300" />
-                          </div>
-                        )}
-                      </div>
 
-                      {/* Review Content */}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-slate-900">
-                              {review.product.title}
-                            </p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+              >
+                Clear
+              </button>
 
-                            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
-                              <span className="flex items-center gap-1.5">
-                                <UserRound className="h-3.5 w-3.5" />
-                                {review.user.name}
-                              </span>
+              <button
+                type="button"
+                onClick={() => void refetch()}
+                disabled={isFetching}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
+              >
+                <RefreshCw
+                  size={16}
+                  className={isFetching ? "animate-spin" : ""}
+                />
+                Refresh
+              </button>
+            </div>
+          </div>
 
-                              <span className="flex items-center gap-1.5">
-                                <CalendarDays className="h-3.5 w-3.5" />
-                                {formatDate(review.createdAt)}
-                              </span>
-                            </div>
-                          </div>
+          <p className="mt-3 text-xs text-slate-500">
+            Showing {filteredReviews.length} of {reviews.length} reviews
+          </p>
+        </div>
 
-                          <div className="flex shrink-0 items-center gap-2">
-                            <RatingStars rating={review.rating} />
+        {/* Loading */}
+        {isLoading ? (
+          <div className="space-y-4">
+            {[1, 2, 3].map((item) => (
+              <div
+                key={item}
+                className="animate-pulse rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+              >
+                <div className="flex gap-4">
+                  <div className="h-10 w-10 rounded-lg bg-slate-100" />
 
-                            <span className="text-sm font-semibold text-slate-700">
-                              {review.rating}.0
-                            </span>
-                          </div>
-                        </div>
+                  <div className="flex-1 space-y-3">
+                    <div className="h-4 w-32 rounded bg-slate-100" />
+                    <div className="h-3 w-20 rounded bg-slate-100" />
+                    <div className="h-4 w-full rounded bg-slate-100" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : isError && reviews.length === 0 ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
+            <AlertCircle className="mx-auto text-red-500" size={28} />
 
-                        <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">
-                          {review.comment}
-                        </p>
+            <p className="mt-3 font-semibold text-slate-800">
+              Unable to load reviews
+            </p>
+
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="mt-4 text-sm font-semibold text-emerald-600"
+            >
+              Try again
+            </button>
+          </div>
+        ) : filteredReviews.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+            <MessageSquare size={28} className="mx-auto text-slate-300" />
+
+            <p className="mt-3 font-semibold text-slate-800">
+              {reviews.length === 0 ? "No reviews yet" : "No matching reviews"}
+            </p>
+
+            {reviews.length > 0 && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-3 text-sm font-semibold text-emerald-600"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {filteredReviews.map((review) => (
+              <article
+                key={review.id}
+                className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+              >
+                {/* Reviewer */}
+                <div className="flex flex-col justify-between gap-4 sm:flex-row">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 font-bold text-emerald-700">
+                      {review.user?.name?.charAt(0)?.toUpperCase() || (
+                        <UserRound size={18} />
+                      )}
+                    </div>
+
+                    <div>
+                      <h3 className="font-bold text-slate-900">
+                        {review.user?.name || "Unknown customer"}
+                      </h3>
+
+                      <p className="text-xs text-slate-500">
+                        Review #{review.id}
+                      </p>
+
+                      <div className="mt-2 flex items-center gap-2">
+                        <RatingStars rating={review.rating} />
+
+                        <span className="text-xs font-semibold text-slate-600">
+                          {review.rating}/5
+                        </span>
                       </div>
                     </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
-        </>
-      )}
+                  </div>
+
+                  <div className="flex items-center gap-2 text-sm text-slate-500">
+                    <CalendarDays size={16} />
+                    {formatDate(review.createdAt)}
+                  </div>
+                </div>
+
+                {/* Comment */}
+                <div className="mt-5 border-t border-slate-100 pt-4">
+                  <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">
+                    {review.comment}
+                  </p>
+                </div>
+
+                {/* Product */}
+                <div className="mt-5 flex items-center gap-3 border-t border-slate-100 pt-4">
+                  {review.product?.imageUrl ? (
+                    <Image
+                      src={review.product.imageUrl}
+                      alt={review.product.title}
+                      width={40}
+                      height={40}
+                      className="h-10 w-10 shrink-0 rounded-lg object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100">
+                      <Package size={18} className="text-slate-400" />
+                    </div>
+                  )}
+
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-800">
+                      {review.product?.title || "Unknown product"}
+                    </p>
+
+                    <p className="text-xs text-slate-500">
+                      Product #{review.product?.id}
+                    </p>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

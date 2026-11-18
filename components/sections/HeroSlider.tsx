@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePublicHeroSlides } from "@/features/hero/hooks/useHeroSlides";
 export type HeroSlide = {
   id: number;
   backgroundImageUrl: string | null;
@@ -19,9 +20,6 @@ export type HeroSlide = {
   headingSize: "small" | "medium" | "large" | "extra-large";
   displayOrder: number;
   isActive: boolean;
-};
-type HeroSliderProps = {
-  slides: HeroSlide[];
 };
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 function resolveImageUrl(imageUrl: string | null): string | null {
@@ -59,7 +57,9 @@ const contentSpacings = {
   relaxed: "space-y-13 sm:space-y-19",
   spacious: "space-y-20 sm:space-y-25",
 };
-export default function HeroSlider({ slides }: HeroSliderProps) {
+export default function HeroSlider() {
+  const { data, isLoading } = usePublicHeroSlides();
+  const slides = data ?? [];
   const [current, setCurrent] = useState(0);
   useEffect(() => {
     setCurrent(0);
@@ -71,7 +71,14 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
     }, 5000);
     return () => window.clearInterval(timer);
   }, [slides.length]);
-  if (slides.length === 0) return null;
+  if (isLoading) {
+    return (
+      <div className="relative aspect-[16/9] min-h-[360px] w-full animate-pulse bg-slate-200 sm:min-h-[420px]">
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-300/40 to-transparent" />
+      </div>
+    );
+  }
+  if (!slides.length) return null;
   const slide = slides[current];
   if (!slide) return null;
   const backgroundImage = resolveImageUrl(slide.backgroundImageUrl);
@@ -150,7 +157,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
       className="relative w-full overflow-hidden bg-slate-900"
       aria-label="Featured promotions"
     >
-      <div className="relative flex min-h-[360px] aspect-[16/9] w-full items-stretch sm:min-h-[420px] lg:aspect-video">
+      <div className="relative flex min-h-[360px] aspect-[16/9] w-full items-stretch sm:min-h-[420px]">
         {/* Background Image */}
         {backgroundImage && (
           <Image

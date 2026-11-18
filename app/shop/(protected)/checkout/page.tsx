@@ -109,6 +109,9 @@ const paymentOptions: {
   },
 ];
 
+const InputClass =
+  "block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
+
 export default function CheckoutPage() {
   const { items, cartCount, loading, clear } = useCart();
 
@@ -702,7 +705,7 @@ export default function CheckoutPage() {
                           onChange={(event) =>
                             updateDeliveryDetails("label", event.target.value)
                           }
-                          className="block w-full rounded-lg border border-slate-200 p-3 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                          className={InputClass}
                         >
                           <option value="Home">Home</option>
                           <option value="Work">Work</option>
@@ -732,7 +735,7 @@ export default function CheckoutPage() {
                             )
                           }
                           placeholder="Andrews Ampadu"
-                          className="block w-full rounded-lg border border-slate-200 p-3 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                          className={InputClass}
                         />
                       </div>
 
@@ -756,7 +759,7 @@ export default function CheckoutPage() {
                           onChange={(event) =>
                             updateDeliveryDetails("phone", event.target.value)
                           }
-                          className="block w-full rounded-lg border border-slate-200 p-3 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                          className={InputClass}
                         />
 
                         <p className="mt-2 text-xs leading-5 text-slate-500">
@@ -786,7 +789,7 @@ export default function CheckoutPage() {
                             )
                           }
                           placeholder="House number, street name, or landmark"
-                          className="block w-full rounded-lg border border-slate-200 p-3 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                          className={InputClass}
                         />
                       </div>
 
@@ -813,7 +816,7 @@ export default function CheckoutPage() {
                             )
                           }
                           placeholder="Apartment, floor, or nearby landmark"
-                          className="block w-full rounded-lg border border-slate-200 p-3 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                          className={InputClass}
                         />
                       </div>
 
@@ -836,7 +839,7 @@ export default function CheckoutPage() {
                             updateDeliveryDetails("city", event.target.value)
                           }
                           placeholder="e.g. Mallam"
-                          className="block w-full rounded-lg border border-slate-200 p-3 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                          className={InputClass}
                         />
                       </div>
 
@@ -859,7 +862,7 @@ export default function CheckoutPage() {
                             updateDeliveryDetails("region", event.target.value)
                           }
                           placeholder="e.g. Greater Accra"
-                          className="block w-full rounded-lg border border-slate-200 p-3 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                          className={InputClass}
                         />
                       </div>
 
@@ -886,7 +889,7 @@ export default function CheckoutPage() {
                             )
                           }
                           placeholder="Postal code"
-                          className="block w-full rounded-lg border border-slate-200 p-3 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                          className={InputClass}
                         />
                       </div>
 
@@ -907,7 +910,7 @@ export default function CheckoutPage() {
                             updateDeliveryDetails("country", event.target.value)
                           }
                           placeholder="Ghana"
-                          className="block w-full rounded-lg border border-slate-200 p-3 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                          className={InputClass}
                         />
                       </div>
 

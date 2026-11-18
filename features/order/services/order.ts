@@ -1,22 +1,18 @@
-import { OrderData, Order } from "../types";
-
+import type { OrderData, Order } from "../types";
 import api from "@/lib/api";
 
 export const createOrder = async (orderData: OrderData) => {
   const response = await api.post("/api/orders", orderData);
-
   return response.data;
 };
 
 export const getMyOrders = async (): Promise<Order[]> => {
   const response = await api.get<Order[]>("/api/orders");
-
   return response.data;
 };
 
 export const getOrderById = async (id: number): Promise<Order> => {
   const response = await api.get<Order>(`/api/orders/${id}`);
-
   return response.data;
 };
 
@@ -38,14 +34,16 @@ export const updateSellerOrderItemStatus = async (
 
 export const cancelOrder = async (id: number) => {
   const response = await api.patch(`/api/orders/${id}/cancel`);
-
   return response.data;
 };
 
-export async function confirmCashCollection(orderId: number) {
+export const confirmCashCollection = async (orderId: number) => {
   const response = await api.patch(
     `/api/orders/${orderId}/confirm-cash-collection`,
   );
 
   return response.data;
-}
+};
+
+
+

@@ -1,5 +1,4 @@
 "use client";
-
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,35 +11,40 @@ import {
   Package,
   ArrowLeft,
 } from "lucide-react";
-
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useWishlistQuery } from "@/features/wishlist/hooks/useWishlistQuery";
 import { removeFromWishlist } from "@/features/wishlist/services/wish";
 import { getImageUrl } from "@/lib/imageUrl";
-import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/react-query/queryKeys";
 import { type WishlistItem } from "@/features/wishlist/types";
 import { Button } from "@/components/ui/button";
-
+import Modal from "@/components/ui/Modal";
 export default function WishlistPage() {
   const queryClient = useQueryClient();
-  const { data: items = [], isLoading: loading, isError } = useWishlistQuery();
-  const [removingId, setRemovingId] = useState<number | null>(null);
-
+  const {
+    data: items = [],
+    isLoading: loading,
+    isError,
+    refetch,
+  } = useWishlistQuery();
+  const [confirmRemove, setConfirmRemove] = useState<number | null>(null);
+  const [modalMessage, setModalMessage] = useState("");
   const wishlistItems = items as WishlistItem[];
-
-  const handleRemove = async (productId: number) => {
-    try {
-      setRemovingId(productId);
-
-      await removeFromWishlist(productId);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.wishlist.all });
-    } catch (error) {
-      console.error("Failed to remove wishlist item:", error);
-    } finally {
-      setRemovingId(null);
-    }
-  };
-
+  const removeMutation = useMutation({
+    mutationFn: removeFromWishlist,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.wishlist.all,
+      });
+      setConfirmRemove(null);
+      setModalMessage("Item removed from wishlist.");
+    },
+    onError: (error: Error) => {
+      setConfirmRemove(null);
+      setModalMessage(error.message || "Failed to remove wishlist item.");
+    },
+  });
+  const removingId = removeMutation.isPending ? confirmRemove : null;
   if (loading) {
     return (
       <main className="min-h-screen bg-slate-50">
@@ -56,14 +60,12 @@ export default function WishlistPage() {
           <div className="mb-8 overflow-hidden rounded-2xl bg-white p-6 shadow-sm sm:p-8">
             <div className="flex items-center gap-4">
               <div className="h-14 w-14 animate-pulse rounded-2xl bg-slate-100" />
-
               <div className="space-y-2">
                 <div className="h-7 w-40 animate-pulse rounded-lg bg-slate-100" />
                 <div className="h-4 w-56 animate-pulse rounded-lg bg-slate-100" />
               </div>
             </div>
           </div>
-
           {/* Product skeletons */}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 8 }).map((_, index) => (
@@ -72,7 +74,6 @@ export default function WishlistPage() {
                 className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm"
               >
                 <div className="aspect-square animate-pulse bg-slate-100" />
-
                 <div className="space-y-3 p-4">
                   <div className="h-4 w-4/5 animate-pulse rounded bg-slate-100" />
                   <div className="h-5 w-2/5 animate-pulse rounded bg-slate-100" />
@@ -85,10 +86,9 @@ export default function WishlistPage() {
       </main>
     );
   }
-
   return (
     <main className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-7xl px-5 py-7 sm:py-10 lg:px-8 lg:py-12">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <Link
           href="/dashboard"
           className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
@@ -100,9 +100,7 @@ export default function WishlistPage() {
         <section className="relative mb-8 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 shadow-sm sm:p-8 lg:mb-10">
           {/* Decorative background */}
           <div className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-emerald-100/60 blur-3xl" />
-
           <div className="pointer-events-none absolute -bottom-20 right-24 h-32 w-32 rounded-full bg-teal-100/50 blur-3xl" />
-
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-4">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-100">
@@ -112,23 +110,18 @@ export default function WishlistPage() {
                   className="fill-emerald-600 text-emerald-700"
                 />
               </div>
-
               <div>
                 <p className="mb-1 text-xs font-bold uppercase tracking-widest text-emerald-700">
                   Saved for later
                 </p>
-
                 <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
                   My Wishlist
                 </h1>
-
                 <p className="mt-1 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
-                  Keep track of the products you love and come back to them
-                  whenever you&apos;re ready.
+                  Save products you love and find them later.
                 </p>
               </div>
             </div>
-
             {items.length > 0 && (
               <div className="flex w-fit items-center gap-2 rounded-full border border-emerald-100 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm">
                 <span>
@@ -138,10 +131,15 @@ export default function WishlistPage() {
             )}
           </div>
         </section>
-
         {isError ? (
           <section className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-700 shadow-sm">
-            We couldn&apos;t load your wishlist right now.
+            <p>We couldn&apos;t load your wishlist right now.</p>
+            <button
+              onClick={() => refetch()}
+              className="mt-3 text-sm font-semibold underline"
+            >
+              Try again
+            </button>
           </section>
         ) : items.length === 0 ? (
           /* Empty Wishlist */
@@ -149,23 +147,15 @@ export default function WishlistPage() {
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50">
               <HeartOff size={36} className="text-emerald-600" />
             </div>
-
             <h2 className="mt-6 text-xl font-bold text-slate-900 sm:text-2xl">
               Your wishlist is empty
             </h2>
-
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500 sm:text-base">
-              You haven&apos;t saved any products yet. Browse the marketplace
-              and tap the heart on products you want to keep.
-            </p>
-
-            <Link
-              href="/shop/products"
-              className="mx-auto mt-7 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
-            >
-              <ShoppingBag size={18} />
-              Start Shopping
-              <ArrowRight size={17} />
+            <Link href="/shop/products">
+              <Button variant="special" className="mt-7 max-w-sm">
+                <ShoppingBag size={18} />
+                Start Shopping
+                <ArrowRight size={17} />
+              </Button>
             </Link>
           </section>
         ) : (
@@ -181,13 +171,11 @@ export default function WishlistPage() {
                 </p>
               </div>
             </div>
-
             {/* Product Grid */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
               {wishlistItems.map((item) => {
                 const product = item.product;
                 const isRemoving = removingId === product.id;
-
                 return (
                   <article
                     key={item.id}
@@ -212,12 +200,11 @@ export default function WishlistPage() {
                           className="object-cover transition duration-500 group-hover:scale-105"
                         />
                       </Link>
-
                       {/* Remove button */}
                       <button
                         type="button"
-                        onClick={() => handleRemove(product.id)}
-                        disabled={isRemoving}
+                        onClick={() => setConfirmRemove(product.id)}
+                        disabled={removeMutation.isPending}
                         aria-label={`Remove ${product.title} from wishlist`}
                         className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-500 shadow-sm backdrop-blur-sm transition hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-60"
                       >
@@ -228,7 +215,6 @@ export default function WishlistPage() {
                         )}
                       </button>
                     </div>
-
                     {/* Product Details */}
                     <div className="p-3.5 sm:p-4">
                       <Link
@@ -239,12 +225,10 @@ export default function WishlistPage() {
                           {product.title}
                         </h3>
                       </Link>
-
                       <div className="mt-3 flex items-center justify-between gap-2">
                         <p className="text-base font-black text-slate-900 sm:text-lg">
                           GH₵ {Number(product.price).toFixed(2)}
                         </p>
-
                         {product.stock !== undefined && (
                           <span
                             className={`hidden rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide sm:inline-flex ${
@@ -257,7 +241,6 @@ export default function WishlistPage() {
                           </span>
                         )}
                       </div>
-
                       {/* Mobile stock status */}
                       {product.stock !== undefined && (
                         <div className="mt-2 sm:hidden">
@@ -272,7 +255,6 @@ export default function WishlistPage() {
                           </span>
                         </div>
                       )}
-
                       {/* Actions */}
                       <div className="mt-4 flex gap-2">
                         <Link
@@ -290,7 +272,7 @@ export default function WishlistPage() {
                 );
               })}
             </div>
-            <Link href="/shop/products" className=" w-full flex justify-center">
+            <Link href="/shop/products" className="w-full flex justify-center">
               <Button variant="special" className="mt-8 max-w-xl">
                 Continue Shopping
                 <ArrowRight size={16} />
@@ -299,6 +281,23 @@ export default function WishlistPage() {
           </>
         )}
       </div>
+      {/* Remove Confirmation */}
+      {confirmRemove !== null && (
+        <Modal
+          message="Remove this item from your wishlist?"
+          onConfirm={() => removeMutation.mutate(confirmRemove)}
+          singleButton={false}
+          onCancel={() => setConfirmRemove(null)}
+        />
+      )}
+      {/* Feedback Modal */}
+      {modalMessage && (
+        <Modal
+          message={modalMessage}
+          singleButton
+          onConfirm={() => setModalMessage("")}
+        />
+      )}
     </main>
   );
 }

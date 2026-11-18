@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+
 import type {
   ProductGender,
   ProductAgeGroup,
   ProductCondition,
+  CreateProductData,
 } from "@/features/product/types";
+
 import {
   PackagePlus,
   X,
@@ -21,20 +24,21 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui";
+import Modal from "@/components/ui/Modal";
 import SellerHeroCard from "@/components/cards/sellerHeroCard";
 import SaveChangesCard from "@/components/cards/SaveCard";
 
-import {
-  createProduct,
-  uploadProductImagesForCreation,
-} from "@/features/product/services/prod";
-
+import { useCreateProduct } from "@/features/product/hooks/useCreateProduct";
 import { useCategories } from "@/features/category/hooks/useCategories";
 import { useCategoryHierarchy } from "@/features/category/hooks/useCategoryHierarchy";
+
 import type { CategoryNode } from "@/features/category/types";
 
 export default function CreateProductPage() {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const createMutation = useCreateProduct();
 
   const { data: categories = [], isLoading: loadingCategories } =
     useCategories();
@@ -46,14 +50,18 @@ export default function CreateProductPage() {
   const [selectedMainCategoryId, setSelectedMainCategoryId] = useState("");
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState("");
 
-  const [loading, setLoading] = useState(false);
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+
   const [colors, setColors] = useState<string[]>([]);
   const [colorInput, setColorInput] = useState("");
+
   const [sizes, setSizes] = useState<string[]>([]);
   const [sizeInput, setSizeInput] = useState("");
-  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
-  const [errorMessage, setErrorMessage] = useState("");
+
+  const [modalMessage, setModalMessage] = useState("");
+
+  const loading = createMutation.isPending;
 
   const [form, setForm] = useState({
     title: "",
@@ -73,7 +81,7 @@ export default function CreateProductPage() {
     : [];
 
   const inputClass =
-    "block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
+    "block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:bg-slate-50";
 
   const labelClass = "mb-2 block text-sm font-semibold text-slate-700";
 
@@ -82,17 +90,15 @@ export default function CreateProductPage() {
 
     setImagePreviews(urls);
 
-    return () => {
-      urls.forEach((url) => URL.revokeObjectURL(url));
-    };
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, [selectedImages]);
 
   const handleChange = (
-    e: React.ChangeEvent<
+    event: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >,
   ) => {
-    const { name, value } = e.target;
+    const { name, value } = event.target;
 
     setForm((current) => ({
       ...current,
@@ -113,247 +119,165 @@ export default function CreateProductPage() {
     }));
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const input = e.target;
-    const files = Array.from(input.files || []);
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const files = Array.from(input.files ?? []);
 
-    if (files.length === 0) return;
+    input.value = "";
+
+    if (!files.length) return;
 
     if (selectedImages.length + files.length > 6) {
-      setErrorMessage("You can upload a maximum of 6 images in total.");
-      input.value = "";
+      setModalMessage("You can upload a maximum of 6 images.");
       return;
     }
 
-    const invalidFile = files.find(
-      (file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type),
-    );
-
-    if (invalidFile) {
-      setErrorMessage("Only JPG, PNG, and WebP images are allowed.");
-      input.value = "";
+    if (
+      files.some(
+        (file) =>
+          !["image/jpeg", "image/png", "image/webp"].includes(file.type),
+      )
+    ) {
+      setModalMessage("Only JPG, PNG and WebP images are allowed.");
       return;
     }
 
-    const oversizedFile = files.find((file) => file.size > 5 * 1024 * 1024);
-
-    if (oversizedFile) {
-      setErrorMessage("Each image must be 5MB or smaller.");
-      input.value = "";
+    if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+      setModalMessage("Each image must be 5MB or smaller.");
       return;
     }
 
-    setErrorMessage("");
     setSelectedImages((current) => [...current, ...files]);
-    input.value = "";
   };
 
-  const removeSelectedImage = (indexToRemove: number) => {
-    setSelectedImages((current) =>
-      current.filter((_, index) => index !== indexToRemove),
-    );
-  };
+  const addItem = (
+    value: string,
+    current: string[],
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
+    clear: React.Dispatch<React.SetStateAction<string>>,
+  ) => {
+    const trimmed = value.trim();
 
-  const addColor = () => {
-    const color = colorInput.trim();
+    if (!trimmed) return;
 
-    if (!color) return;
-
-    const alreadyExists = colors.some(
-      (existingColor) => existingColor.toLowerCase() === color.toLowerCase(),
-    );
-
-    if (alreadyExists) {
-      setColorInput("");
-      return;
+    if (!current.some((item) => item.toLowerCase() === trimmed.toLowerCase())) {
+      setter((items) => [...items, trimmed]);
     }
 
-    setColors((current) => [...current, color]);
-    setColorInput("");
+    clear("");
   };
 
-  const removeColor = (colorToRemove: string) => {
-    setColors((current) => current.filter((color) => color !== colorToRemove));
-  };
-
-  const handleColorKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      addColor();
+  const handleKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>,
+    add: () => void,
+  ) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      add();
     }
   };
 
-  const addSize = () => {
-    const size = sizeInput.trim();
-
-    if (!size) return;
-
-    const alreadyExists = sizes.some(
-      (existingSize) => existingSize.toLowerCase() === size.toLowerCase(),
-    );
-
-    if (alreadyExists) {
-      setSizeInput("");
-      return;
-    }
-
-    setSizes((current) => [...current, size]);
-    setSizeInput("");
-  };
-
-  const removeSize = (sizeToRemove: string) => {
-    setSizes((current) => current.filter((size) => size !== sizeToRemove));
-  };
-
-  const handleSizeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      addSize();
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMessage("");
-
+  const validateForm = () => {
     if (
       !form.title.trim() ||
       !form.description.trim() ||
       !form.price ||
       !form.stock
     ) {
-      setErrorMessage("Please fill in all required fields.");
-      return;
+      return "Please complete all required fields.";
     }
 
-    if (!selectedSubcategoryId || !form.categoryId) {
-      setErrorMessage("Please select a subcategory for your product.");
-      return;
+    if (!selectedSubcategoryId) {
+      return "Please select a subcategory.";
     }
 
-    if (Number(form.price) < 0 || !Number.isFinite(Number(form.price))) {
-      setErrorMessage("Please enter a valid product price.");
-      return;
+    if (!Number.isFinite(Number(form.price)) || Number(form.price) < 0) {
+      return "Enter a valid product price.";
     }
 
     if (!Number.isInteger(Number(form.stock)) || Number(form.stock) < 0) {
-      setErrorMessage("Stock quantity must be a non-negative whole number.");
-      return;
+      return "Enter a valid stock quantity.";
     }
 
     if (selectedImages.length === 0) {
-      setErrorMessage("Please upload at least one product image.");
+      return "Upload at least one product image.";
+    }
+
+    return null;
+  };
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const validationError = validateForm();
+
+    if (validationError) {
+      setModalMessage(validationError);
       return;
     }
 
+    const product = {
+      title: form.title.trim(),
+      description: form.description.trim(),
+      price: Number(form.price),
+      categoryId: Number(form.categoryId),
+      stock: Number(form.stock),
+      colors,
+      gender: (form.gender || null) as ProductGender | null,
+      ageGroup: (form.ageGroup || null) as ProductAgeGroup | null,
+      brand: form.brand.trim() || null,
+      sizes,
+      material: form.material.trim() || null,
+      condition: (form.condition || null) as ProductCondition | null,
+    };
+
     try {
-      setLoading(true);
-
-      const uploadResponse =
-        await uploadProductImagesForCreation(selectedImages);
-
-      const uploadedImages = Array.isArray(uploadResponse)
-        ? uploadResponse
-        : uploadResponse?.images;
-
-      if (!Array.isArray(uploadedImages) || uploadedImages.length === 0) {
-        throw new Error(
-          "Image upload completed, but no image data was returned.",
-        );
-      }
-
-      const images = uploadedImages
-        .map((image: any) => {
-          if (typeof image === "string") {
-            return {
-              url: image,
-              publicId: null,
-            };
-          }
-
-          const url =
-            image?.url ||
-            image?.secure_url ||
-            image?.secureUrl ||
-            image?.imageUrl;
-
-          return {
-            url,
-            publicId: image?.publicId || image?.public_id || null,
-          };
-        })
-        .filter(
-          (image: { url?: string | null }) =>
-            typeof image.url === "string" && image.url.trim() !== "",
-        );
-
-      if (images.length === 0) {
-        throw new Error(
-          "The upload endpoint returned image data, but no valid image URL was found.",
-        );
-      }
-
-      const productPayload = {
-        title: form.title.trim(),
-        description: form.description.trim(),
-        price: Number(form.price),
-        categoryId: Number(form.categoryId),
-        stock: Number(form.stock),
-        colors,
-        imageUrl: images[0].url,
-        images,
-
-        gender: (form.gender || null) as ProductGender | null,
-        ageGroup: (form.ageGroup || null) as ProductAgeGroup | null,
-        brand: form.brand.trim() || null,
-        sizes,
-        material: form.material.trim() || null,
-        condition: (form.condition || null) as ProductCondition | null,
-      };
-
-      await createProduct(productPayload);
+      await createMutation.mutateAsync({
+        product: product as Omit<CreateProductData, "imageUrl" | "images">,
+        images: selectedImages,
+      });
 
       router.push("/dashboard/seller/products");
     } catch (error) {
-      console.error("Failed to create product:", error);
-
-      setErrorMessage(
+      setModalMessage(
         error instanceof Error
           ? error.message
-          : "Failed to create product. Please try again.",
+          : "Unable to create product. Please try again.",
       );
-    } finally {
-      setLoading(false);
     }
   };
 
   return (
     <main className="min-h-screen bg-slate-50 pb-12">
+      {modalMessage && (
+        <Modal
+          message={modalMessage}
+          singleButton
+          onConfirm={() => setModalMessage("")}
+        />
+      )}
+
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SellerHeroCard
           eyebrow="Seller Center"
-          title="Add New Product"
-          description="Showcase your product with clear details, accurate pricing, and quality images."
+          title="Add Product"
+          description="Create a new product listing."
           icon={PackagePlus}
         />
 
-        <form onSubmit={handleSubmit}>
+        <form ref={formRef} onSubmit={handleSubmit}>
           <div className="grid items-start gap-6 lg:grid-cols-[1.3fr_0.85fr]">
             <div className="space-y-6">
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-                <div className="mb-6">
-                  <h2 className="text-base font-bold text-slate-900">
-                    Product Information
-                  </h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Provide the essential details about your product.
-                  </p>
-                </div>
+              {/* Product information */}
+              <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                <h2 className="mb-5 text-base font-bold text-slate-900">
+                  Product Information
+                </h2>
 
                 <div className="space-y-5">
                   <div>
                     <label htmlFor="title" className={labelClass}>
-                      Product title <span className="text-red-500">*</span>
+                      Product title *
                     </label>
 
                     <input
@@ -361,7 +285,7 @@ export default function CreateProductPage() {
                       name="title"
                       value={form.title}
                       onChange={handleChange}
-                      placeholder="e.g. Premium Leather Backpack"
+                      placeholder="Product name"
                       required
                       disabled={loading}
                       className={inputClass}
@@ -370,7 +294,7 @@ export default function CreateProductPage() {
 
                   <div>
                     <label htmlFor="description" className={labelClass}>
-                      Description <span className="text-red-500">*</span>
+                      Description *
                     </label>
 
                     <textarea
@@ -378,8 +302,8 @@ export default function CreateProductPage() {
                       name="description"
                       value={form.description}
                       onChange={handleChange}
-                      rows={6}
-                      placeholder="Describe the product, its features, condition, and other useful details..."
+                      rows={5}
+                      placeholder="Product description"
                       required
                       disabled={loading}
                       className={`${inputClass} resize-y`}
@@ -388,40 +312,34 @@ export default function CreateProductPage() {
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-                <div className="mb-5 flex items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-bold text-slate-900">
-                      Product Images
-                    </h2>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Upload clear images of your product.
-                    </p>
-                  </div>
+              {/* Product images */}
+              <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                <div className="mb-5 flex items-center justify-between">
+                  <h2 className="text-base font-bold text-slate-900">
+                    Product Images
+                  </h2>
 
-                  <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">
+                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
                     {selectedImages.length}/6
                   </span>
                 </div>
 
                 <label
-                  className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40 ${
+                  className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40 ${
                     selectedImages.length >= 6 || loading
                       ? "cursor-not-allowed opacity-60"
-                      : ""
+                      : "cursor-pointer"
                   }`}
                 >
-                  <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100">
-                    <ImagePlus size={25} className="text-emerald-700" />
-                  </div>
+                  <ImagePlus size={28} className="mb-3 text-emerald-700" />
 
-                  <p className="text-sm font-semibold text-slate-800">
-                    Click to upload product images
-                  </p>
+                  <span className="text-sm font-semibold text-slate-700">
+                    Upload images
+                  </span>
 
-                  <p className="mt-1 text-xs leading-5 text-slate-500">
-                    JPG, PNG, or WebP · Maximum 5MB per image
-                  </p>
+                  <span className="mt-1 text-xs text-slate-500">
+                    JPG, PNG or WebP · 5MB maximum
+                  </span>
 
                   <input
                     type="file"
@@ -434,59 +352,53 @@ export default function CreateProductPage() {
                 </label>
 
                 {imagePreviews.length > 0 && (
-                  <div className="mt-6">
-                    <h3 className="mb-3 text-sm font-semibold text-slate-700">
-                      Image previews
-                    </h3>
+                  <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {imagePreviews.map((preview, index) => (
+                      <div
+                        key={preview}
+                        className="group relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                      >
+                        <Image
+                          src={preview}
+                          alt={`Product image ${index + 1}`}
+                          fill
+                          unoptimized
+                          sizes="(max-width: 640px) 45vw, 180px"
+                          className="object-contain p-2"
+                        />
 
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      {imagePreviews.map((preview, index) => (
-                        <div
-                          key={`${preview}-${index}`}
-                          className="group relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                        {index === 0 && (
+                          <span className="absolute bottom-2 left-2 rounded-md bg-emerald-700 px-2 py-1 text-[10px] font-semibold text-white">
+                            Primary
+                          </span>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedImages((current) =>
+                              current.filter((_, i) => i !== index),
+                            )
+                          }
+                          disabled={loading}
+                          aria-label={`Remove image ${index + 1}`}
+                          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm hover:text-red-600 disabled:opacity-50"
                         >
-                          <Image
-                            src={preview}
-                            alt={`Product image ${index + 1}`}
-                            fill
-                            unoptimized
-                            sizes="(max-width: 640px) 45vw, 180px"
-                            className="object-contain p-2"
-                          />
-
-                          {index === 0 && (
-                            <span className="absolute bottom-2 left-2 rounded-md bg-emerald-700 px-2 py-1 text-[10px] font-semibold text-white">
-                              Primary image
-                            </span>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => removeSelectedImage(index)}
-                            disabled={loading}
-                            aria-label={`Remove image ${index + 1}`}
-                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            <X size={15} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
+                          <X size={15} />
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </section>
             </div>
 
             <div className="space-y-6">
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-                <div className="mb-5">
-                  <h2 className="text-base font-bold text-slate-900">
-                    Pricing & Inventory
-                  </h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Set your selling price and available stock.
-                  </p>
-                </div>
+              {/* Pricing and inventory */}
+              <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                <h2 className="mb-5 text-base font-bold text-slate-900">
+                  Pricing & Inventory
+                </h2>
 
                 <div className="space-y-5">
                   <div>
@@ -494,8 +406,8 @@ export default function CreateProductPage() {
                       htmlFor="price"
                       className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700"
                     >
-                      <Wallet size={16} className="text-slate-400" />
-                      Price (GH₵) <span className="text-red-500">*</span>
+                      <Wallet size={16} />
+                      Price (GH₵) *
                     </label>
 
                     <input
@@ -504,8 +416,6 @@ export default function CreateProductPage() {
                       type="number"
                       min="0"
                       step="0.01"
-                      inputMode="decimal"
-                      autoComplete="off"
                       value={form.price}
                       onChange={handleChange}
                       placeholder="0.00"
@@ -520,21 +430,19 @@ export default function CreateProductPage() {
                       htmlFor="stock"
                       className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700"
                     >
-                      <Boxes size={16} className="text-slate-400" />
-                      Stock quantity <span className="text-red-500">*</span>
+                      <Boxes size={16} />
+                      Stock quantity *
                     </label>
 
                     <input
                       id="stock"
                       name="stock"
                       type="number"
-                      inputMode="numeric"
-                      autoComplete="off"
                       min="0"
                       step="1"
                       value={form.stock}
                       onChange={handleChange}
-                      placeholder="e.g. 20"
+                      placeholder="0"
                       required
                       disabled={loading}
                       className={inputClass}
@@ -543,21 +451,17 @@ export default function CreateProductPage() {
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-                <div className="mb-5">
-                  <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                    <Tag size={18} className="text-slate-500" />
-                    Product Category
-                  </h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Choose where your product belongs.
-                  </p>
-                </div>
+              {/* Category */}
+              <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                <h2 className="mb-5 flex items-center gap-2 text-base font-bold text-slate-900">
+                  <Tag size={18} />
+                  Product Category
+                </h2>
 
                 <div className="space-y-5">
                   <div>
                     <label htmlFor="mainCategory" className={labelClass}>
-                      Main category <span className="text-red-500">*</span>
+                      Main category *
                     </label>
 
                     <select
@@ -571,9 +475,7 @@ export default function CreateProductPage() {
                       className={inputClass}
                     >
                       <option value="">
-                        {loadingCategories
-                          ? "Loading categories..."
-                          : "Select main category"}
+                        {loadingCategories ? "Loading..." : "Select category"}
                       </option>
 
                       {mainCategories.map((category) => (
@@ -587,7 +489,7 @@ export default function CreateProductPage() {
                   {selectedMainCategoryId && (
                     <div>
                       <label htmlFor="subcategoryId" className={labelClass}>
-                        Subcategory <span className="text-red-500">*</span>
+                        Subcategory *
                       </label>
 
                       <select
@@ -607,11 +509,7 @@ export default function CreateProductPage() {
                         required
                         className={inputClass}
                       >
-                        <option value="">
-                          {availableSubcategories.length > 0
-                            ? "Select subcategory"
-                            : "No subcategories available"}
-                        </option>
+                        <option value="">Select subcategory</option>
 
                         {availableSubcategories.map((subcategory) => (
                           <option
@@ -624,38 +522,18 @@ export default function CreateProductPage() {
                       </select>
                     </div>
                   )}
-
-                  {!selectedMainCategoryId && (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-xs leading-5 text-amber-700">
-                      Select a main category to reveal its available
-                      subcategories.
-                    </div>
-                  )}
-
-                  {selectedMainCategoryId &&
-                    availableSubcategories.length === 0 && (
-                      <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-xs leading-5 text-amber-700">
-                        This category currently has no subcategories. Please
-                        select another category.
-                      </div>
-                    )}
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-                <div className="mb-5">
-                  <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                    <SlidersHorizontal size={18} className="text-slate-500" />
-                    Product Attributes
-                    <span className="text-xs font-medium text-slate-400">
-                      (Optional)
-                    </span>
-                  </h2>
-
-                  <p className="mt-1 text-sm text-slate-500">
-                    Add extra details to help customers find your product.
-                  </p>
-                </div>
+              {/* Attributes */}
+              <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                <h2 className="mb-5 flex items-center gap-2 text-base font-bold text-slate-900">
+                  <SlidersHorizontal size={18} />
+                  Product Attributes
+                  <span className="text-xs font-normal text-slate-400">
+                    Optional
+                  </span>
+                </h2>
 
                 <div className="space-y-5">
                   <div>
@@ -708,7 +586,7 @@ export default function CreateProductPage() {
                       name="brand"
                       value={form.brand}
                       onChange={handleChange}
-                      placeholder="e.g. Nike, Adidas"
+                      placeholder="Brand"
                       disabled={loading}
                       className={inputClass}
                     />
@@ -724,7 +602,7 @@ export default function CreateProductPage() {
                       name="material"
                       value={form.material}
                       onChange={handleChange}
-                      placeholder="e.g. Leather, Cotton"
+                      placeholder="Material"
                       disabled={loading}
                       className={inputClass}
                     />
@@ -751,36 +629,42 @@ export default function CreateProductPage() {
                     </select>
                   </div>
 
+                  {/* Sizes */}
                   <div>
                     <label htmlFor="sizeInput" className={labelClass}>
                       Available sizes
                     </label>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex gap-2">
                       <input
                         id="sizeInput"
                         value={sizeInput}
-                        onChange={(e) => setSizeInput(e.target.value)}
-                        onKeyDown={handleSizeKeyDown}
-                        placeholder="e.g. S, M, L, XL"
+                        onChange={(event) => setSizeInput(event.target.value)}
+                        onKeyDown={(event) =>
+                          handleKeyDown(event, () =>
+                            addItem(sizeInput, sizes, setSizes, setSizeInput),
+                          )
+                        }
+                        placeholder="e.g. S, M, L"
                         disabled={loading}
                         className={inputClass}
                       />
 
                       <Button
                         type="button"
-                        onClick={addSize}
                         variant="special"
                         disabled={!sizeInput.trim() || loading}
-                        aria-label="Add size"
+                        onClick={() =>
+                          addItem(sizeInput, sizes, setSizes, setSizeInput)
+                        }
                         className="h-11 w-11 shrink-0 p-0"
                       >
                         <Plus size={18} />
                       </Button>
                     </div>
 
-                    {sizes.length > 0 ? (
-                      <div className="mt-4 flex flex-wrap gap-2">
+                    {sizes.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-2">
                         {sizes.map((size) => (
                           <span
                             key={size}
@@ -790,46 +674,45 @@ export default function CreateProductPage() {
 
                             <button
                               type="button"
-                              onClick={() => removeSize(size)}
+                              onClick={() =>
+                                setSizes((current) =>
+                                  current.filter((item) => item !== size),
+                                )
+                              }
                               disabled={loading}
                               aria-label={`Remove size ${size}`}
-                              className="flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-emerald-100 hover:text-red-600 disabled:opacity-50"
+                              className="flex h-6 w-6 items-center justify-center rounded-full hover:text-red-600"
                             >
                               <X size={13} />
                             </button>
                           </span>
                         ))}
                       </div>
-                    ) : (
-                      <p className="mt-3 text-xs text-slate-500">
-                        No sizes added yet.
-                      </p>
                     )}
                   </div>
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-                <div className="mb-5">
-                  <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                    <Palette size={18} className="text-slate-500" />
-                    Available Colors
-                    <span className="text-xs font-medium text-slate-400">
-                      (Optional)
-                    </span>
-                  </h2>
+              {/* Colors */}
+              <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                <h2 className="mb-5 flex items-center gap-2 text-base font-bold text-slate-900">
+                  <Palette size={18} />
+                  Available Colors
+                  <span className="text-xs font-normal text-slate-400">
+                    Optional
+                  </span>
+                </h2>
 
-                  <p className="mt-1 text-sm text-slate-500">
-                    Add the colors customers can choose from.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
+                <div className="flex gap-2">
                   <input
                     id="colorInput"
                     value={colorInput}
-                    onChange={(e) => setColorInput(e.target.value)}
-                    onKeyDown={handleColorKeyDown}
+                    onChange={(event) => setColorInput(event.target.value)}
+                    onKeyDown={(event) =>
+                      handleKeyDown(event, () =>
+                        addItem(colorInput, colors, setColors, setColorInput),
+                      )
+                    }
                     placeholder="e.g. Black, White"
                     disabled={loading}
                     className={inputClass}
@@ -837,18 +720,19 @@ export default function CreateProductPage() {
 
                   <Button
                     type="button"
-                    onClick={addColor}
                     variant="special"
                     disabled={!colorInput.trim() || loading}
-                    aria-label="Add color"
+                    onClick={() =>
+                      addItem(colorInput, colors, setColors, setColorInput)
+                    }
                     className="h-11 w-11 shrink-0 p-0"
                   >
                     <Plus size={18} />
                   </Button>
                 </div>
 
-                {colors.length > 0 ? (
-                  <div className="mt-4 flex flex-wrap gap-2">
+                {colors.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
                     {colors.map((color) => (
                       <span
                         key={color}
@@ -858,43 +742,32 @@ export default function CreateProductPage() {
 
                         <button
                           type="button"
-                          onClick={() => removeColor(color)}
+                          onClick={() =>
+                            setColors((current) =>
+                              current.filter((item) => item !== color),
+                            )
+                          }
                           disabled={loading}
                           aria-label={`Remove ${color}`}
-                          className="flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-emerald-100 hover:text-red-600 disabled:opacity-50"
+                          className="flex h-6 w-6 items-center justify-center rounded-full hover:text-red-600"
                         >
                           <X size={13} />
                         </button>
                       </span>
                     ))}
                   </div>
-                ) : (
-                  <p className="mt-3 text-xs text-slate-500">
-                    No colors added yet.
-                  </p>
                 )}
               </section>
             </div>
           </div>
 
-          {errorMessage && (
-            <div
-              role="alert"
-              className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
-            >
-              {errorMessage}
-            </div>
-          )}
-
           <div className="mt-6">
             <SaveChangesCard
-              title="Ready to publish your product?"
-              description="Review your product details before publishing. Your product will be submitted for admin approval."
+              title="Publish Product"
+              description="Your product will be submitted for admin approval."
               primaryLabel="Publish Product"
               loadingLabel="Publishing..."
-              onPrimaryAction={() =>
-                document.querySelector("form")?.requestSubmit()
-              }
+              onPrimaryAction={() => formRef.current?.requestSubmit()}
               onCancel={() => router.back()}
               loading={loading}
               disabled={loadingCategories || loading}

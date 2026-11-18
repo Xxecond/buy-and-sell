@@ -1,5 +1,7 @@
 import api from "@/lib/api";
-import { AxiosError } from "axios";
+import { isAxiosError } from "axios";
+
+// Types
 
 export interface AdminStats {
   totalUsers: number;
@@ -46,11 +48,11 @@ export interface AdminReportData {
   summary: AdminReportSummary;
   dailyRevenue: DailyReportPoint[];
   categoryBreakdown: CategoryReportPoint[];
-  topSellers: Array<{
+  topSellers: {
     name: string;
     revenue: number;
     orders: number;
-  }>;
+  }[];
 }
 
 export interface AdminSettings {
@@ -66,83 +68,73 @@ export interface AdminSettings {
   maintenanceMode: boolean;
 }
 
+// Error handling
+
+const handleAdminError = (error: unknown, fallback: string): never => {
+  console.error(fallback, error);
+
+  if (isAxiosError(error)) {
+    throw new Error(error.response?.data?.message || fallback);
+  }
+
+  if (error instanceof Error) {
+    throw error;
+  }
+
+  throw new Error(fallback);
+};
+
+// Networking
+
 export const getAdminStats = async (): Promise<AdminStats> => {
   try {
-    const response = await api.get("/api/admin/stats");
+    const { data } = await api.get("/api/admin/stats");
 
-    return response.data?.stats ?? response.data;
-  } catch (error: unknown) {
-    console.error("Get admin stats error:", error);
-
-    if (error instanceof AxiosError) {
-      throw error.response?.data?.message || "Failed to load admin statistics";
-    }
-
-    throw new Error("Failed to load admin statistics");
+    return data?.stats ?? data;
+  } catch (error) {
+    return handleAdminError(error, "Failed to load admin statistics.");
   }
 };
 
 export const getAdminOrders = async () => {
   try {
-    const response = await api.get("/api/admin/orders");
+    const { data } = await api.get("/api/admin/orders");
 
-    const data = response.data;
     return Array.isArray(data) ? data : (data?.orders ?? []);
-  } catch (error: unknown) {
-    console.error("Get admin orders error:", error);
-
-    if (error instanceof AxiosError) {
-      throw error.response?.data?.message || "Failed to load admin orders";
-    }
-
-    throw new Error("Failed to load admin orders");
+  } catch (error) {
+    return handleAdminError(error, "Failed to load admin orders.");
   }
 };
 
 export const getAdminPayments = async (): Promise<AdminPayment[]> => {
   try {
-    const response = await api.get("/api/admin/payments");
-    const data = response.data;
+    const { data } = await api.get("/api/admin/payments");
 
     return Array.isArray(data) ? data : (data?.payments ?? []);
-  } catch (error: unknown) {
-    console.error("Get admin payments error:", error);
-
-    if (error instanceof AxiosError) {
-      throw error.response?.data?.message || "Failed to load admin payments";
-    }
-
-    throw new Error("Failed to load admin payments");
+  } catch (error) {
+    return handleAdminError(error, "Failed to load admin payments.");
   }
 };
 
 export const getAdminReports = async (): Promise<AdminReportData> => {
   try {
-    const response = await api.get("/api/admin/reports");
-    return response.data?.report ?? response.data;
-  } catch (error: unknown) {
-    console.error("Get admin reports error:", error);
+    const { data } = await api.get("/api/admin/reports");
 
-    if (error instanceof AxiosError) {
-      throw error.response?.data?.message || "Failed to load admin reports";
-    }
-
-    throw new Error("Failed to load admin reports");
+    return data?.report ?? data;
+  } catch (error) {
+    return handleAdminError(error, "Failed to load admin reports.");
   }
 };
 
+// Settings
+
 export const getAdminSettings = async (): Promise<AdminSettings> => {
   try {
-    const response = await api.get("/api/admin/settings");
-    return response.data?.settings ?? response.data;
-  } catch (error: unknown) {
-    console.error("Get admin settings error:", error);
+    const { data } = await api.get("/api/admin/settings");
 
-    if (error instanceof AxiosError) {
-      throw error.response?.data?.message || "Failed to load admin settings";
-    }
-
-    throw new Error("Failed to load admin settings");
+    return data?.settings ?? data;
+  } catch (error) {
+    return handleAdminError(error, "Failed to load admin settings.");
   }
 };
 
@@ -150,15 +142,10 @@ export const saveAdminSettings = async (
   settings: Partial<AdminSettings>,
 ): Promise<AdminSettings> => {
   try {
-    const response = await api.put("/api/admin/settings", settings);
-    return response.data?.settings ?? response.data ?? (settings as AdminSettings);
-  } catch (error: unknown) {
-    console.error("Save admin settings error:", error);
+    const { data } = await api.put("/api/admin/settings", settings);
 
-    if (error instanceof AxiosError) {
-      throw error.response?.data?.message || "Failed to save admin settings";
-    }
-
-    throw new Error("Failed to save admin settings");
+    return data?.settings ?? data;
+  } catch (error) {
+    return handleAdminError(error, "Failed to save admin settings.");
   }
 };

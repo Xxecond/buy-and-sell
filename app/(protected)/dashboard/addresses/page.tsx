@@ -1,9 +1,6 @@
 "use client";
-
 import { useState, type FormEvent } from "react";
-
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
 import {
   MapPin,
   Home,
@@ -16,14 +13,12 @@ import {
   Loader2,
   ChevronRight,
   AlertCircle,
-  Settings,
   ArrowLeft,
 } from "lucide-react";
-
+import Link from "next/link";
 import PageHeaderCard from "@/components/cards/HeroCard";
-
+import Modal from "@/components/ui/Modal";
 import { queryKeys } from "@/lib/react-query/queryKeys";
-
 import {
   getProfileAddresses,
   createProfileAddress,
@@ -32,18 +27,13 @@ import {
   deleteProfileAddress,
   type ProfileAddress,
 } from "@/features/profile/services/profile";
-
 import type {
   AddressPayload,
   AddressUpdatePayload,
 } from "@/features/auth/types";
-
-import Link from "next/link";
-
 // ============================================================
 // TYPES
 // ============================================================
-
 type AddressFormState = {
   label: string;
   recipientName: string;
@@ -55,7 +45,6 @@ type AddressFormState = {
   postalCode: string;
   country: string;
 };
-
 const initialAddressForm: AddressFormState = {
   label: "Home",
   recipientName: "",
@@ -67,29 +56,23 @@ const initialAddressForm: AddressFormState = {
   postalCode: "",
   country: "Ghana",
 };
-
 // ============================================================
 // HELPERS
 // ============================================================
-
 const getAddressIcon = (label: string) => {
   switch (label.toLowerCase()) {
     case "home":
       return Home;
-
     case "office":
     case "work":
       return BriefcaseBusiness;
-
     default:
       return MapPin;
   }
 };
-
 // ============================================================
-// COMPONENTS
+// FORM INPUT
 // ============================================================
-
 function FormInput({
   label,
   value,
@@ -111,7 +94,6 @@ function FormInput({
         {label}
         {required && <span className="ml-1 text-rose-500">*</span>}
       </span>
-
       <input
         type={type}
         value={value}
@@ -123,24 +105,20 @@ function FormInput({
     </label>
   );
 }
-
 // ============================================================
 // MAIN PAGE
 // ============================================================
-
 export default function AddressesPage() {
   const queryClient = useQueryClient();
-
   const [addressModalOpen, setAddressModalOpen] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
   const [addressForm, setAddressForm] =
     useState<AddressFormState>(initialAddressForm);
-  const [errorMessage, setErrorMessage] = useState("");
-
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [modalMessage, setModalMessage] = useState("");
   // ----------------------------------------------------------
   // QUERY
   // ----------------------------------------------------------
-
   const {
     data: addresses = [],
     isLoading: addressesLoading,
@@ -151,34 +129,25 @@ export default function AddressesPage() {
     queryFn: getProfileAddresses,
     staleTime: 1000 * 60 * 5,
   });
-
-  // ----------------------------------------------------------
-  // HELPERS
-  // ----------------------------------------------------------
-
-  const refreshAddresses = async () => {
-    await queryClient.invalidateQueries({
+  const refreshAddresses = () =>
+    queryClient.invalidateQueries({
       queryKey: queryKeys.profile.addresses,
     });
-  };
-
-  function closeAddressModal() {
+  // ----------------------------------------------------------
+  // FORM HELPERS
+  // ----------------------------------------------------------
+  const closeAddressModal = () => {
     setAddressModalOpen(false);
     setEditingAddressId(null);
     setAddressForm(initialAddressForm);
-    setErrorMessage("");
-  }
-
+  };
   const openCreateAddress = () => {
     setEditingAddressId(null);
     setAddressForm(initialAddressForm);
-    setErrorMessage("");
     setAddressModalOpen(true);
   };
-
   const openEditAddress = (address: ProfileAddress) => {
     setEditingAddressId(address.id);
-
     setAddressForm({
       label: address.label || "Home",
       recipientName: address.recipientName || "",
@@ -190,88 +159,73 @@ export default function AddressesPage() {
       postalCode: address.postalCode || "",
       country: address.country || "Ghana",
     });
-
-    setErrorMessage("");
     setAddressModalOpen(true);
   };
-
   const updateFormField = (field: keyof AddressFormState, value: string) => {
     setAddressForm((previous) => ({
       ...previous,
       [field]: value,
     }));
   };
-
+  // ----------------------------------------------------------
+  // MUTATION FEEDBACK
+  // ----------------------------------------------------------
+  const handleMutationError = (error: Error) => {
+    setConfirmDeleteId(null);
+    setModalMessage(error.message || "Something went wrong. Please try again.");
+  };
   // ----------------------------------------------------------
   // CREATE ADDRESS
   // ----------------------------------------------------------
-
   const createAddressMutation = useMutation({
     mutationFn: createProfileAddress,
-
     onSuccess: async () => {
       closeAddressModal();
       await refreshAddresses();
+      setModalMessage("Address added successfully.");
     },
-
-    onError: (error: Error) => {
-      setErrorMessage(error.message || "Unable to save this address.");
-    },
+    onError: handleMutationError,
   });
-
   // ----------------------------------------------------------
   // UPDATE ADDRESS
   // ----------------------------------------------------------
-
   const updateAddressMutation = useMutation({
     mutationFn: updateProfileAddress,
-
     onSuccess: async () => {
       closeAddressModal();
       await refreshAddresses();
+      setModalMessage("Address updated successfully.");
     },
-
-    onError: (error: Error) => {
-      setErrorMessage(error.message || "Unable to update this address.");
-    },
+    onError: handleMutationError,
   });
-
   // ----------------------------------------------------------
   // SET DEFAULT ADDRESS
   // ----------------------------------------------------------
-
   const defaultAddressMutation = useMutation({
     mutationFn: setDefaultProfileAddress,
-
-    onSuccess: refreshAddresses,
-
-    onError: (error: Error) => {
-      setErrorMessage(error.message || "Unable to update the default address.");
+    onSuccess: async () => {
+      await refreshAddresses();
+      setModalMessage("Default address updated.");
     },
+    onError: handleMutationError,
   });
-
   // ----------------------------------------------------------
   // DELETE ADDRESS
   // ----------------------------------------------------------
-
   const deleteAddressMutation = useMutation({
     mutationFn: deleteProfileAddress,
-
-    onSuccess: refreshAddresses,
-
-    onError: (error: Error) => {
-      setErrorMessage(error.message || "Unable to delete this address.");
+    onSuccess: async () => {
+      setConfirmDeleteId(null);
+      await refreshAddresses();
+      setModalMessage("Address deleted successfully.");
     },
+    onError: handleMutationError,
   });
-
   // ----------------------------------------------------------
   // FORM SUBMISSION
   // ----------------------------------------------------------
-
   const handleAddressSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setErrorMessage("");
-
     const payload: AddressPayload = {
       label: addressForm.label.trim() || "Home",
       recipientName: addressForm.recipientName.trim(),
@@ -283,50 +237,31 @@ export default function AddressesPage() {
       postalCode: addressForm.postalCode.trim() || null,
       country: addressForm.country.trim() || "Ghana",
     };
-
     if (editingAddressId !== null) {
       const updatePayload: AddressUpdatePayload = payload;
-
       updateAddressMutation.mutate({
         addressId: editingAddressId,
         payload: updatePayload,
       });
-
       return;
     }
-
     createAddressMutation.mutate({
       ...payload,
       isDefault: addresses.length === 0,
     });
   };
-
-  const handleDeleteAddress = (addressId: number) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this address?",
-    );
-
-    if (!confirmed) return;
-
-    setErrorMessage("");
-    deleteAddressMutation.mutate(addressId);
-  };
-
   const isAddressSaving =
     createAddressMutation.isPending || updateAddressMutation.isPending;
-
   const isAddressActionPending =
     isAddressSaving ||
     deleteAddressMutation.isPending ||
     defaultAddressMutation.isPending;
-
   // ----------------------------------------------------------
   // PAGE
   // ----------------------------------------------------------
-
   return (
     <main className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-7xl px-5 py-7 sm:py-10 lg:px-8 lg:py-12">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <Link
           href="/dashboard"
           className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-emerald-700"
@@ -334,65 +269,28 @@ export default function AddressesPage() {
           <ArrowLeft size={16} />
           Back to Dashboard
         </Link>
-
         <PageHeaderCard
           eyebrow="My Account"
           title="My Addresses"
           description="Manage your saved delivery addresses."
-          icon={<Settings size={29} />}
+          icon={<MapPin size={29} />}
           gradient="from-emerald-50 via-white to-teal-50"
           iconBackground="bg-white/80"
           iconColor="text-emerald-700"
           className="mb-8 p-6 sm:p-8 lg:p-10"
         />
-
-        {/* ERROR MESSAGE */}
-
-        {errorMessage && (
-          <div className="mb-6 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-            <AlertCircle size={18} className="mt-0.5 shrink-0" />
-
-            <p className="flex-1">{errorMessage}</p>
-
-            <button
-              type="button"
-              onClick={() => setErrorMessage("")}
-              aria-label="Dismiss error"
-              className="shrink-0 transition hover:text-rose-900"
-            >
-              <X size={17} />
-            </button>
-          </div>
-        )}
-
+        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <button
+            type="button"
+            onClick={openCreateAddress}
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
+          >
+            <Plus size={17} />
+            Add address
+          </button>
+        </div>
         {/* ADDRESS SECTION */}
-
-        <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 p-5 sm:p-7">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                Shipping Preferences
-              </p>
-
-              <h2 className="mt-1 text-xl font-black text-slate-900 sm:text-2xl">
-                Delivery Addresses
-              </h2>
-
-              <p className="mt-1 text-sm text-slate-500">
-                Your saved locations for receiving orders.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={openCreateAddress}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
-            >
-              <Plus size={17} />
-              Add address
-            </button>
-          </div>
-
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="p-5 sm:p-7">
             {addressesLoading ? (
               <div className="grid gap-4 md:grid-cols-2">
@@ -406,11 +304,9 @@ export default function AddressesPage() {
             ) : addressesError ? (
               <div className="rounded-xl border border-rose-100 bg-rose-50 p-6 text-center">
                 <AlertCircle size={25} className="mx-auto text-rose-500" />
-
                 <p className="mt-3 text-sm font-semibold text-rose-700">
                   Unable to load your delivery addresses.
                 </p>
-
                 <button
                   type="button"
                   onClick={() => refetchAddresses()}
@@ -424,16 +320,9 @@ export default function AddressesPage() {
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50">
                   <MapPin size={28} className="text-emerald-700" />
                 </div>
-
                 <h3 className="mt-5 text-lg font-bold text-slate-900">
                   No delivery addresses yet
                 </h3>
-
-                <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">
-                  Add a delivery address to make your checkout experience faster
-                  and easier.
-                </p>
-
                 <button
                   type="button"
                   onClick={openCreateAddress}
@@ -447,7 +336,6 @@ export default function AddressesPage() {
               <div className="grid gap-4 md:grid-cols-2">
                 {addresses.map((address) => {
                   const AddressIcon = getAddressIcon(address.label);
-
                   return (
                     <div
                       key={address.id}
@@ -462,18 +350,15 @@ export default function AddressesPage() {
                           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
                             <AddressIcon size={20} />
                           </div>
-
                           <div className="min-w-0">
                             <h3 className="font-bold text-slate-900">
                               {address.label}
                             </h3>
-
                             <p className="mt-0.5 truncate text-xs text-slate-500">
                               {address.recipientName}
                             </p>
                           </div>
                         </div>
-
                         {address.isDefault && (
                           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
                             <Check size={12} />
@@ -481,25 +366,18 @@ export default function AddressesPage() {
                           </span>
                         )}
                       </div>
-
                       <div className="mt-5 space-y-1.5 text-sm text-slate-600">
                         <p>{address.addressLine1}</p>
-
                         {address.addressLine2 && <p>{address.addressLine2}</p>}
-
                         <p>
                           {address.city}, {address.region}
                         </p>
-
                         {address.postalCode && <p>{address.postalCode}</p>}
-
                         <p>{address.country || "Ghana"}</p>
-
                         <p className="pt-1 font-semibold text-slate-800">
                           {address.phone}
                         </p>
                       </div>
-
                       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                         <div className="flex items-center gap-4">
                           <button
@@ -511,10 +389,9 @@ export default function AddressesPage() {
                             <Pencil size={14} />
                             Edit
                           </button>
-
                           <button
                             type="button"
-                            onClick={() => handleDeleteAddress(address.id)}
+                            onClick={() => setConfirmDeleteId(address.id)}
                             disabled={isAddressActionPending}
                             className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 transition hover:text-rose-700 disabled:opacity-50"
                           >
@@ -522,7 +399,6 @@ export default function AddressesPage() {
                             Delete
                           </button>
                         </div>
-
                         {!address.isDefault && (
                           <button
                             type="button"
@@ -544,9 +420,7 @@ export default function AddressesPage() {
             )}
           </div>
         </section>
-
         {/* ADDRESS MODAL */}
-
         {addressModalOpen && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm"
@@ -567,7 +441,6 @@ export default function AddressesPage() {
                   <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
                     Delivery Details
                   </p>
-
                   <h2
                     id="address-modal-title"
                     className="mt-1 text-xl font-black text-slate-900"
@@ -576,12 +449,10 @@ export default function AddressesPage() {
                       ? "Edit delivery address"
                       : "Add delivery address"}
                   </h2>
-
                   <p className="mt-1 text-sm text-slate-500">
                     Enter the information for this delivery location.
                   </p>
                 </div>
-
                 <button
                   type="button"
                   onClick={closeAddressModal}
@@ -592,18 +463,17 @@ export default function AddressesPage() {
                   <X size={20} />
                 </button>
               </div>
-
               <form onSubmit={handleAddressSubmit} className="space-y-5">
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-slate-700">
                     Address label
                   </label>
-
                   <select
                     value={addressForm.label}
                     onChange={(event) =>
                       updateFormField("label", event.target.value)
                     }
+                    disabled={isAddressSaving}
                     className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50"
                   >
                     <option value="Home">Home</option>
@@ -611,7 +481,6 @@ export default function AddressesPage() {
                     <option value="Other">Other</option>
                   </select>
                 </div>
-
                 <div className="grid gap-5 sm:grid-cols-2">
                   <FormInput
                     label="Recipient name"
@@ -622,7 +491,6 @@ export default function AddressesPage() {
                     placeholder="Full name"
                     required
                   />
-
                   <FormInput
                     label="Phone number"
                     value={addressForm.phone}
@@ -632,7 +500,6 @@ export default function AddressesPage() {
                     required
                   />
                 </div>
-
                 <FormInput
                   label="Address line 1"
                   value={addressForm.addressLine1}
@@ -640,14 +507,12 @@ export default function AddressesPage() {
                   placeholder="House number, street name or landmark"
                   required
                 />
-
                 <FormInput
                   label="Address line 2 (optional)"
                   value={addressForm.addressLine2}
                   onChange={(value) => updateFormField("addressLine2", value)}
                   placeholder="Apartment, floor, additional directions"
                 />
-
                 <div className="grid gap-5 sm:grid-cols-2">
                   <FormInput
                     label="City"
@@ -656,7 +521,6 @@ export default function AddressesPage() {
                     placeholder="e.g. Accra"
                     required
                   />
-
                   <FormInput
                     label="Region"
                     value={addressForm.region}
@@ -665,7 +529,6 @@ export default function AddressesPage() {
                     required
                   />
                 </div>
-
                 <div className="grid gap-5 sm:grid-cols-2">
                   <FormInput
                     label="Postal code (optional)"
@@ -673,7 +536,6 @@ export default function AddressesPage() {
                     onChange={(value) => updateFormField("postalCode", value)}
                     placeholder="Postal code"
                   />
-
                   <FormInput
                     label="Country"
                     value={addressForm.country}
@@ -682,7 +544,6 @@ export default function AddressesPage() {
                     required
                   />
                 </div>
-
                 <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
                   <button
                     type="button"
@@ -692,7 +553,6 @@ export default function AddressesPage() {
                   >
                     Cancel
                   </button>
-
                   <button
                     type="submit"
                     disabled={isAddressSaving}
@@ -701,7 +561,6 @@ export default function AddressesPage() {
                     {isAddressSaving && (
                       <Loader2 size={16} className="animate-spin" />
                     )}
-
                     {editingAddressId !== null
                       ? "Save changes"
                       : "Save address"}
@@ -710,6 +569,23 @@ export default function AddressesPage() {
               </form>
             </div>
           </div>
+        )}
+        {/* DELETE CONFIRMATION */}
+        {confirmDeleteId !== null && (
+          <Modal
+            message="Are you sure you want to delete this address?"
+            onConfirm={() => deleteAddressMutation.mutate(confirmDeleteId)}
+            singleButton={false}
+            onCancel={() => setConfirmDeleteId(null)}
+          />
+        )}
+        {/* FEEDBACK */}
+        {modalMessage && (
+          <Modal
+            message={modalMessage}
+            singleButton
+            onConfirm={() => setModalMessage("")}
+          />
         )}
       </div>
     </main>

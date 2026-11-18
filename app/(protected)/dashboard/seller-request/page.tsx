@@ -137,10 +137,11 @@ export default function SellerRequestPage() {
 
               <Link
                 href="/dashboard/seller"
-                className="mt-7 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 hover:shadow-md"
               >
+                <Button variant="special" className="mt-7 max-w-sm">
                 Go to Seller Dashboard
                 <ArrowRight size={17} />
+                </Button>
               </Link>
             </div>
           </section>

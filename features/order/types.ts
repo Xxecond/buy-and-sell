@@ -11,6 +11,8 @@ export type OrderItemStatus =
   | "DELIVERED"
   | "CANCELLED";
 
+export type PaymentStatus = "PENDING" | "PAID" | "FAILED";
+
 export type CreateOrderData = {
   items: {
     productId: number;
@@ -31,7 +33,6 @@ export type CreateOrderData = {
   };
 
   paymentMethod: PaymentMethod;
-
   totalAmount: number;
   shippingFee: number;
 };
@@ -49,6 +50,9 @@ export type OrderProduct = {
   id: number;
   title: string;
   imageUrl: string;
+  seller?: {
+    name: string;
+  };
 };
 
 export type OrderItem = {
@@ -62,7 +66,6 @@ export type OrderItem = {
 
 export type Order = {
   id: number;
-
   buyerId: number;
 
   recipientName: string;
@@ -75,7 +78,7 @@ export type Order = {
   shippingFee: number | string;
 
   paymentMethod: PaymentMethod;
-  paymentStatus: "PENDING" | "PAID" | "FAILED";
+  paymentStatus: PaymentStatus;
 
   status: OrderItemStatus;
 
@@ -83,4 +86,12 @@ export type Order = {
   updatedAt: string;
 
   items: OrderItem[];
+};
+
+export type AdminOrder = Order & {
+  buyer: {
+    id: number;
+    name: string;
+    email?: string;
+  };
 };
