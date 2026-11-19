@@ -129,6 +129,8 @@ export default function AdminSellersPage() {
         try {
           await updateSellerRequest(id, status);
 
+          await refresh();
+
           setModal({
             message: `Seller application ${status.toLowerCase()} successfully.`,
             singleButton: true,

@@ -324,18 +324,14 @@ export default function OrdersPage() {
                   <div className="p-4 sm:p-5">
                     <div className="mb-4 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-3">
                       <div>
-                        <p className="text-xs text-slate-500">
-                          Payment method
-                        </p>
+                        <p className="text-xs text-slate-500">Payment method</p>
                         <p className="mt-1 text-sm font-semibold text-slate-800">
                           {formatPaymentMethod(order.paymentMethod)}
                         </p>
                       </div>
 
                       <div>
-                        <p className="text-xs text-slate-500">
-                          Payment status
-                        </p>
+                        <p className="text-xs text-slate-500">Payment status</p>
                         <p
                           className={`mt-1 text-sm font-semibold ${paymentStatus.className}`}
                         >

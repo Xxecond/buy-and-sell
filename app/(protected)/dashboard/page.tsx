@@ -144,7 +144,7 @@ export default function DashboardPage() {
         <PageHeaderCard
           eyebrow="My Account"
           title={`Welcome back, ${firstName}!`}
-          description="Manage your account and shopping activity."
+          description="Manage your account and orders."
           icon={<LayoutDashboard size={26} />}
           gradient="from-emerald-50 via-white to-teal-50"
           iconBackground="bg-white/80"
@@ -183,31 +183,32 @@ export default function DashboardPage() {
               </div>
             </section>
 
-            {/* Quick Actions */}
-            <section>
-              <h2 className="mb-3 text-lg font-bold text-slate-900">
-                Quick Actions
-              </h2>
-
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {quickActions.map(({ icon: Icon, label, href }) => (
+            <section className="mb-8">
+              <div className="mb-5">
+                <h2 className="mt-1 text-xl font-black text-slate-900 sm:text-2xl">
+                  Quick Actions
+                </h2>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                {quickActions.map(({ icon: Icon, label, href}) => (
                   <Link
                     key={href}
                     href={href}
-                    className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-emerald-200 hover:bg-emerald-50/40"
+                    className="group rounded-2xl border border-slate-100 bg-white p-4 text-center shadow-sm transition duration-200 hover:-translate-y-1 hover:border-emerald-100 hover:shadow-md sm:p-5"
                   >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 group-hover:bg-emerald-100">
-                      <Icon size={18} />
+                    <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 transition group-hover:bg-emerald-100 sm:h-12 sm:w-12">
+                      <Icon
+                        size={21}
+                        className="text-emerald-700 sm:size-[23px]"
+                      />
                     </div>
-
-                    <span className="text-xs font-semibold text-slate-700 sm:text-sm">
+                    <h3 className="mb-1 text-xs font-bold text-slate-800 sm:text-sm">
                       {label}
-                    </span>
+                    </h3>
                   </Link>
                 ))}
               </div>
             </section>
-
             {/* Recent Orders */}
             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="flex items-center justify-between border-b border-slate-100 p-4">
