@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { getImageUrl } from "@/lib/imageUrl";
 import { useCategories } from "@/features/category/hooks/useCategories";
+import { optimizeCloudinaryImage } from "@/lib/cloudinary";
 
 type Category = {
   id: number;
@@ -86,7 +87,7 @@ export default function Categories() {
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100">
                 {category.imageUrl ? (
                   <Image
-                    src={getImageUrl(category.imageUrl)}
+                    src={optimizeCloudinaryImage(getImageUrl(category.imageUrl), 800)}
                     alt={category.name}
                     fill
                     sizes="(max-width: 640px) 50vw, 25vw"

@@ -72,7 +72,7 @@ export default function PromoSection() {
                 </p>
                 <div className="mt-5 flex items-center gap-2 text-sm font-semibold">
                   {isLast ? (
-                    <Button variant="special" className="w-full max-w-[120px]">
+                    <Button variant="special" className="w-full max-w-[130px]">
                       apply now
                       <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                     </Button>

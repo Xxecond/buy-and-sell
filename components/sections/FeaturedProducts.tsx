@@ -10,6 +10,8 @@ import Link from "next/link";
 import { Product } from "@/features/product/types";
 import { useProducts } from "@/features/product/hooks/useProducts";
 import ProductRating from "@/features/review/components/ProductRating";
+import { optimizeCloudinaryImage } from "@/lib/cloudinary";
+
 export default function FeaturedProducts() {
   const { user } = useAuth();
   const { toggleWishlist, isWishlisted } = useWishlist();
@@ -93,7 +95,7 @@ export default function FeaturedProducts() {
                 className="relative block aspect-square overflow-hidden bg-emerald-300"
               >
                 <Image
-                  src={getImageUrl(product.imageUrl)}
+                  src={optimizeCloudinaryImage(getImageUrl(product.imageUrl), 800)}
                   alt={product.title}
                   fill
                   sizes="(max-width: 640px) 50vw, 25vw"

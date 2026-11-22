@@ -1,8 +1,11 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePublicHeroSlides } from "@/features/hero/hooks/useHeroSlides";
+import { optimizeCloudinaryImage } from "@/lib/cloudinary";
+
 export type HeroSlide = {
   id: number;
   backgroundImageUrl: string | null;
@@ -157,12 +160,12 @@ export default function HeroSlider() {
       className="relative w-full overflow-hidden bg-slate-900"
       aria-label="Featured promotions"
     >
-      <div className="relative flex min-h-[360px] aspect-[16/9] w-full items-stretch sm:min-h-[420px]">
+      <div className="relative aspect-[16/9] w-full overflow-hidden">
         {/* Background Image */}
         {backgroundImage && (
           <Image
             key={backgroundImage}
-            src={backgroundImage}
+            src={optimizeCloudinaryImage(backgroundImage, 1920)}
             alt={slide.heading || "Featured promotion"}
             fill
             priority={current === 0}

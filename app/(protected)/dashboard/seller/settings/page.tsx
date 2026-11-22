@@ -99,10 +99,10 @@ export default function SellerSettingsPage() {
   if (isError) {
     return (
       <main className="min-h-full space-y-5">
-      <SellerHeroCard
+        <SellerHeroCard
           icon={Settings}
           eyebrow="Settings"
-          title="Manage your store preferences"
+          title="Store Settings"
           description="Manage your store preferences."
         />
         <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4">
@@ -122,7 +122,7 @@ export default function SellerSettingsPage() {
     <main className="min-h-full space-y-6">
       <SellerHeroCard
         eyebrow="Settings"
-        title="Manage your store preferences"
+        title="Store Settings"
         description="Manage customer purchases and track fulfilment."
         icon={Settings}
         rightContent={

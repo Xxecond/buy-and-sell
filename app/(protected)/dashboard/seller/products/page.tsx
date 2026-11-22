@@ -255,7 +255,7 @@ export default function SellerProductsPage() {
   }
 
   return (
-    <div className="min-w-0 bg-slate-50 px-4 sm:px-6 lg:px-8">
+    <div className="min-w-0 bg-slate-50 ">
       <div className="mx-auto max-w-7xl">
         <SellerHeroCard
           eyebrow="Seller Center"

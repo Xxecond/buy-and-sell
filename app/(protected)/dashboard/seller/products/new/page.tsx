@@ -237,7 +237,26 @@ export default function CreateProductPage() {
         images: selectedImages,
       });
 
-      router.push("/dashboard/seller/products");
+      setForm({
+        title: "",
+        description: "",
+        price: "",
+        categoryId: "",
+        stock: "",
+        gender: "",
+        ageGroup: "",
+        brand: "",
+        material: "",
+        condition: "",
+      });
+
+      setSelectedImages([]);
+      setColors([]);
+      setSizes([]);
+      setSelectedMainCategoryId("");
+      setSelectedSubcategoryId("");
+
+      setModalMessage("Product created successfully.");
     } catch (error) {
       setModalMessage(
         error instanceof Error
@@ -253,11 +272,14 @@ export default function CreateProductPage() {
         <Modal
           message={modalMessage}
           singleButton
-          onConfirm={() => setModalMessage("")}
+          onConfirm={() => {
+            setModalMessage("");
+            router.push("/dashboard/seller/products/new");
+          }}
         />
       )}
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl ">
         <SellerHeroCard
           eyebrow="Seller Center"
           title="Add Product"

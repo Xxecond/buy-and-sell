@@ -177,7 +177,7 @@ export default function AdminProductsPage() {
         </section>
       ) : (
         /* Products */
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <div className="flex items-center justify-between">
             <h2 className="font-bold text-slate-900">Pending Submissions</h2>
 
@@ -191,18 +191,18 @@ export default function AdminProductsPage() {
               key={product.id}
               className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm"
             >
-              <div className="flex flex-col gap-4 p-4 sm:flex-row sm:p-5">
+              <div className="flex flex-col gap-4 p-4 sm:p-5">
                 {/* Image */}
                 <Link
                   href={`/shop/products/${product.id}`}
-                  className="relative h-52 w-full shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:h-36 sm:w-36"
+                  className="relative aspect-square w-full shrink-0 overflow-hidden rounded-lg border border-slate-100 bg-slate-50"
                 >
                   {product.imageUrl ? (
                     <Image
                       src={getImageUrl(product.imageUrl)}
                       alt={product.title}
                       fill
-                      sizes="(max-width: 640px) 100vw, 144px"
+                      sizes="96px"
                       className="object-cover"
                     />
                   ) : (
