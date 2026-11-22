@@ -108,8 +108,8 @@ const headingSizeClasses = {
 const contentSpacingClasses: Record<ContentSpacing, string> = {
   compact: "space-y-2",
   normal: "space-y-3",
-  relaxed: "space-y-5",
-  spacious: "space-y-7",
+  relaxed: "space-y-4",
+  spacious: "space-y-6",
 };
 
 // --------------------------------------------------
@@ -894,7 +894,9 @@ export default function HeroSectionAdminPage() {
               Live Preview
             </h3>
 
-            <div className="relative isolate flex aspect-[16/7] min-h-[200px] w-full overflow-hidden rounded-xl bg-gradient-to-br from-slate-700 to-slate-950 sm:min-h-[260px]">
+            <div className="relative isolate flex aspect-[16/9] min-h-[220px] w-full overflow-hidden rounded-xl bg-gradient-to-br from-slate-700 to-slate-950 sm:min-h-[320px]">
+              {/* Background */}
+
               {backgroundPreview && (
                 <Image
                   src={backgroundPreview}
@@ -906,9 +908,13 @@ export default function HeroSectionAdminPage() {
                 />
               )}
 
+              {/* Overlay */}
+
               {hasPreviewImage && (
                 <div className="absolute inset-0 -z-10 bg-black/20" />
               )}
+
+              {/* Foreground */}
 
               {foregroundPreview && (
                 <div className="pointer-events-none absolute inset-y-0 right-0 z-0 flex w-1/2 items-center justify-center">
@@ -925,29 +931,36 @@ export default function HeroSectionAdminPage() {
                 </div>
               )}
 
+              {/* Content */}
+
               <div
-                className={`relative z-10 flex w-full p-4 sm:p-8 ${previewHorizontalPosition} ${previewVerticalPosition}`}
+                className={`relative z-10 flex w-full p-5 sm:p-10 ${previewHorizontalPosition} ${previewVerticalPosition}`}
               >
                 <div
-                  className={`max-w-[65%] sm:max-w-[55%] ${contentSpacingClasses[settings.contentSpacing]} ${previewAlignment}`}
+                  className={`
+          flex w-full max-w-[75%] flex-col
+          sm:max-w-[60%]
+          ${contentSpacingClasses[settings.contentSpacing]}
+          ${previewAlignment}
+        `}
                   style={{ color: settings.textColor }}
                 >
                   {settings.heading && (
                     <h2
-                      className={`font-extrabold leading-tight ${headingSizeClasses[settings.headingSize]}`}
+                      className={`font-extrabold leading-[1.1] tracking-tight break-words ${headingSizeClasses[settings.headingSize]}`}
                     >
                       {settings.heading}
                     </h2>
                   )}
 
                   {settings.description && (
-                    <p className="text-xs leading-relaxed sm:text-sm">
+                    <p className="max-w-full text-xs leading-relaxed sm:text-sm sm:leading-6">
                       {settings.description}
                     </p>
                   )}
 
                   {settings.buttonText && (
-                    <span className="inline-flex rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white sm:text-sm">
+                    <span className="inline-flex w-fit items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white sm:px-5 sm:py-3 sm:text-sm">
                       {settings.buttonText}
                     </span>
                   )}
