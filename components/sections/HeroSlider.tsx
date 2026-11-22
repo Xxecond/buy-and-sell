@@ -49,16 +49,16 @@ const textAlignment = {
   right: "text-right",
 };
 const headingSizes = {
-  small: "text-2xl sm:text-3xl lg:text-4xl",
-  medium: "text-3xl sm:text-4xl lg:text-5xl",
-  large: "text-3xl sm:text-5xl lg:text-6xl",
-  "extra-large": "text-4xl sm:text-6xl lg:text-7xl",
+  small: "text-xl sm:text-lg lg:text-2xl",
+  medium: "text-xl sm:text-2xl lg:text-3xl",
+  large: "text-2xl sm:text-3xl lg:text-4xl",
+  "extra-large": "text-3xl sm:text-4xl lg:text-5xl",
 };
 const contentSpacings = {
-  compact: "space-y-1 sm:space-y-3",
-  normal: "space-y-4 sm:space-y-4",
-  relaxed: "space-y-13 sm:space-y-6",
-  spacious: "space-y-20 sm:space-y-8",
+  compact: "space-y-2 sm:space-y-4 lg:space-y-7",
+  normal: "space-y-4 sm:space-y-8 lg:space-y-10" ,
+  relaxed: "space-y-6 sm:space-y-10 lg:space-y-13",
+  spacious: "space-y-8 sm:space-y-12 lg:space-y-16",
 };
 export default function HeroSlider() {
   const { data, isLoading } = usePublicHeroSlides();
@@ -190,7 +190,7 @@ export default function HeroSlider() {
         )}
         {/* Dynamic Text Content */}
         <div
-          className={`relative z-20 flex w-full px-5 py-10 sm:px-10 sm:py-12 lg:px-16 lg:py-16 ${horizontal} ${vertical}`}
+          className={`relative z-20 flex w-full h-full px-5 sm:px-8 lg:px-14 py-5 sm:py-7 lg:py-10 ${horizontal} ${vertical}`}
         >
           {textContent}
         </div>

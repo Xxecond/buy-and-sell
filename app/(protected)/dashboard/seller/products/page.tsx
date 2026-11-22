@@ -495,8 +495,10 @@ export default function SellerProductsPage() {
                       >
                         {deleteMutation.isPending ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
+                        ) : (<div className="flex gap-2 justify-center items-center">
                           <Trash2 className="h-4 w-4" />
+                          Delete
+                          </div>
                         )}
                       </button>
                     </div>
