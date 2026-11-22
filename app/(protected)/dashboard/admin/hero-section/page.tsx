@@ -934,7 +934,7 @@ export default function HeroSectionAdminPage() {
               {/* Content */}
 
               <div
-                className={`relative z-10 flex w-full p-5 sm:p-10 ${previewHorizontalPosition} ${previewVerticalPosition}`}
+                className={`absolute inset-0 z-10 flex p-5 sm:p-10 ${previewHorizontalPosition} ${previewVerticalPosition}`}
               >
                 <div
                   className={`

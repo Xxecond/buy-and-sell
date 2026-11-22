@@ -55,10 +55,10 @@ const headingSizes = {
   "extra-large": "text-4xl sm:text-6xl lg:text-7xl",
 };
 const contentSpacings = {
-  compact: "space-y-1 sm:space-y-2",
-  normal: "space-y-4 sm:space-y-5",
-  relaxed: "space-y-13 sm:space-y-19",
-  spacious: "space-y-20 sm:space-y-25",
+  compact: "space-y-1 sm:space-y-3",
+  normal: "space-y-4 sm:space-y-4",
+  relaxed: "space-y-13 sm:space-y-6",
+  spacious: "space-y-20 sm:space-y-8",
 };
 export default function HeroSlider() {
   const { data, isLoading } = usePublicHeroSlides();
