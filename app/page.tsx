@@ -15,7 +15,6 @@ export default async function Home() {
       <Categories />
       <FeaturedProducts />
       <Benefits />
-      <Reviews />
       <Newsletter />
       <Footer />
     </main>

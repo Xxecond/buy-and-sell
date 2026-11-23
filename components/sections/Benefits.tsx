@@ -25,7 +25,7 @@ export default function Benefits() {
   ];
 if(!admin){
   return (
-    <section className="border-y border-slate-100 bg-white">
+    <section className="mx-auto max-w-7xl border-y border-slate-100 ">
       <div className="mx-auto grid max-w-7xl grid-cols-1 divide-y divide-slate-100 px-5 py-8 sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:px-8">
         {benefits.map(({ icon: Icon, title, description }) => (
           <div

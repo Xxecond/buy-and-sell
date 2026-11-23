@@ -49,14 +49,14 @@ const textAlignment = {
   right: "text-right",
 };
 const headingSizes = {
-  small: "text-xl sm:text-lg lg:text-2xl",
-  medium: "text-xl sm:text-2xl lg:text-3xl",
-  large: "text-2xl sm:text-3xl lg:text-4xl",
+  small: "text-xl sm:text-lg lg:text-3xl",
+  medium: "text-xl sm:text-2xl lg:text-4xl",
+  large: "text-2xl sm:text-3xl lg:text-5xl",
   "extra-large": "text-3xl sm:text-4xl lg:text-5xl",
 };
 const contentSpacings = {
   compact: "space-y-2 sm:space-y-4 lg:space-y-7",
-  normal: "space-y-4 sm:space-y-8 lg:space-y-10" ,
+  normal: "space-y-4 sm:space-y-8 lg:space-y-10",
   relaxed: "space-y-6 sm:space-y-10 lg:space-y-13",
   spacious: "space-y-8 sm:space-y-12 lg:space-y-16",
 };
@@ -99,7 +99,7 @@ export default function HeroSlider() {
   const isExternalLink = /^https?:\/\//i.test(buttonLink);
   const textContent = (
     <div
-      className={`relative z-20 max-w-[80%] sm:w-[73%] ${
+      className={`relative z-20 max-w-[60%] sm:w-[70%] lg:w-[85%] ${
         hasForeground ? "max-w-[75%] sm:max-w-[55%]" : "max-w-3xl"
       } ${contentSpacing} ${alignment}`}
       style={{ color: slide.textColor || "#ffffff" }}
@@ -190,7 +190,7 @@ export default function HeroSlider() {
         )}
         {/* Dynamic Text Content */}
         <div
-          className={`relative z-20 flex w-full h-full px-5 sm:px-8 lg:px-14 py-5 sm:py-7 lg:py-10 ${horizontal} ${vertical}`}
+          className={`relative z-20 flex w-full h-full p-3 sm:px-5 lg:px-14 sm:py-5 lg:py-10 ${horizontal} ${vertical}`}
         >
           {textContent}
         </div>
