@@ -8,7 +8,7 @@ import { getImageUrl } from "@/lib/imageUrl";
 import Image from "next/image";
 import Link from "next/link";
 import { Product } from "@/features/product/types";
-import { useProducts } from "@/features/product/hooks/useProducts";
+import { useFeaturedProducts } from "@/features/product/hooks/useFeaturedProducts";
 import ProductRating from "@/features/review/components/ProductRating";
 import { optimizeCloudinaryImage } from "@/lib/cloudinary";
 
@@ -16,7 +16,7 @@ export default function FeaturedProducts() {
   const { user } = useAuth();
   const { toggleWishlist, isWishlisted } = useWishlist();
   const { addItem } = useCart();
-  const { data: products = [], isLoading: loading } = useProducts({});
+  const { data: products = [], isLoading: loading } = useFeaturedProducts(8);
   const loggedInUser = user?.id;
   const sellerId = products[0]?.sellerId;
   const seller = sellerId === loggedInUser;
@@ -95,7 +95,10 @@ export default function FeaturedProducts() {
                 className="relative block aspect-square overflow-hidden bg-emerald-300"
               >
                 <Image
-                  src={optimizeCloudinaryImage(getImageUrl(product.imageUrl), 800)}
+                  src={optimizeCloudinaryImage(
+                    getImageUrl(product.imageUrl),
+                    800,
+                  )}
                   alt={product.title}
                   fill
                   sizes="(max-width: 640px) 50vw, 25vw"

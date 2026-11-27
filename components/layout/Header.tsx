@@ -38,7 +38,7 @@ export default function Header({
   cartCount = 0,
 }: HeaderProps) {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user, logout, loading } = useAuth();
 
   const isActiveLink = (href: string) => {
     if (href === "/") return pathname === href;
@@ -46,13 +46,8 @@ export default function Header({
   };
 
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
   const { wishlistCount } = useWishlist();
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (!showUserMenu) return;
@@ -129,7 +124,7 @@ export default function Header({
 
       {/* Right section */}
       <div className="flex items-center gap-3">
-        {mounted && user ? (
+        {!loading && user ? (
           <>
             <Link
               href="/shop/wishlist"
@@ -286,6 +281,8 @@ export default function Header({
               )}
             </div>
           </>
+        ) : !loading ? (
+          <div className="hidden h-10 w-[150px] lg:block" aria-hidden="true" />
         ) : (
           /* Guest actions */
           <>

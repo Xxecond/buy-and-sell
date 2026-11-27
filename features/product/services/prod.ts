@@ -190,3 +190,11 @@ export const createProductWithImages = async (
     images,
   });
 };
+
+export const getFeaturedProducts = async (limit = 8): Promise<Product[]> => {
+  const response = await api.get<Product[]>(
+    `/api/products/featured?limit=${limit}`,
+  );
+
+  return response.data;
+};

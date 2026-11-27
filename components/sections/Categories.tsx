@@ -4,7 +4,7 @@ import { ArrowRight, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { getImageUrl } from "@/lib/imageUrl";
-import { useCategories } from "@/features/category/hooks/useCategories";
+import { useMainCategories } from "@/features/category/hooks/useCategories";
 import { optimizeCloudinaryImage } from "@/lib/cloudinary";
 
 type Category = {
@@ -22,9 +22,13 @@ const getCategorySlug = (name: string) =>
     .replace(/^-|-$/g, "");
 
 export default function Categories() {
-  const { data: categories = [], isLoading: loading, error } = useCategories();
+  const {
+    data: MainCategories = [],
+    isLoading: loading,
+    error,
+  } = useMainCategories();
 
-  const mainCategories = (categories as Category[])
+  const mainCategories = (MainCategories as Category[])
     .filter((category) => category.parentId == null)
     .slice(0, 4);
 
@@ -87,7 +91,10 @@ export default function Categories() {
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100">
                 {category.imageUrl ? (
                   <Image
-                    src={optimizeCloudinaryImage(getImageUrl(category.imageUrl), 800)}
+                    src={optimizeCloudinaryImage(
+                      getImageUrl(category.imageUrl),
+                      800,
+                    )}
                     alt={category.name}
                     fill
                     sizes="(max-width: 640px) 50vw, 25vw"

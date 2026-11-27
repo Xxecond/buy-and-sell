@@ -76,7 +76,7 @@ export default function HeroSlider() {
   }, [slides.length]);
   if (isLoading) {
     return (
-      <div className="relative aspect-[16/9] min-h-[360px] w-full animate-pulse bg-slate-200 sm:min-h-[420px]">
+      <div className="relative aspect-[16/9]  min-[1279]:h-[93vh] w-full animate-pulse bg-slate-200 ">
         <div className="absolute inset-0 bg-gradient-to-r from-slate-300/40 to-transparent" />
       </div>
     );
@@ -160,7 +160,7 @@ export default function HeroSlider() {
       className="relative w-full overflow-hidden bg-slate-900"
       aria-label="Featured promotions"
     >
-      <div className="relative aspect-[16/9] w-full overflow-hidden">
+      <div className="relative aspect-[16/9]  min-[1279]:h-[93vh] w-full overflow-hidden">
         {/* Background Image */}
         {backgroundImage && (
           <Image
@@ -168,7 +168,7 @@ export default function HeroSlider() {
             src={optimizeCloudinaryImage(backgroundImage, 1920)}
             alt={slide.heading || "Featured promotion"}
             fill
-            priority={current === 0}
+            preload={current === 0 && Boolean(backgroundImage)}
             sizes="100vw"
             className="z-0 object-cover"
           />

@@ -18,10 +18,10 @@ export const getAllCategories = async (): Promise<CategoryNode[]> => {
 // Keep existing exports for compatibility.
 export const getCategoryTree = getAllCategories;
 
-export const getMainCategories = async (): Promise<CategoryNode[]> => {
-  const categories = await getAllCategories();
+export const getMainCategories = async (limit = 4): Promise<CategoryNode[]> => {
+  const { data } = await api.get(`/api/categories/main?limit=${limit}`);
 
-  return categories.filter((category) => category.parentId == null);
+  return normalizeCategoryTree(data);
 };
 
 export const getCategoryById = async (id: number) => {
