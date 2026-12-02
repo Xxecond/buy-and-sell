@@ -18,6 +18,7 @@ import type { Product } from "@/features/product/types";
 import { getImageUrl } from "@/lib/imageUrl";
 import { Button } from "@/components/ui/button";
 import { addRecentSearch, readSearchHistory } from "@/lib/searchHistory";
+import { Input } from "@/components/ui/input";
 
 const getProductImage = (product: Product) => {
   const primaryImage = product.images?.find((image) => image.isPrimary);
@@ -122,7 +123,7 @@ function SearchContent() {
           <div className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm transition focus-within:border-emerald-300 focus-within:ring-4 focus-within:ring-emerald-50 sm:px-5 sm:py-4">
             <Search className="h-5 w-5 shrink-0 text-slate-400 transition group-focus-within:text-emerald-600" />
 
-            <input
+            <Input
               autoFocus
               type="search"
               placeholder="Search products, categories..."
@@ -136,7 +137,7 @@ function SearchContent() {
                   handleSearchSubmit(query);
                 }
               }}
-                 className="min-w-0 flex-1 bg-transparent text-sm font-medium text-slate-800 outline-none placeholder:text-slate-400 sm:text-base"
+              className="min-w-0 flex-1 bg-transparent text-sm font-medium text-slate-800 outline-none placeholder:text-slate-400 sm:text-base"
             />
 
             {hasQuery && (
@@ -166,7 +167,8 @@ function SearchContent() {
                 ))
               ) : (
                 <p className="text-xs text-slate-400">
-                  Try searching for products such as "shirt", "watch", or "shoes".
+                  Try searching for products such as "shirt", "watch", or
+                  "shoes".
                 </p>
               )}
             </div>
@@ -258,41 +260,44 @@ function SearchContent() {
           </section>
         )}
 
-        {!loading && !error && query.trim().length > 1 && results.length === 0 && (
-          <section className="rounded-3xl border border-slate-100 bg-white px-6 py-14 text-center shadow-sm sm:py-16">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-50">
-              <ShoppingBag className="h-7 w-7 text-slate-300" />
-            </div>
+        {!loading &&
+          !error &&
+          query.trim().length > 1 &&
+          results.length === 0 && (
+            <section className="rounded-3xl border border-slate-100 bg-white px-6 py-14 text-center shadow-sm sm:py-16">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-50">
+                <ShoppingBag className="h-7 w-7 text-slate-300" />
+              </div>
 
-            <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
-              No matches
-            </p>
+              <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
+                No matches
+              </p>
 
-            <h2 className="mt-1 text-xl font-black text-slate-900">
-              No results found
-            </h2>
+              <h2 className="mt-1 text-xl font-black text-slate-900">
+                No results found
+              </h2>
 
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-              We couldn&apos;t find any products matching{" "}
-              <span className="font-semibold text-slate-700">
-                &quot;{query}&quot;
-              </span>
-              .
-            </p>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+                We couldn&apos;t find any products matching{" "}
+                <span className="font-semibold text-slate-700">
+                  &quot;{query}&quot;
+                </span>
+                .
+              </p>
 
-            <p className="mt-3 text-xs text-slate-400">
-              Try a different product name, description, or category.
-            </p>
+              <p className="mt-3 text-xs text-slate-400">
+                Try a different product name, description, or category.
+              </p>
 
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              className="mt-6 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
-            >
-              Clear Search
-            </button>
-          </section>
-        )}
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                className="mt-6 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+              >
+                Clear Search
+              </button>
+            </section>
+          )}
 
         {!loading && !error && results.length > 0 && (
           <section>

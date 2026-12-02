@@ -29,7 +29,13 @@ import {
 type Filter = "ALL" | SellerRequestStatus;
 
 export default function AdminSellersPage() {
-  const { data: requests = [], isLoading, error, refetch: refresh, isFetching: refreshing } = useSellerRequests();
+  const {
+    data: requests = [],
+    isLoading,
+    error,
+    refetch: refresh,
+    isFetching: refreshing,
+  } = useSellerRequests();
 
   const [processingId, setProcessingId] = useState<number | null>(null);
   const [dismissedError, setDismissedError] = useState(false);
@@ -88,7 +94,7 @@ export default function AdminSellersPage() {
     },
   ];
 
-    const handleRefresh = () => {
+  const handleRefresh = () => {
     setDismissedError(false);
     void refresh();
   };
@@ -115,6 +121,7 @@ export default function AdminSellersPage() {
     setModal({
       message: `Are you sure you want to ${action} this seller application?`,
       singleButton: false,
+      open: true,
       onCancel: () => setModal(null),
       onConfirm: async () => {
         setModal(null);
@@ -125,12 +132,14 @@ export default function AdminSellersPage() {
 
           setModal({
             message: `Seller application ${status.toLowerCase()} successfully.`,
+            open: true,
             singleButton: true,
             onConfirm: () => setModal(null),
           });
         } catch {
           setModal({
             message: "Unable to update this application. Please try again.",
+            open: true,
             singleButton: true,
             onConfirm: () => setModal(null),
           });
@@ -145,13 +154,14 @@ export default function AdminSellersPage() {
     return (
       <main className="space-y-5">
         {error && !dismissedError && (
-                <Modal
-                  message="Unable to load orders. Please try again."
-                  singleButton={true}
-                  onConfirm={() => setDismissedError(true)}
-                />
-              )}
-              
+          <Modal
+            message="Unable to load orders. Please try again."
+            open={true}
+            singleButton={true}
+            onConfirm={() => setDismissedError(true)}
+          />
+        )}
+
         <div className="h-32 animate-pulse rounded-2xl bg-slate-200" />
 
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -181,6 +191,7 @@ export default function AdminSellersPage() {
         <Modal
           message={modal.message}
           singleButton={modal.singleButton}
+          open={modal.open}
           onConfirm={modal.onConfirm}
           onCancel={modal.onCancel}
         />
@@ -201,7 +212,6 @@ export default function AdminSellersPage() {
             Refresh
           </button>
         }
-        
       />
 
       {error && (

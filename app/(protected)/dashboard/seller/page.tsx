@@ -151,6 +151,7 @@ export default function SellerDashboardPage() {
         <Modal
           message={modal.message}
           singleButton={false}
+          open={!!modal}
           onConfirm={modal.onConfirm}
           onCancel={modal.onCancel}
         />

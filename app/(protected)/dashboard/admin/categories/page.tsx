@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import { Input } from "@/components/ui/input";
 
 import {
   Edit3,
@@ -39,11 +40,14 @@ import { getImageUrl } from "@/lib/imageUrl";
 
 type CreationMode = "main" | "sub";
 
-type ModalState = {
-  message: string;
-  singleButton: boolean;
-  onConfirm: () => void | Promise<void>;
-};
+import { type ModalType } from "@/components/ui/Modal";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function AdminCategoriesPage() {
   const { data: categories = [], isLoading } = useCategories();
@@ -79,7 +83,7 @@ export default function AdminCategoriesPage() {
     new Set(),
   );
 
-  const [modal, setModal] = useState<ModalState | null>(null);
+  const [modal, setModal] = useState<ModalType | null>(null);
 
   const saving = createMutation.isPending || updateMutation.isPending;
 
@@ -102,6 +106,7 @@ export default function AdminCategoriesPage() {
       message,
       singleButton: true,
       onConfirm: closeModal,
+      open: true,
     });
   };
 
@@ -290,6 +295,7 @@ export default function AdminCategoriesPage() {
         : `Delete "${category.name}"?`,
 
       singleButton: false,
+      open: true,
 
       onConfirm: async () => {
         closeModal();
@@ -383,7 +389,7 @@ export default function AdminCategoriesPage() {
             >
               <ImagePlus size={14} />
               Replace Image
-              <input
+              <Input
                 id={`edit-image-${category.id}`}
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -399,27 +405,31 @@ export default function AdminCategoriesPage() {
         <div className="p-4">
           {isEditing ? (
             <>
-              <input
+              <Input
                 value={editingName}
                 onChange={(event) => setEditingName(event.target.value)}
                 placeholder="Category name"
-                className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-emerald-500"
               />
 
               {!isMain && (
-                <select
+                <Select
                   value={editingParentId}
-                  onChange={(event) => setEditingParentId(event.target.value)}
-                  className="mt-3 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
+                  onValueChange={setEditingParentId}
                 >
-                  {mainCategories
-                    .filter((item) => item.id !== category.id)
-                    .map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                </select>
+                  <SelectTrigger className="mt-3 w-full rounded-xl border-slate-200 px-4 py-3">
+                    <SelectValue placeholder="Select parent category" />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    {mainCategories
+                      .filter((item) => item.id !== category.id)
+                      .map((item) => (
+                        <SelectItem key={item.id} value={String(item.id)}>
+                          {item.name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               )}
 
               <div className="mt-4 flex gap-2">
@@ -533,6 +543,7 @@ export default function AdminCategoriesPage() {
           singleButton={modal.singleButton}
           onCancel={closeModal}
           onConfirm={modal.onConfirm}
+          open={true}
         />
       )}
 
@@ -593,9 +604,9 @@ export default function AdminCategoriesPage() {
                       setCreationMode("main");
                       setParentId("");
                     }}
-                    className={`rounded-xl border px-3 py-3 text-sm font-bold ${
+                    className={`rounded-xl border px-3 py-3 md:text-sm font-bold ${
                       creationMode === "main"
-                        ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                        ? "border-emerald-400 bg-emerald-50 text-emerald-700"
                         : "border-slate-200 text-slate-600"
                     }`}
                   >
@@ -609,9 +620,9 @@ export default function AdminCategoriesPage() {
                       setParentId("");
                     }}
                     disabled={!mainCategories.length}
-                    className={`rounded-xl border px-3 py-3 text-sm font-bold disabled:opacity-50 ${
+                    className={`rounded-xl border px-3 py-3 md:text-sm font-bold disabled:opacity-50 ${
                       creationMode === "sub"
-                        ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                        ? "border-emerald-400 bg-emerald-50 text-emerald-700"
                         : "border-slate-200 text-slate-600"
                     }`}
                   >
@@ -621,7 +632,7 @@ export default function AdminCategoriesPage() {
 
                 <div className="grid gap-6 lg:grid-cols-[1fr_200px]">
                   <div>
-                    <input
+                    <Input
                       value={name}
                       onChange={(event) => setName(event.target.value)}
                       placeholder={
@@ -629,23 +640,25 @@ export default function AdminCategoriesPage() {
                           ? "Main category name"
                           : "Subcategory name"
                       }
-                      className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
                     />
 
                     {creationMode === "sub" && (
-                      <select
-                        value={parentId}
-                        onChange={(event) => setParentId(event.target.value)}
-                        className="mt-4 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
-                      >
-                        <option value="">Select parent category</option>
+                      <Select value={parentId} onValueChange={setParentId}>
+                        <SelectTrigger className="mt-4 ">
+                          <SelectValue placeholder="Select parent category" />
+                        </SelectTrigger>
 
-                        {mainCategories.map((category) => (
-                          <option key={category.id} value={category.id}>
-                            {category.name}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectContent>
+                          {mainCategories.map((category) => (
+                            <SelectItem
+                              key={category.id}
+                              value={String(category.id)}
+                            >
+                              {category.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     )}
 
                     <div className="mt-5">
@@ -665,7 +678,7 @@ export default function AdminCategoriesPage() {
                           </p>
                         </div>
 
-                        <input
+                        <Input
                           ref={fileInputRef}
                           id="category-image"
                           type="file"
@@ -743,8 +756,10 @@ export default function AdminCategoriesPage() {
 
           <section>
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                <h2 className="
-                text-lg font-bold text-slate-900">
+              <h2
+                className="
+                text-lg font-bold text-slate-900"
+              >
                 All Categories
               </h2>
 

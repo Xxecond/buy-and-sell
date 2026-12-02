@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
 import {
   Store,
   Clock3,
@@ -24,6 +25,14 @@ import {
 import { useAuth } from "@/contexts/auth/authContext";
 import { Button } from "@/components/ui/button";
 import { useCategories } from "@/features/category/hooks/useCategories";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface Category {
   id: number;
@@ -135,12 +144,10 @@ export default function SellerRequestPage() {
                 products, managing your store, and growing your business.
               </p>
 
-              <Link
-                href="/dashboard/seller"
-              >
+              <Link href="/dashboard/seller">
                 <Button variant="special" className="mt-7 max-w-sm">
-                Go to Seller Dashboard
-                <ArrowRight size={17} />
+                  Go to Seller Dashboard
+                  <ArrowRight size={17} />
                 </Button>
               </Link>
             </div>
@@ -530,7 +537,7 @@ export default function SellerRequestPage() {
                     Business Name
                   </label>
 
-                  <input
+                  <Input
                     id="businessName"
                     type="text"
                     autoComplete="organization"
@@ -557,33 +564,42 @@ export default function SellerRequestPage() {
                   </label>
 
                   <div className="relative">
-                    <select
-                      id="mainCategory"
-                      required
+                    <Select
+                      value={mainCategoryId}
+                      onValueChange={(value) => {
+                        setMainCategoryId(value);
+                        setSubcategoryId("");
+                      }}
                       disabled={
                         loadingCategories || mainCategories.length === 0
                       }
-                      value={mainCategoryId}
-                      onChange={(e) => {
-                        setMainCategoryId(e.target.value);
-                        setSubcategoryId("");
-                      }}
-                      className={`${inputClassName} appearance-none pr-10`}
                     >
-                      <option value="">
-                        {loadingCategories
-                          ? "Loading categories..."
-                          : mainCategories.length === 0
-                            ? "No categories available"
-                            : "Select a main category"}
-                      </option>
+                      <SelectTrigger
+                        id="mainCategory"
+                        className={`${inputClassName} w-full`}
+                      >
+                        <SelectValue
+                          placeholder={
+                            loadingCategories
+                              ? "Loading categories..."
+                              : mainCategories.length === 0
+                                ? "No categories available"
+                                : "Select a main category"
+                          }
+                        />
+                      </SelectTrigger>
 
-                      {mainCategories.map((category) => (
-                        <option key={category.id} value={category.id}>
-                          {category.name}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectContent>
+                        {mainCategories.map((category) => (
+                          <SelectItem
+                            key={category.id}
+                            value={String(category.id)}
+                          >
+                            {category.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
 
                     <ChevronDown
                       size={17}
@@ -610,21 +626,29 @@ export default function SellerRequestPage() {
                     </label>
 
                     <div className="relative">
-                      <select
-                        id="subcategory"
-                        required
+                      <Select
                         value={subcategoryId}
-                        onChange={(e) => setSubcategoryId(e.target.value)}
-                        className={`${inputClassName} appearance-none pr-10`}
+                        onValueChange={setSubcategoryId}
+                        disabled={subcategories.length === 0}
                       >
-                        <option value="">Select a subcategory</option>
+                        <SelectTrigger
+                          id="subcategory"
+                          className={`${inputClassName} w-full`}
+                        >
+                          <SelectValue placeholder="Select a subcategory" />
+                        </SelectTrigger>
 
-                        {subcategories.map((category) => (
-                          <option key={category.id} value={category.id}>
-                            {category.name}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectContent>
+                          {subcategories.map((category) => (
+                            <SelectItem
+                              key={category.id}
+                              value={String(category.id)}
+                            >
+                              {category.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
 
                       <ChevronDown
                         size={17}
@@ -643,7 +667,7 @@ export default function SellerRequestPage() {
                     Phone Number
                   </label>
 
-                  <input
+                  <Input
                     id="phone"
                     type="tel"
                     inputMode="numeric"
@@ -675,7 +699,7 @@ export default function SellerRequestPage() {
                     Business Address
                   </label>
 
-                  <input
+                  <Input
                     id="address"
                     type="text"
                     required
@@ -704,11 +728,11 @@ export default function SellerRequestPage() {
                     Business Description
                   </label>
 
-                  <textarea
+                  <Textarea
                     id="description"
                     autoComplete="off"
                     required
-                    rows={5}
+                    rows={4}
                     placeholder="Tell us about your business, what you sell, and why you want to join the marketplace..."
                     value={form.description}
                     onChange={(e) =>
@@ -717,7 +741,6 @@ export default function SellerRequestPage() {
                         description: e.target.value,
                       }))
                     }
-                    className={inputClassName}
                   />
 
                   <p className="mt-1.5 text-xs text-slate-400">

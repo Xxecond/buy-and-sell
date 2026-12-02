@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Input } from "@/components/ui/input";
 
 import {
   Search,
@@ -22,6 +23,21 @@ import HeaderCard from "@/components/cards/AdminHeroCard";
 import { getAdminUsers, deleteUser } from "@/features/auth/services/auth";
 
 import { User } from "@/features/auth/types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 type RoleFilter = "ALL" | "ADMIN" | "SELLER" | "USER";
 type StatusFilter = "ALL" | "ACTIVE" | "SUSPENDED";
@@ -270,36 +286,44 @@ export default function AdminUsersPage() {
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                 />
 
-                <input
+                <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search name or email..."
-                  className="w-full rounded-lg border border-slate-200 py-2.5 pl-10 pr-4 text-slate-700 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                  className="pl-10"
                 />
               </div>
-
-              <select
+              <Select
                 value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value as RoleFilter)}
-                className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-emerald-400"
+                onValueChange={(value) => setRoleFilter(value as RoleFilter)}
               >
-                <option value="ALL">All roles</option>
-                <option value="ADMIN">Administrators</option>
-                <option value="SELLER">Sellers</option>
-                <option value="USER">Users / Buyers</option>
-              </select>
+                <SelectTrigger className="w-full rounded-lg border-slate-200 px-3 py-2.5 text-sm text-slate-700">
+                  <SelectValue placeholder="All roles" />
+                </SelectTrigger>
 
-              <select
+                <SelectContent>
+                  <SelectItem value="ALL">All roles</SelectItem>
+                  <SelectItem value="ADMIN">Administrators</SelectItem>
+                  <SelectItem value="SELLER">Sellers</SelectItem>
+                  <SelectItem value="USER">Users / Buyers</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select
                 value={statusFilter}
-                onChange={(e) =>
-                  setStatusFilter(e.target.value as StatusFilter)
+                onValueChange={(value) =>
+                  setStatusFilter(value as StatusFilter)
                 }
-                className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-emerald-400"
               >
-                <option value="ALL">All statuses</option>
-                <option value="ACTIVE">Active</option>
-                <option value="SUSPENDED">Suspended</option>
-              </select>
+                <SelectTrigger className="w-full rounded-lg border-slate-200 px-3 py-2.5 text-sm text-slate-700">
+                  <SelectValue placeholder="All statuses" />
+                </SelectTrigger>
+
+                <SelectContent>
+                  <SelectItem value="ALL">All statuses</SelectItem>
+                  <SelectItem value="ACTIVE">Active</SelectItem>
+                  <SelectItem value="SUSPENDED">Suspended</SelectItem>
+                </SelectContent>
+              </Select>
 
               {hasFilters && (
                 <button
@@ -348,30 +372,30 @@ export default function AdminUsersPage() {
             <>
               {/* Desktop table */}
               <div className="hidden overflow-x-auto md:block">
-                <table className="w-full text-sm">
-                  <thead className="bg-slate-50">
-                    <tr>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-slate-50 hover:bg-slate-50">
                       {["User", "Role", "Status", "Date Joined", "Actions"].map(
                         (heading) => (
-                          <th
+                          <TableHead
                             key={heading}
                             className="px-6 py-4 text-left text-xs font-bold uppercase text-slate-500"
                           >
                             {heading}
-                          </th>
+                          </TableHead>
                         ),
                       )}
-                    </tr>
-                  </thead>
+                    </TableRow>
+                  </TableHeader>
 
-                  <tbody className="divide-y divide-slate-100">
+                  <TableBody>
                     {filteredUsers.map((user) => {
                       const status = getStatusStyles(user.status);
                       const isAdmin = user.role?.toUpperCase() === "ADMIN";
 
                       return (
-                        <tr key={user.id} className="hover:bg-slate-50">
-                          <td className="px-6 py-4">
+                        <TableRow key={user.id} className="hover:bg-slate-50">
+                          <TableCell className="px-6 py-4">
                             <div className="flex items-center gap-3">
                               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 font-bold text-emerald-700">
                                 {user.name?.charAt(0).toUpperCase() || "U"}
@@ -388,17 +412,17 @@ export default function AdminUsersPage() {
                                 </p>
                               </div>
                             </div>
-                          </td>
+                          </TableCell>
 
-                          <td className="px-6 py-4">
+                          <TableCell className="px-6 py-4">
                             <span
                               className={`rounded-full px-3 py-1 text-xs font-semibold ${getRoleStyles(user.role)}`}
                             >
                               {user.role?.toLowerCase() || "user"}
                             </span>
-                          </td>
+                          </TableCell>
 
-                          <td className="px-6 py-4">
+                          <TableCell className="px-6 py-4">
                             <span
                               className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${status.badge}`}
                             >
@@ -407,9 +431,9 @@ export default function AdminUsersPage() {
                               />
                               {status.label}
                             </span>
-                          </td>
+                          </TableCell>
 
-                          <td className="px-6 py-4 text-xs text-slate-500">
+                          <TableCell className="px-6 py-4 text-xs text-slate-500">
                             <span className="flex items-center gap-2">
                               <CalendarDays size={14} />
 
@@ -419,9 +443,9 @@ export default function AdminUsersPage() {
                                   )
                                 : "Unknown"}
                             </span>
-                          </td>
+                          </TableCell>
 
-                          <td className="px-6 py-4">
+                          <TableCell className="px-6 py-4">
                             {isAdmin ? (
                               <span className="text-xs font-semibold text-slate-400">
                                 Protected
@@ -437,14 +461,13 @@ export default function AdminUsersPage() {
                                 Delete
                               </button>
                             )}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
-
               {/* Mobile cards */}
               <div className="divide-y divide-slate-100 md:hidden">
                 {filteredUsers.map((user) => {
@@ -532,6 +555,7 @@ export default function AdminUsersPage() {
             confirmUser.name || confirmUser.email || "this user"
           }?`}
           singleButton={false}
+          open={true}
           onCancel={() => {
             if (!deleting) setConfirmUser(null);
           }}
@@ -542,6 +566,7 @@ export default function AdminUsersPage() {
       {modalMessage && (
         <Modal
           message={modalMessage}
+          open={true}
           singleButton={true}
           onConfirm={() => setModalMessage("")}
         />

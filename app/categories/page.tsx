@@ -142,6 +142,7 @@ export default function CategoriesPage() {
             message={errorMessage}
             onConfirm={() => refetch()}
             singleButton={true}
+            open={true}
             action={true}
           />
         )}

@@ -307,7 +307,8 @@ export default function SalesPage() {
       {modalMessage && (
         <Modal
           message={modalMessage}
-          singleButton
+          singleButton={true}
+          open={!!modalMessage}
           onConfirm={() => setModalMessage("")}
         />
       )}

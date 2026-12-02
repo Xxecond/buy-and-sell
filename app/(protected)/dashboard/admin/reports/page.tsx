@@ -11,6 +11,26 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  XAxis,
+  YAxis,
+} from "recharts";
+
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartLegend,
+  ChartLegendContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+
 import HeaderCard from "@/components/cards/AdminHeroCard";
 import Modal from "@/components/ui/Modal";
 
@@ -25,6 +45,39 @@ const formatCurrency = (value: number) =>
 
 const formatNumber = (value: number) =>
   Number(value || 0).toLocaleString("en-GH");
+
+const revenueChartConfig = {
+  revenue: {
+    label: "Revenue",
+    color: "var(--chart-1)",
+  },
+  orders: {
+    label: "Orders",
+    color: "var(--chart-2)",
+  },
+} satisfies ChartConfig;
+
+const categoryChartConfig = {
+  value: {
+    label: "Sales share",
+    color: "var(--chart-1)",
+  },
+} satisfies ChartConfig;
+
+const sellerChartConfig = {
+  revenue: {
+    label: "Revenue",
+    color: "var(--chart-1)",
+  },
+} satisfies ChartConfig;
+
+const categoryColors = [
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+];
 
 export default function AdminReportsPage() {
   const [modalMessage, setModalMessage] = useState("");
@@ -82,15 +135,28 @@ export default function AdminReportsPage() {
     },
   ];
 
-  const maxRevenue = Math.max(
-    ...dailyRevenue.map((item) => Number(item.revenue) || 0),
-    1,
-  );
-
   const totalOrders = dailyRevenue.reduce(
     (total, item) => total + Number(item.orders || 0),
     0,
   );
+
+  const revenueChartData = dailyRevenue.map((item) => ({
+    label: item.label,
+    revenue: Number(item.revenue) || 0,
+    orders: Number(item.orders) || 0,
+  }));
+
+  const categoryChartData = categoryBreakdown.map((item, index) => ({
+    name: item.name,
+    value: Number(item.value) || 0,
+    fill: categoryColors[index % categoryColors.length],
+  }));
+
+  const sellerChartData = topSellers.map((seller) => ({
+    name: seller.name,
+    revenue: Number(seller.revenue) || 0,
+    orders: Number(seller.orders) || 0,
+  }));
 
   const downloadReport = () => {
     if (!data) return;
@@ -211,33 +277,52 @@ export default function AdminReportsPage() {
               No revenue data available.
             </div>
           ) : (
-            <div className="grid h-64 grid-cols-7 items-end gap-2 sm:gap-4">
-              {dailyRevenue.map((item) => (
-                <div
-                  key={item.label}
-                  className="flex h-full min-w-0 flex-col justify-end gap-2"
-                >
-                  <p className="truncate text-center text-[10px] text-slate-500">
-                    {item.orders}
-                  </p>
+            <ChartContainer config={revenueChartConfig} className="h-64 w-full">
+              <BarChart
+                accessibilityLayer
+                data={revenueChartData}
+                margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid vertical={false} strokeDasharray="3 3" />
 
-                  <div
-                    className="w-full rounded-t-lg bg-gradient-to-t from-emerald-600 to-emerald-400"
-                    style={{
-                      height: `${Math.max(
-                        (Number(item.revenue) / maxRevenue) * 100,
-                        item.revenue > 0 ? 3 : 0,
-                      )}%`,
-                    }}
-                    title={`${item.label}: ${formatCurrency(item.revenue)}`}
-                  />
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={10}
+                  fontSize={11}
+                />
 
-                  <p className="truncate text-center text-[10px] font-medium text-slate-500">
-                    {item.label}
-                  </p>
-                </div>
-              ))}
-            </div>
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  fontSize={11}
+                  tickFormatter={(value) =>
+                    `₵${Number(value).toLocaleString("en-GH")}`
+                  }
+                />
+
+                <ChartTooltip
+                  cursor={false}
+                  content={
+                    <ChartTooltipContent
+                      formatter={(value, name) =>
+                        name === "revenue"
+                          ? formatCurrency(Number(value))
+                          : formatNumber(Number(value))
+                      }
+                    />
+                  }
+                />
+
+                <Bar
+                  dataKey="revenue"
+                  fill="var(--color-revenue)"
+                  radius={[5, 5, 0, 0]}
+                />
+              </BarChart>
+            </ChartContainer>
           )}
         </div>
 
@@ -277,79 +362,112 @@ export default function AdminReportsPage() {
 
       {/* Categories and Sellers */}
       <section className="grid gap-5 xl:grid-cols-2">
+        {/* Sales by category */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
           <h2 className="text-lg font-bold text-slate-900">
             Sales by category
           </h2>
 
-          <div className="mt-4 space-y-4">
-            {categoryBreakdown.length === 0 ? (
+          <div className="mt-4">
+            {isLoading ? (
+              <div className="h-64 animate-pulse rounded-lg bg-slate-100" />
+            ) : categoryChartData.length === 0 ? (
               <p className="py-8 text-center text-sm text-slate-400">
                 No category data available.
               </p>
             ) : (
-              categoryBreakdown.map((category) => (
-                <div key={category.name}>
-                  <div className="mb-2 flex justify-between text-sm">
-                    <span className="font-medium text-slate-700">
-                      {category.name}
-                    </span>
-                    <span className="font-semibold text-slate-900">
-                      {category.value}%
-                    </span>
-                  </div>
+              <ChartContainer
+                config={categoryChartConfig}
+                className="mx-auto h-64 w-full"
+              >
+                <PieChart>
+                  <Pie
+                    data={categoryChartData}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={55}
+                    outerRadius={90}
+                    paddingAngle={3}
+                    strokeWidth={2}
+                  >
+                    {categoryChartData.map((category, index) => (
+                      <Cell key={category.name} fill={category.fill} />
+                    ))}
+                  </Pie>
 
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full bg-emerald-500"
-                      style={{
-                        width: `${Math.min(
-                          Math.max(Number(category.value) || 0, 0),
-                          100,
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))
+                  <ChartTooltip
+                    content={<ChartTooltipContent nameKey="name" />}
+                  />
+
+                  <ChartLegend
+                    content={<ChartLegendContent nameKey="name" />}
+                  />
+                </PieChart>
+              </ChartContainer>
             )}
           </div>
         </div>
 
+        {/* Top sellers */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
           <h2 className="text-lg font-bold text-slate-900">Top sellers</h2>
 
-          <div className="mt-4 space-y-3">
-            {topSellers.length === 0 ? (
+          <div className="mt-4">
+            {isLoading ? (
+              <div className="h-64 animate-pulse rounded-lg bg-slate-100" />
+            ) : sellerChartData.length === 0 ? (
               <p className="py-8 text-center text-sm text-slate-400">
                 No seller data available.
               </p>
             ) : (
-              topSellers.map((seller, index) => (
-                <div
-                  key={seller.name}
-                  className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 p-3"
+              <ChartContainer
+                config={sellerChartConfig}
+                className="h-64 w-full"
+              >
+                <BarChart
+                  accessibilityLayer
+                  data={sellerChartData}
+                  layout="vertical"
+                  margin={{ top: 5, right: 15, left: 5, bottom: 5 }}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-sm font-bold text-emerald-700">
-                      {index + 1}
-                    </span>
+                  <CartesianGrid horizontal={false} />
 
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">
-                        {seller.name}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {seller.orders} orders
-                      </p>
-                    </div>
-                  </div>
+                  <XAxis
+                    type="number"
+                    dataKey="revenue"
+                    tickLine={false}
+                    axisLine={false}
+                    fontSize={11}
+                    tickFormatter={(value) =>
+                      `₵${Number(value).toLocaleString("en-GH")}`
+                    }
+                  />
 
-                  <span className="shrink-0 text-sm font-bold text-slate-900">
-                    {formatCurrency(seller.revenue)}
-                  </span>
-                </div>
-              ))
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    tickLine={false}
+                    axisLine={false}
+                    width={90}
+                    fontSize={11}
+                  />
+
+                  <ChartTooltip
+                    cursor={false}
+                    content={
+                      <ChartTooltipContent
+                        formatter={(value) => formatCurrency(Number(value))}
+                      />
+                    }
+                  />
+
+                  <Bar
+                    dataKey="revenue"
+                    fill="var(--color-revenue)"
+                    radius={[0, 5, 5, 0]}
+                  />
+                </BarChart>
+              </ChartContainer>
             )}
           </div>
         </div>
@@ -359,7 +477,8 @@ export default function AdminReportsPage() {
       {showModal && (
         <Modal
           message={modalMessage}
-          singleButton
+          singleButton={true}
+          open={true}
           onConfirm={() => setShowModal(false)}
         />
       )}

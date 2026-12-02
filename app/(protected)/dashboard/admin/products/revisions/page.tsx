@@ -149,7 +149,11 @@ function DetailRow({
         </p>
       </div>
 
-      <div className={changed ? "rounded-lg bg-amber-50 p-2 sm:bg-transparent sm:p-0" : ""}>
+      <div
+        className={
+          changed ? "rounded-lg bg-amber-50 p-2 sm:bg-transparent sm:p-0" : ""
+        }
+      >
         <p className="mb-1 text-[10px] font-semibold text-slate-400 sm:hidden">
           Proposed
         </p>
@@ -274,6 +278,7 @@ export default function AdminProductRevisionsPage() {
               : "Reject this product revision?"
           }
           onCancel={() => setConfirmation(null)}
+          open={true}
           onConfirm={() => void handleDecision()}
           singleButton={false}
           action
@@ -310,10 +315,7 @@ export default function AdminProductRevisionsPage() {
       {loading ? (
         <div className="space-y-5">
           {[1, 2].map((item) => (
-            <div
-              key={item}
-              className="animate-pulse rounded-2xl bg-white p-6"
-            >
+            <div key={item} className="animate-pulse rounded-2xl bg-white p-6">
               <div className="h-5 w-40 rounded bg-slate-100" />
               <div className="mt-5 grid grid-cols-2 gap-4">
                 <div className="h-48 rounded-xl bg-slate-100" />
@@ -342,25 +344,18 @@ export default function AdminProductRevisionsPage() {
         </div>
       ) : revisions.length === 0 ? (
         <div className="rounded-2xl bg-white px-5 py-14 text-center">
-          <CheckCircle2
-            size={38}
-            className="mx-auto text-emerald-600"
-          />
+          <CheckCircle2 size={38} className="mx-auto text-emerald-600" />
 
           <h2 className="mt-4 text-lg font-bold text-slate-900">
             No pending revisions
           </h2>
 
-          <p className="mt-1 text-sm text-slate-500">
-            You're all caught up.
-          </p>
+          <p className="mt-1 text-sm text-slate-500">You're all caught up.</p>
         </div>
       ) : (
         <div className="space-y-5">
           <div className="flex items-center justify-between">
-            <h2 className="font-bold text-slate-900">
-              Pending Changes
-            </h2>
+            <h2 className="font-bold text-slate-900">Pending Changes</h2>
 
             <span className="flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700">
               <Clock3 size={14} />
@@ -372,11 +367,9 @@ export default function AdminProductRevisionsPage() {
             const current = revision.product;
             const isProcessing = processingId === revision.id;
 
-            const currentCategory =
-              current?.category?.name ?? "Not specified";
+            const currentCategory = current?.category?.name ?? "Not specified";
 
-            const proposedCategory =
-              revision.category?.name ?? "Not specified";
+            const proposedCategory = revision.category?.name ?? "Not specified";
 
             const currentColors =
               current?.colors?.join(", ") || "Not specified";
@@ -554,9 +547,7 @@ export default function AdminProductRevisionsPage() {
                       <button
                         type="button"
                         disabled={
-                          !current ||
-                          isProcessing ||
-                          processingId !== null
+                          !current || isProcessing || processingId !== null
                         }
                         onClick={() =>
                           setConfirmation({

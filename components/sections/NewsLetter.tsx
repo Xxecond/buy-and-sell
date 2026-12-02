@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Mail } from "lucide-react";
 import { Button } from "../ui";
 import { useAuth } from "@/contexts/auth/authContext";
+import { Input } from "../ui/input";
 
 export default function Newsletter() {
   const [email, setEmail] = useState("");
@@ -29,7 +30,7 @@ if(!admin){
         </div>
 
         <div className="mt-5 flex gap-2 lg:mt-0">
-          <input
+          <Input
             type="email"
             placeholder="Your email address"
             value={email}

@@ -44,6 +44,8 @@ import { Button } from "@/components/ui/button";
 import type { PaymentMethod } from "@/features/order/types";
 
 import PageHeaderCard from "@/components/cards/HeroCard";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type DeliveryDetails = {
   label: string;
@@ -108,9 +110,6 @@ const paymentOptions: {
     disabled: false,
   },
 ];
-
-const InputClass =
-  "block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
 
 export default function CheckoutPage() {
   const { items, cartCount, loading, clear } = useCart();
@@ -563,14 +562,14 @@ export default function CheckoutPage() {
                                   : "border-slate-200 hover:border-emerald-300"
                               }`}
                             >
-                              <input
+                              <Input
                                 type="radio"
                                 name="savedAddress"
                                 checked={selected}
                                 onChange={() =>
                                   setSelectedAddressId(address.id)
                                 }
-                                className="mt-1 h-4 w-4 accent-emerald-700"
+                                className="mt-1 h-4 w-4"
                               />
 
                               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white">
@@ -698,19 +697,22 @@ export default function CheckoutPage() {
                         >
                           Address label
                         </label>
-
-                        <select
-                          id="label"
+                        <Select
                           value={deliveryDetails.label}
-                          onChange={(event) =>
-                            updateDeliveryDetails("label", event.target.value)
+                          onValueChange={(value) =>
+                            updateDeliveryDetails("label", value)
                           }
-                          className={InputClass}
                         >
-                          <option value="Home">Home</option>
-                          <option value="Work">Work</option>
-                          <option value="Other">Other</option>
-                        </select>
+                          <SelectTrigger id="label" className="w-full">
+                            <SelectValue placeholder="Select address label" />
+                          </SelectTrigger>
+
+                          <SelectContent>
+                            <SelectItem value="Home">Home</SelectItem>
+                            <SelectItem value="Work">Work</SelectItem>
+                            <SelectItem value="Other">Other</SelectItem>
+                          </SelectContent>
+                        </Select>{" "}
                       </div>
 
                       <div className="sm:col-span-2">
@@ -721,7 +723,7 @@ export default function CheckoutPage() {
                           Full name
                         </label>
 
-                        <input
+                        <Input
                           id="recipientName"
                           name="recipientName"
                           type="text"
@@ -735,7 +737,6 @@ export default function CheckoutPage() {
                             )
                           }
                           placeholder="Andrews Ampadu"
-                          className={InputClass}
                         />
                       </div>
 
@@ -747,7 +748,7 @@ export default function CheckoutPage() {
                           Phone number
                         </label>
 
-                        <input
+                        <Input
                           id="phone"
                           name="phone"
                           type="tel"
@@ -759,7 +760,6 @@ export default function CheckoutPage() {
                           onChange={(event) =>
                             updateDeliveryDetails("phone", event.target.value)
                           }
-                          className={InputClass}
                         />
 
                         <p className="mt-2 text-xs leading-5 text-slate-500">
@@ -775,7 +775,7 @@ export default function CheckoutPage() {
                           Street address
                         </label>
 
-                        <input
+                        <Input
                           id="addressLine1"
                           name="addressLine1"
                           type="text"
@@ -789,7 +789,6 @@ export default function CheckoutPage() {
                             )
                           }
                           placeholder="House number, street name, or landmark"
-                          className={InputClass}
                         />
                       </div>
 
@@ -804,7 +803,7 @@ export default function CheckoutPage() {
                           </span>
                         </label>
 
-                        <input
+                        <Input
                           id="addressLine2"
                           name="addressLine2"
                           type="text"
@@ -816,7 +815,6 @@ export default function CheckoutPage() {
                             )
                           }
                           placeholder="Apartment, floor, or nearby landmark"
-                          className={InputClass}
                         />
                       </div>
 
@@ -828,7 +826,7 @@ export default function CheckoutPage() {
                           City or town
                         </label>
 
-                        <input
+                        <Input
                           id="city"
                           name="city"
                           type="text"
@@ -839,7 +837,6 @@ export default function CheckoutPage() {
                             updateDeliveryDetails("city", event.target.value)
                           }
                           placeholder="e.g. Mallam"
-                          className={InputClass}
                         />
                       </div>
 
@@ -851,7 +848,7 @@ export default function CheckoutPage() {
                           Region
                         </label>
 
-                        <input
+                        <Input
                           id="region"
                           name="region"
                           type="text"
@@ -862,7 +859,6 @@ export default function CheckoutPage() {
                             updateDeliveryDetails("region", event.target.value)
                           }
                           placeholder="e.g. Greater Accra"
-                          className={InputClass}
                         />
                       </div>
 
@@ -877,7 +873,7 @@ export default function CheckoutPage() {
                           </span>
                         </label>
 
-                        <input
+                        <Input
                           id="postalCode"
                           name="postalCode"
                           type="text"
@@ -889,7 +885,6 @@ export default function CheckoutPage() {
                             )
                           }
                           placeholder="Postal code"
-                          className={InputClass}
                         />
                       </div>
 
@@ -901,7 +896,7 @@ export default function CheckoutPage() {
                           Country
                         </label>
 
-                        <input
+                        <Input
                           id="country"
                           name="country"
                           type="text"
@@ -910,7 +905,6 @@ export default function CheckoutPage() {
                             updateDeliveryDetails("country", event.target.value)
                           }
                           placeholder="Ghana"
-                          className={InputClass}
                         />
                       </div>
 
@@ -918,7 +912,7 @@ export default function CheckoutPage() {
                       {user && (
                         <div className="sm:col-span-2">
                           <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-emerald-300">
-                            <input
+                            <Input
                               type="checkbox"
                               checked={saveAddress}
                               onChange={(event) =>
@@ -980,7 +974,7 @@ export default function CheckoutPage() {
                               }`
                         }`}
                       >
-                        <input
+                        <Input
                           type="radio"
                           name="paymentMethod"
                           value={option.value}

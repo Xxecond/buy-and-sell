@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { ElementType } from "react";
+import { Input } from "@/components/ui/input";
 import {
   BellRing,
   Mail,
@@ -23,6 +24,14 @@ import {
   type SellerSettings,
 } from "@/features/seller/services/seller";
 import { queryKeys } from "@/lib/react-query/queryKeys";
+import {
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Select,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 const emptySellerSettings: SellerSettings = {
   storeName: "",
   storeDescription: "",
@@ -40,8 +49,7 @@ const emptySellerSettings: SellerSettings = {
   notificationSms: false,
   status: "ACTIVE",
 };
-const inputClass =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100";
+
 const labelClass = "mb-1.5 block text-sm font-medium text-slate-700";
 export default function SellerSettingsPage() {
   const queryClient = useQueryClient();
@@ -147,20 +155,18 @@ export default function SellerSettingsPage() {
           >
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Store name" className="md:col-span-2">
-                <input
+                <Input
                   value={form.storeName}
                   onChange={(e) => updateField("storeName", e.target.value)}
-                  className={inputClass}
                 />
               </Field>
               <Field label="Store description" className="md:col-span-2">
-                <textarea
-                  rows={3}
+                <Textarea
+                  rows={4}
                   value={form.storeDescription}
                   onChange={(e) =>
                     updateField("storeDescription", e.target.value)
                   }
-                  className={inputClass}
                 />
               </Field>
               <Field label="Business address" className="md:col-span-2">
@@ -169,12 +175,12 @@ export default function SellerSettingsPage() {
                     size={16}
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                   />
-                  <input
+                  <Input
                     value={form.businessAddress}
                     onChange={(e) =>
                       updateField("businessAddress", e.target.value)
                     }
-                    className={`${inputClass} pl-9`}
+                    className="pl-9"
                   />
                 </div>
               </Field>
@@ -188,26 +194,30 @@ export default function SellerSettingsPage() {
           >
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Payout method">
-                <select
+                <Select
                   value={form.payoutMethod}
-                  onChange={(e) =>
+                  onValueChange={(value) =>
                     updateField(
                       "payoutMethod",
-                      e.target.value as SellerSettings["payoutMethod"],
+                      value as SellerSettings["payoutMethod"],
                     )
                   }
-                  className={inputClass}
                 >
-                  <option value="Mobile Money">Mobile Money</option>
-                  <option value="Bank Transfer">Bank Transfer</option>
-                  <option value="Wallet">Wallet</option>
-                </select>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select payout method" />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="Mobile Money">Mobile Money</SelectItem>
+                    <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+                    <SelectItem value="Wallet">Wallet</SelectItem>
+                  </SelectContent>
+                </Select>
               </Field>
               <Field label="Payout account">
-                <input
+                <Input
                   value={form.payoutAccount}
                   onChange={(e) => updateField("payoutAccount", e.target.value)}
-                  className={inputClass}
                 />
               </Field>
               <Field label="Support email">
@@ -216,13 +226,13 @@ export default function SellerSettingsPage() {
                     size={16}
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                   />
-                  <input
+                  <Input
                     type="email"
                     value={form.supportEmail}
                     onChange={(e) =>
                       updateField("supportEmail", e.target.value)
                     }
-                    className={`${inputClass} pl-9`}
+                    className=" pl-9"
                   />
                 </div>
               </Field>
@@ -232,12 +242,12 @@ export default function SellerSettingsPage() {
                     size={16}
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                   />
-                  <input
+                  <Input
                     value={form.supportPhone}
                     onChange={(e) =>
                       updateField("supportPhone", e.target.value)
                     }
-                    className={`${inputClass} pl-9`}
+                    className=" pl-9"
                   />
                 </div>
               </Field>
@@ -306,14 +316,13 @@ export default function SellerSettingsPage() {
             </div>
             <div className="mt-4">
               <Field label="Low stock alert level">
-                <input
+                <Input
                   type="number"
                   min={1}
                   value={form.lowStockAlert}
                   onChange={(e) =>
                     updateField("lowStockAlert", Number(e.target.value) || 1)
                   }
-                  className={inputClass}
                 />
               </Field>
             </div>
@@ -323,7 +332,8 @@ export default function SellerSettingsPage() {
       {modalMessage && (
         <Modal
           message={modalMessage}
-          singleButton
+          singleButton={true}
+          open={true}
           onConfirm={() => setModalMessage("")}
         />
       )}

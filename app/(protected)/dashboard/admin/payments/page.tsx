@@ -17,6 +17,15 @@ import {
   type AdminPayment,
 } from "@/features/admin/services/admin";
 import { queryKeys } from "@/lib/react-query/queryKeys";
+import { Input } from "@/components/ui/input";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  Table,
+  TableRow,
+} from "@/components/ui/table";
 const formatCurrency = (value: number | string) =>
   `GH₵ ${Number(value || 0).toLocaleString("en-GH", {
     minimumFractionDigits: 2,
@@ -149,7 +158,7 @@ export default function AdminPaymentsPage() {
               size={17}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
-            <input
+            <Input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -169,9 +178,9 @@ export default function AdminPaymentsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[750px] text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-slate-500">
+            <Table className="min-w-[750px] text-sm">
+              <TableHeader>
+                <TableRow className="bg-slate-50 hover:bg-slate-50">
                   {[
                     "Reference",
                     "Buyer",
@@ -181,44 +190,59 @@ export default function AdminPaymentsPage() {
                     "Status",
                     "Date",
                   ].map((heading) => (
-                    <th key={heading} className="px-3 py-3 font-semibold">
+                    <TableHead
+                      key={heading}
+                      className="px-6 py-4 text-left text-xs font-bold uppercase text-slate-500"
+                    >
                       {heading}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
                 {filteredPayments.map((payment: AdminPayment) => (
-                  <tr
+                  <TableRow
                     key={payment.id}
-                    className="border-b border-slate-50 text-slate-600 last:border-0 hover:bg-slate-50"
+                    className="text-slate-600 hover:bg-slate-50"
                   >
-                    <td className="px-3 py-4 font-semibold text-slate-900">
+                    <TableCell className="px-6 py-4 font-semibold text-slate-800">
                       {payment.reference}
-                    </td>
-                    <td className="px-3 py-4">{payment.buyer}</td>
-                    <td className="px-3 py-4">{payment.seller}</td>
-                    <td className="px-3 py-4">{payment.method}</td>
-                    <td className="px-3 py-4 font-semibold text-slate-900">
+                    </TableCell>
+
+                    <TableCell className="px-6 py-4">{payment.buyer}</TableCell>
+
+                    <TableCell className="px-6 py-4">
+                      {payment.seller}
+                    </TableCell>
+
+                    <TableCell className="px-6 py-4">
+                      {payment.method}
+                    </TableCell>
+
+                    <TableCell className="px-6 py-4 font-semibold text-slate-800">
                       {formatCurrency(payment.amount)}
-                    </td>
-                    <td className="px-3 py-4">
+                    </TableCell>
+
+                    <TableCell className="px-6 py-4">
                       <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
                           statusStyles[payment.status.toUpperCase()] ||
                           "bg-slate-100 text-slate-600"
                         }`}
                       >
                         {payment.status}
                       </span>
-                    </td>
-                    <td className="px-3 py-4">
+                    </TableCell>
+
+                    <TableCell className="px-6 py-4 text-xs text-slate-500">
                       {formatDate(payment.createdAt)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
+
             {filteredPayments.length === 0 && (
               <div className="py-12 text-center text-sm text-slate-500">
                 {search
@@ -233,7 +257,8 @@ export default function AdminPaymentsPage() {
       {showError && (
         <Modal
           message="Unable to load payments. Please try again."
-          singleButton
+          singleButton={true}
+          open={true}
           onConfirm={() => {
             setShowError(false);
             void refetch();

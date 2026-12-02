@@ -389,6 +389,7 @@ export default function AdminOrdersPage() {
         <Modal
           message="Unable to load orders. Please try again."
           singleButton={true}
+          open={true}
           onConfirm={() => setDismissedError(true)}
         />
       )}

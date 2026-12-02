@@ -9,21 +9,28 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@animate-ui/react": "^2.4.6",
+    "@hookform/resolvers": "^7.0.10",
     "@tanstack/react-query": "^5.104.2",
     "@tensorflow-models/coco-ssd": "^2.2.3",
     "@tensorflow/tfjs": "^4.22.0",
     "axios": "^1.16.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "cn": "^0.4.0",
     "heroicons": "^2.2.0",
     "lucide-react": "^0.562.0",
+    "motion": "^14.14.0",
     "next": "^16.2.6",
     "radix-ui": "^1.4.3",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
+    "react-hook-form": "^7.92.0",
     "react-icons": "^5.6.0",
+    "recharts": "^3.8.0",
     "socket.io-client": "^4.8.4",
-    "tailwind-merge": "^3.4.0"
+    "tailwind-merge": "^3.4.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

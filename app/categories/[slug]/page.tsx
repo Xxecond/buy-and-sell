@@ -185,6 +185,7 @@ export default function CategoryProductsPage() {
             message={errorMessage}
             onConfirm={() => refetch()}
             singleButton={true}
+            open={true}
             action={true}
           />
         ) : (

@@ -3,6 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import type {
   ProductGender,
@@ -79,9 +89,6 @@ export default function CreateProductPage() {
   const availableSubcategories = selectedMainCategoryId
     ? getSubcategories(selectedMainCategoryId)
     : [];
-
-  const inputClass =
-    "block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:bg-slate-50";
 
   const labelClass = "mb-2 block text-sm font-semibold text-slate-700";
 
@@ -271,7 +278,8 @@ export default function CreateProductPage() {
       {modalMessage && (
         <Modal
           message={modalMessage}
-          singleButton
+          singleButton={true}
+          open={true}
           onConfirm={() => {
             setModalMessage("");
             router.push("/dashboard/seller/products/new");
@@ -302,7 +310,7 @@ export default function CreateProductPage() {
                       Product title *
                     </label>
 
-                    <input
+                    <Input
                       id="title"
                       name="title"
                       value={form.title}
@@ -310,7 +318,6 @@ export default function CreateProductPage() {
                       placeholder="Product name"
                       required
                       disabled={loading}
-                      className={inputClass}
                     />
                   </div>
 
@@ -319,16 +326,16 @@ export default function CreateProductPage() {
                       Description *
                     </label>
 
-                    <textarea
+                    <Textarea
                       id="description"
                       name="description"
                       value={form.description}
                       onChange={handleChange}
-                      rows={5}
+                      rows={4}
                       placeholder="Product description"
                       required
                       disabled={loading}
-                      className={`${inputClass} resize-y`}
+                      className="resize-y"
                     />
                   </div>
                 </div>
@@ -363,7 +370,7 @@ export default function CreateProductPage() {
                     JPG, PNG or WebP · 5MB maximum
                   </span>
 
-                  <input
+                  <Input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     multiple
@@ -432,7 +439,7 @@ export default function CreateProductPage() {
                       Price (GH₵) *
                     </label>
 
-                    <input
+                    <Input
                       id="price"
                       name="price"
                       type="number"
@@ -443,7 +450,6 @@ export default function CreateProductPage() {
                       placeholder="0.00"
                       required
                       disabled={loading}
-                      className={inputClass}
                     />
                   </div>
 
@@ -456,7 +462,7 @@ export default function CreateProductPage() {
                       Stock quantity *
                     </label>
 
-                    <input
+                    <Input
                       id="stock"
                       name="stock"
                       type="number"
@@ -467,7 +473,6 @@ export default function CreateProductPage() {
                       placeholder="0"
                       required
                       disabled={loading}
-                      className={inputClass}
                     />
                   </div>
                 </div>
@@ -494,7 +499,6 @@ export default function CreateProductPage() {
                       }
                       disabled={loadingCategories || loading}
                       required
-                      className={inputClass}
                     >
                       <option value="">
                         {loadingCategories ? "Loading..." : "Select category"}
@@ -529,7 +533,6 @@ export default function CreateProductPage() {
                           availableSubcategories.length === 0
                         }
                         required
-                        className={inputClass}
                       >
                         <option value="">Select subcategory</option>
 
@@ -569,7 +572,6 @@ export default function CreateProductPage() {
                       value={form.gender}
                       onChange={handleChange}
                       disabled={loading}
-                      className={inputClass}
                     >
                       <option value="">Select gender</option>
                       <option value="MEN">Men</option>
@@ -589,7 +591,6 @@ export default function CreateProductPage() {
                       value={form.ageGroup}
                       onChange={handleChange}
                       disabled={loading}
-                      className={inputClass}
                     >
                       <option value="">Select age group</option>
                       <option value="ADULT">Adult</option>
@@ -603,14 +604,13 @@ export default function CreateProductPage() {
                       Brand
                     </label>
 
-                    <input
+                    <Input
                       id="brand"
                       name="brand"
                       value={form.brand}
                       onChange={handleChange}
                       placeholder="Brand"
                       disabled={loading}
-                      className={inputClass}
                     />
                   </div>
 
@@ -619,14 +619,13 @@ export default function CreateProductPage() {
                       Material
                     </label>
 
-                    <input
+                    <Input
                       id="material"
                       name="material"
                       value={form.material}
                       onChange={handleChange}
                       placeholder="Material"
                       disabled={loading}
-                      className={inputClass}
                     />
                   </div>
 
@@ -641,7 +640,6 @@ export default function CreateProductPage() {
                       value={form.condition}
                       onChange={handleChange}
                       disabled={loading}
-                      className={inputClass}
                     >
                       <option value="">Select condition</option>
                       <option value="NEW">New</option>
@@ -658,7 +656,7 @@ export default function CreateProductPage() {
                     </label>
 
                     <div className="flex gap-2">
-                      <input
+                      <Input
                         id="sizeInput"
                         value={sizeInput}
                         onChange={(event) => setSizeInput(event.target.value)}
@@ -669,7 +667,6 @@ export default function CreateProductPage() {
                         }
                         placeholder="e.g. S, M, L"
                         disabled={loading}
-                        className={inputClass}
                       />
 
                       <Button
@@ -726,7 +723,7 @@ export default function CreateProductPage() {
                 </h2>
 
                 <div className="flex gap-2">
-                  <input
+                  <Input
                     id="colorInput"
                     value={colorInput}
                     onChange={(event) => setColorInput(event.target.value)}
@@ -737,7 +734,6 @@ export default function CreateProductPage() {
                     }
                     placeholder="e.g. Black, White"
                     disabled={loading}
-                    className={inputClass}
                   />
 
                   <Button

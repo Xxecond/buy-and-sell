@@ -25,6 +25,14 @@ import {
 } from "@/features/admin/services/admin";
 
 import { queryKeys } from "@/lib/react-query/queryKeys";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const emptySettings: AdminSettings = {
   marketplaceName: "",
@@ -39,8 +47,6 @@ const emptySettings: AdminSettings = {
   maintenanceMode: false,
 };
 
-const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100";
 
 export default function AdminSettingsPage() {
   const queryClient = useQueryClient();
@@ -220,12 +226,11 @@ export default function AdminSettingsPage() {
                   Marketplace name
                 </span>
 
-                <input
+                <Input
                   value={form.marketplaceName}
                   onChange={(e) =>
                     updateField("marketplaceName", e.target.value)
                   }
-                  className={inputClass}
                 />
               </label>
 
@@ -234,15 +239,20 @@ export default function AdminSettingsPage() {
                   Currency
                 </span>
 
-                <select
+                <Select
                   value={form.currency}
-                  onChange={(e) => updateField("currency", e.target.value)}
-                  className={inputClass}
+                  onValueChange={(value) => updateField("currency", value)}
                 >
-                  <option value="GHS">GHS</option>
-                  <option value="USD">USD</option>
-                  <option value="EUR">EUR</option>
-                </select>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select currency" />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="GHS">GHS</SelectItem>
+                    <SelectItem value="USD">USD</SelectItem>
+                    <SelectItem value="EUR">EUR</SelectItem>
+                  </SelectContent>
+                </Select>
               </label>
 
               <label className="block text-sm">
@@ -253,13 +263,13 @@ export default function AdminSettingsPage() {
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
 
-                  <input
+                  <Input
                     type="email"
                     value={form.supportEmail}
                     onChange={(e) =>
                       updateField("supportEmail", e.target.value)
                     }
-                    className={`${inputClass} pl-10`}
+                    className=" pl-9"
                   />
                 </div>
               </label>
@@ -272,13 +282,13 @@ export default function AdminSettingsPage() {
                 <div className="relative">
                   <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
 
-                  <input
+                  <Input
                     type="tel"
                     value={form.supportPhone}
                     onChange={(e) =>
                       updateField("supportPhone", e.target.value)
                     }
-                    className={`${inputClass} pl-10`}
+                    className="pl-9"
                   />
                 </div>
               </label>
@@ -299,19 +309,23 @@ export default function AdminSettingsPage() {
                 <span className="mb-1.5 block font-medium text-slate-600">
                   Payout schedule
                 </span>
-
-                <select
+                <Select
                   value={form.payoutSchedule}
-                  onChange={(e) =>
-                    updateField("payoutSchedule", e.target.value)
+                  onValueChange={(value) =>
+                    updateField("payoutSchedule", value)
                   }
-                  className={inputClass}
                 >
-                  <option value="Daily">Daily</option>
-                  <option value="Weekly">Weekly</option>
-                  <option value="Biweekly">Biweekly</option>
-                  <option value="Monthly">Monthly</option>
-                </select>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select payout schedule" />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="Daily">Daily</SelectItem>
+                    <SelectItem value="Weekly">Weekly</SelectItem>
+                    <SelectItem value="Biweekly">Biweekly</SelectItem>
+                    <SelectItem value="Monthly">Monthly</SelectItem>
+                  </SelectContent>
+                </Select>{" "}
               </label>
 
               <label className="block text-sm">
@@ -319,7 +333,7 @@ export default function AdminSettingsPage() {
                   Low stock threshold
                 </span>
 
-                <input
+                <Input
                   type="number"
                   min={1}
                   value={form.lowStockThreshold}
@@ -329,7 +343,6 @@ export default function AdminSettingsPage() {
                       Math.max(1, Number(e.target.value)),
                     )
                   }
-                  className={inputClass}
                 />
               </label>
             </div>
@@ -376,6 +389,7 @@ export default function AdminSettingsPage() {
         <Modal
           message={modal.message}
           singleButton={modal.singleButton}
+          open={true}
           onConfirm={modal.onConfirm}
           onCancel={modal.onCancel}
         />

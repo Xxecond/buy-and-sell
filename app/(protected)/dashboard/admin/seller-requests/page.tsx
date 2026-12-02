@@ -121,6 +121,7 @@ export default function AdminSellersPage() {
     setModal({
       message: `Are you sure you want to ${action} this seller application?`,
       singleButton: false,
+      open: true,
       onCancel: () => setModal(null),
       onConfirm: async () => {
         setModal(null);
@@ -134,11 +135,13 @@ export default function AdminSellersPage() {
           setModal({
             message: `Seller application ${status.toLowerCase()} successfully.`,
             singleButton: true,
+            open: true,
             onConfirm: () => setModal(null),
           });
         } catch {
           setModal({
             message: "Unable to update this application. Please try again.",
+            open: true,
             singleButton: true,
             onConfirm: () => setModal(null),
           });
@@ -156,6 +159,7 @@ export default function AdminSellersPage() {
           <Modal
             message="Unable to load orders. Please try again."
             singleButton={true}
+            open={true}
             onConfirm={() => setDismissedError(true)}
           />
         )}
@@ -190,6 +194,7 @@ export default function AdminSellersPage() {
           message={modal.message}
           singleButton={modal.singleButton}
           onConfirm={modal.onConfirm}
+          open={modal.open}
           onCancel={modal.onCancel}
         />
       )}

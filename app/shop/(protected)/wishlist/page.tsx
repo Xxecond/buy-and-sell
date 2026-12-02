@@ -287,6 +287,7 @@ export default function WishlistPage() {
           message="Remove this item from your wishlist?"
           onConfirm={() => removeMutation.mutate(confirmRemove)}
           singleButton={false}
+          open={confirmRemove !== null}
           onCancel={() => setConfirmRemove(null)}
         />
       )}
@@ -295,6 +296,7 @@ export default function WishlistPage() {
         <Modal
           message={modalMessage}
           singleButton
+          open={!!modalMessage}
           onConfirm={() => setModalMessage("")}
         />
       )}

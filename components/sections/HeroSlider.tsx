@@ -169,6 +169,7 @@ export default function HeroSlider() {
             alt={slide.heading || "Featured promotion"}
             fill
             preload={current === 0 && Boolean(backgroundImage)}
+            fetchPriority={current === 0 ? "high" : "auto"}
             sizes="100vw"
             className="z-0 object-cover"
           />

@@ -9,6 +9,7 @@ import Modal from "@/components/ui/Modal";
 import ProductCard from "@/features/product/components/ProductCard";
 import { useProducts } from "@/features/product/hooks/useProducts";
 import type { Product } from "@/features/product/types";
+import { Input } from "@/components/ui/input";
 
 type SortOption = "newest" | "price_asc" | "price_desc" | "popular";
 
@@ -126,8 +127,8 @@ export default function NewArrivalsPage() {
                     size={17}
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                   />
-
-                  <input
+  
+                  <Input
                     type="search"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
@@ -207,6 +208,7 @@ export default function NewArrivalsPage() {
         {isError && (
           <Modal
             message={errorMessage}
+            open={true}
             onConfirm={() => refetch()}
             singleButton={true}
             action={true}

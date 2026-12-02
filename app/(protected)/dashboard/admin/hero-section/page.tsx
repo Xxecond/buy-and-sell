@@ -37,6 +37,15 @@ import {
   useUpdateHeroSlide,
   useDeleteHeroSlide,
 } from "@/features/hero/hooks/useHeroSlides";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 // --------------------------------------------------
 // Types
@@ -89,9 +98,6 @@ const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(
   /\/api\/?$/,
   "",
 );
-
-const inputClass =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
 
 const labelClass = "mb-1.5 block text-sm font-medium text-slate-700";
 
@@ -170,7 +176,7 @@ function ImageField({
         )}
       </div>
 
-      <input
+      <Input
         ref={inputRef}
         id={id}
         type="file"
@@ -276,6 +282,7 @@ export default function HeroSectionAdminPage() {
       message,
       singleButton: true,
       onConfirm: () => setModal(null),
+      open: true,
     });
   }
 
@@ -343,6 +350,7 @@ export default function HeroSectionAdminPage() {
     setModal({
       message: "Cancel editing and discard your changes?",
       singleButton: false,
+      open: true,
       onCancel: () => setModal(null),
       onConfirm: () => {
         clearForm();
@@ -517,6 +525,7 @@ export default function HeroSectionAdminPage() {
     setModal({
       message: "Are you sure you want to delete this hero slide?",
       singleButton: false,
+      open: true,
       onCancel: () => setModal(null),
 
       onConfirm: async () => {
@@ -581,6 +590,7 @@ export default function HeroSectionAdminPage() {
           singleButton={modal.singleButton}
           onConfirm={modal.onConfirm}
           onCancel={modal.onCancel}
+          open={true}
         />
       )}
 
@@ -672,7 +682,7 @@ export default function HeroSectionAdminPage() {
                   Heading
                 </label>
 
-                <input
+                <Input
                   id="heading"
                   type="text"
                   maxLength={150}
@@ -681,7 +691,6 @@ export default function HeroSectionAdminPage() {
                     updateSetting("heading", event.target.value)
                   }
                   placeholder="Discover Your Style"
-                  className={inputClass}
                 />
               </div>
 
@@ -690,16 +699,15 @@ export default function HeroSectionAdminPage() {
                   Description
                 </label>
 
-                <textarea
+                <Textarea
                   id="description"
-                  rows={2}
+                  rows={4}
                   maxLength={500}
                   value={settings.description}
                   onChange={(event) =>
                     updateSetting("description", event.target.value)
                   }
                   placeholder="Explore our latest collection."
-                  className={inputClass}
                 />
               </div>
 
@@ -709,7 +717,7 @@ export default function HeroSectionAdminPage() {
                     Button Text
                   </label>
 
-                  <input
+                  <Input
                     id="buttonText"
                     type="text"
                     maxLength={50}
@@ -718,7 +726,6 @@ export default function HeroSectionAdminPage() {
                       updateSetting("buttonText", event.target.value)
                     }
                     placeholder="Shop Now"
-                    className={inputClass}
                   />
                 </div>
 
@@ -727,7 +734,7 @@ export default function HeroSectionAdminPage() {
                     Button Link
                   </label>
 
-                  <input
+                  <Input
                     id="buttonLink"
                     type="text"
                     maxLength={2048}
@@ -736,7 +743,6 @@ export default function HeroSectionAdminPage() {
                       updateSetting("buttonLink", event.target.value)
                     }
                     placeholder="/shop"
-                    className={inputClass}
                   />
                 </div>
               </div>
@@ -756,43 +762,49 @@ export default function HeroSectionAdminPage() {
                   Horizontal Position
                 </label>
 
-                <select
-                  id="textPosition"
+                <Select
                   value={settings.textPosition}
-                  onChange={(event) =>
+                  onValueChange={(value) =>
                     updateSetting(
                       "textPosition",
-                      event.target.value as HeroSettings["textPosition"],
+                      value as HeroSettings["textPosition"],
                     )
                   }
-                  className={inputClass}
                 >
-                  <option value="left">Left</option>
-                  <option value="center">Center</option>
-                  <option value="right">Right</option>
-                </select>
+                  <SelectTrigger id="textPosition" className="w-full">
+                    <SelectValue placeholder="Select text position" />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="left">Left</SelectItem>
+                    <SelectItem value="center">Center</SelectItem>
+                    <SelectItem value="right">Right</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
                 <label htmlFor="verticalPosition" className={labelClass}>
                   Vertical Position
                 </label>
-
-                <select
-                  id="verticalPosition"
+                <Select
                   value={settings.verticalPosition}
-                  onChange={(event) =>
+                  onValueChange={(value) =>
                     updateSetting(
                       "verticalPosition",
-                      event.target.value as HeroSettings["verticalPosition"],
+                      value as HeroSettings["verticalPosition"],
                     )
                   }
-                  className={inputClass}
                 >
-                  <option value="top">Top</option>
-                  <option value="center">Center</option>
-                  <option value="bottom">Bottom</option>
-                </select>
+                  <SelectTrigger id="verticalPosition" className="w-full">
+                    <SelectValue placeholder="Select vertical position" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="top">Top</SelectItem>
+                    <SelectItem value="center">Center</SelectItem>
+                    <SelectItem value="bottom">Bottom</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
@@ -809,7 +821,6 @@ export default function HeroSectionAdminPage() {
                       event.target.value as HeroSettings["textAlignment"],
                     )
                   }
-                  className={inputClass}
                 >
                   <option value="left">Left</option>
                   <option value="center">Center</option>
@@ -821,23 +832,26 @@ export default function HeroSectionAdminPage() {
                 <label htmlFor="headingSize" className={labelClass}>
                   Heading Size
                 </label>
-
-                <select
-                  id="headingSize"
+                <Select
                   value={settings.headingSize}
-                  onChange={(event) =>
+                  onValueChange={(value) =>
                     updateSetting(
                       "headingSize",
-                      event.target.value as HeroSettings["headingSize"],
+                      value as HeroSettings["headingSize"],
                     )
                   }
-                  className={inputClass}
                 >
-                  <option value="small">Small</option>
-                  <option value="medium">Medium</option>
-                  <option value="large">Large</option>
-                  <option value="extra-large">Extra Large</option>
-                </select>
+                  <SelectTrigger id="headingSize" className="w-full">
+                    <SelectValue placeholder="Select heading size" />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="small">Small</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="large">Large</SelectItem>
+                    <SelectItem value="extra-large">Extra Large</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
@@ -845,22 +859,23 @@ export default function HeroSectionAdminPage() {
                   Content Spacing
                 </label>
 
-                <select
-                  id="contentSpacing"
+                <Select
                   value={settings.contentSpacing}
-                  onChange={(event) =>
-                    updateSetting(
-                      "contentSpacing",
-                      event.target.value as ContentSpacing,
-                    )
+                  onValueChange={(value) =>
+                    updateSetting("contentSpacing", value as ContentSpacing)
                   }
-                  className={inputClass}
                 >
-                  <option value="compact">Compact</option>
-                  <option value="normal">Normal</option>
-                  <option value="relaxed">Relaxed</option>
-                  <option value="spacious">Spacious</option>
-                </select>
+                  <SelectTrigger id="contentSpacing" className="w-full">
+                    <SelectValue placeholder="Select content spacing" />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="compact">Compact</SelectItem>
+                    <SelectItem value="normal">Normal</SelectItem>
+                    <SelectItem value="relaxed">Relaxed</SelectItem>
+                    <SelectItem value="spacious">Spacious</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
@@ -869,7 +884,7 @@ export default function HeroSectionAdminPage() {
                 </label>
 
                 <div className="flex h-10 items-center gap-3 rounded-lg border border-slate-200 px-3">
-                  <input
+                  <Input
                     id="textColor"
                     type="color"
                     value={settings.textColor}

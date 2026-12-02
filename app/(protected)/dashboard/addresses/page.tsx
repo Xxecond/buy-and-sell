@@ -576,6 +576,7 @@ export default function AddressesPage() {
             message="Are you sure you want to delete this address?"
             onConfirm={() => deleteAddressMutation.mutate(confirmDeleteId)}
             singleButton={false}
+            open={confirmDeleteId !== null}
             onCancel={() => setConfirmDeleteId(null)}
           />
         )}
@@ -583,7 +584,8 @@ export default function AddressesPage() {
         {modalMessage && (
           <Modal
             message={modalMessage}
-            singleButton
+            singleButton={true}
+            open={!!modalMessage}
             onConfirm={() => setModalMessage("")}
           />
         )}

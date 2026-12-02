@@ -1,6 +1,8 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   ArrowRight,
   CheckCircle2,
@@ -257,7 +259,7 @@ export default function ContactPage() {
                       >
                         Full name
                       </label>
-                      <input
+                      <Input
                         id="name"
                         name="name"
                         type="text"
@@ -271,7 +273,6 @@ export default function ContactPage() {
                           })
                         }
                         placeholder="Your full name"
-                        className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                       />
                     </div>
                     <div>
@@ -281,7 +282,7 @@ export default function ContactPage() {
                       >
                         Email address
                       </label>
-                      <input
+                      <Input
                         id="email"
                         name="email"
                         type="email"
@@ -295,7 +296,6 @@ export default function ContactPage() {
                           })
                         }
                         placeholder="andrewsampadu9@gmail.com"
-                        className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                       />
                     </div>
                   </div>
@@ -306,7 +306,7 @@ export default function ContactPage() {
                     >
                       Subject
                     </label>
-                    <input
+                    <Input
                       id="subject"
                       name="subject"
                       type="text"
@@ -319,7 +319,6 @@ export default function ContactPage() {
                         })
                       }
                       placeholder="What is your message about?"
-                      className="block w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                     />
                   </div>
                   <div>
@@ -329,11 +328,11 @@ export default function ContactPage() {
                     >
                       Message
                     </label>
-                    <textarea
+                    <Textarea
                       id="message"
                       name="message"
                       required
-                      rows={6}
+                      rows={4}
                       value={formData.message}
                       onChange={(event) =>
                         setFormData({
@@ -342,7 +341,6 @@ export default function ContactPage() {
                         })
                       }
                       placeholder="Tell us how we can help..."
-                      className="block w-full rounded-lg border border-gray-200 p-3 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                   </div>
                   {error ? (

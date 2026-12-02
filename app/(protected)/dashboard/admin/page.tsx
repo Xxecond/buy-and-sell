@@ -160,7 +160,7 @@ export default function AdminOverviewPage() {
         title="Overview"
         description="Marketplace overview and activity."
         rightContent={
-          <div  className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/15 disabled:opacity-50">
+          <div className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/15 disabled:opacity-50">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
             <span className="text-sm font-semibold text-white">Live</span>
           </div>
@@ -321,9 +321,7 @@ export default function AdminOverviewPage() {
       {/* Quick Actions */}
 
       <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-lg font-bold text-slate-900">
-          Quick Actions
-        </h2>
+        <h2 className="mb-4 text-lg font-bold text-slate-900">Quick Actions</h2>
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {quickActions.map(
@@ -364,7 +362,8 @@ export default function AdminOverviewPage() {
               ? error.message
               : "Unable to load dashboard data."
           }
-          singleButton
+          singleButton={true}
+          open={true}
           onConfirm={() => setShowErrorModal(false)}
         />
       )}

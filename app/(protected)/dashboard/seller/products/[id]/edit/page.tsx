@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
+import { Input } from "@/components/ui/input";
 
 import type {
   ProductGender,
@@ -41,6 +42,14 @@ import SaveChangesCard from "@/components/cards/SaveCard";
 import Modal from "@/components/ui/Modal";
 import { Button } from "@/components/ui";
 import { getImageUrl } from "@/lib/imageUrl";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type ProductImage = {
   id: number;
@@ -89,9 +98,6 @@ type ModalState = {
   onConfirm: () => void;
   onCancel?: () => void;
 };
-
-const inputClass =
-  "block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
 
 const labelClass = "mb-2 block text-sm font-semibold text-slate-700";
 
@@ -662,7 +668,7 @@ export default function EditProductPage() {
                           Add images
                         </span>
 
-                        <input
+                        <Input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
                           multiple
@@ -694,12 +700,11 @@ export default function EditProductPage() {
                     <label htmlFor="title" className={labelClass}>
                       Product title
                     </label>
-                    <input
+                    <Input
                       id="title"
                       name="title"
                       value={form.title}
                       onChange={handleChange}
-                      className={inputClass}
                       required
                       disabled={saving}
                     />
@@ -709,13 +714,13 @@ export default function EditProductPage() {
                     <label htmlFor="description" className={labelClass}>
                       Description
                     </label>
-                    <textarea
+                    <Textarea
                       id="description"
                       name="description"
                       value={form.description}
                       onChange={handleChange}
-                      rows={5}
-                      className={`${inputClass} resize-y`}
+                      rows={4}
+                      className=" resize-y"
                       required
                       disabled={saving}
                     />
@@ -743,7 +748,7 @@ export default function EditProductPage() {
                       <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">
                         GH₵
                       </span>
-                      <input
+                      <Input
                         id="price"
                         name="price"
                         type="number"
@@ -751,7 +756,7 @@ export default function EditProductPage() {
                         step="0.01"
                         value={form.price}
                         onChange={handleChange}
-                        className={`${inputClass} pl-14`}
+                        className="pl-14"
                         required
                         disabled={saving}
                       />
@@ -767,7 +772,7 @@ export default function EditProductPage() {
                         size={17}
                         className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
                       />
-                      <input
+                      <Input
                         id="stock"
                         name="stock"
                         type="number"
@@ -775,7 +780,7 @@ export default function EditProductPage() {
                         step="1"
                         value={form.stock}
                         onChange={handleChange}
-                        className={`${inputClass} pl-11`}
+                        className="pl-11"
                         required
                         disabled={saving}
                       />
@@ -797,22 +802,26 @@ export default function EditProductPage() {
                       Main category
                     </label>
                     <div className="relative">
-                      <select
-                        id="mainCategory"
+                      <Select
                         value={selectedMainCategoryId}
-                        onChange={(event) =>
-                          handleCategorySelection(event.target.value)
-                        }
+                        onValueChange={handleCategorySelection}
                         disabled={loadingCategories || saving}
-                        className={`${inputClass} appearance-none pr-10`}
                       >
-                        <option value="">Select main category</option>
-                        {mainCategories.map((category) => (
-                          <option key={category.id} value={String(category.id)}>
-                            {category.name}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger id="mainCategory" className="w-full">
+                          <SelectValue placeholder="Select main category" />
+                        </SelectTrigger>
+
+                        <SelectContent>
+                          {mainCategories.map((category) => (
+                            <SelectItem
+                              key={category.id}
+                              value={String(category.id)}
+                            >
+                              {category.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <ChevronDown
                         size={17}
                         className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
@@ -825,14 +834,10 @@ export default function EditProductPage() {
                       Subcategory
                     </label>
                     <div className="relative">
-                      <select
-                        id="subcategoryId"
+                      <Select
                         value={selectedSubcategoryId}
-                        onChange={(event) =>
-                          handleCategorySelection(
-                            selectedMainCategoryId,
-                            event.target.value,
-                          )
+                        onValueChange={(value) =>
+                          handleCategorySelection(selectedMainCategoryId, value)
                         }
                         disabled={
                           !selectedMainCategoryId ||
@@ -840,18 +845,22 @@ export default function EditProductPage() {
                           loadingCategories ||
                           saving
                         }
-                        className={`${inputClass} appearance-none pr-10`}
                       >
-                        <option value="">Select subcategory</option>
-                        {availableSubcategories.map((subcategory) => (
-                          <option
-                            key={subcategory.id}
-                            value={String(subcategory.id)}
-                          >
-                            {subcategory.name}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger id="subcategoryId" className="w-full">
+                          <SelectValue placeholder="Select subcategory" />
+                        </SelectTrigger>
+
+                        <SelectContent>
+                          {availableSubcategories.map((subcategory) => (
+                            <SelectItem
+                              key={subcategory.id}
+                              value={String(subcategory.id)}
+                            >
+                              {subcategory.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <ChevronDown
                         size={17}
                         className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
@@ -875,19 +884,28 @@ export default function EditProductPage() {
                     <label htmlFor="gender" className={labelClass}>
                       Gender
                     </label>
-                    <select
-                      id="gender"
-                      name="gender"
+                    <Select
                       value={form.gender}
-                      onChange={handleChange}
+                      onValueChange={(value) =>
+                        handleChange({
+                          target: {
+                            name: "gender",
+                            value,
+                          },
+                        } as React.ChangeEvent<HTMLSelectElement>)
+                      }
                       disabled={saving}
-                      className={inputClass}
                     >
-                      <option value="">Select gender</option>
-                      <option value="MEN">Men</option>
-                      <option value="WOMEN">Women</option>
-                      <option value="UNISEX">Unisex</option>
-                    </select>
+                      <SelectTrigger id="gender" className="w-full">
+                        <SelectValue placeholder="Select gender" />
+                      </SelectTrigger>
+
+                      <SelectContent>
+                        <SelectItem value="MEN">Men</SelectItem>
+                        <SelectItem value="WOMEN">Women</SelectItem>
+                        <SelectItem value="UNISEX">Unisex</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div>
@@ -900,7 +918,6 @@ export default function EditProductPage() {
                       value={form.ageGroup}
                       onChange={handleChange}
                       disabled={saving}
-                      className={inputClass}
                     >
                       <option value="">Select age group</option>
                       <option value="ADULT">Adult</option>
@@ -913,14 +930,13 @@ export default function EditProductPage() {
                     <label htmlFor="brand" className={labelClass}>
                       Brand
                     </label>
-                    <input
+                    <Input
                       id="brand"
                       name="brand"
                       value={form.brand}
                       onChange={handleChange}
                       placeholder="e.g. Nike, Adidas"
                       disabled={saving}
-                      className={inputClass}
                     />
                   </div>
 
@@ -928,14 +944,13 @@ export default function EditProductPage() {
                     <label htmlFor="material" className={labelClass}>
                       Material
                     </label>
-                    <input
+                    <Input
                       id="material"
                       name="material"
                       value={form.material}
                       onChange={handleChange}
                       placeholder="e.g. Leather, Cotton"
                       disabled={saving}
-                      className={inputClass}
                     />
                   </div>
 
@@ -943,20 +958,29 @@ export default function EditProductPage() {
                     <label htmlFor="condition" className={labelClass}>
                       Condition
                     </label>
-                    <select
-                      id="condition"
-                      name="condition"
+                    <Select
                       value={form.condition}
-                      onChange={handleChange}
+                      onValueChange={(value) =>
+                        handleChange({
+                          target: {
+                            name: "condition",
+                            value,
+                          },
+                        } as React.ChangeEvent<HTMLSelectElement>)
+                      }
                       disabled={saving}
-                      className={inputClass}
                     >
-                      <option value="">Select condition</option>
-                      <option value="NEW">New</option>
-                      <option value="LIKE_NEW">Like new</option>
-                      <option value="GOOD">Good</option>
-                      <option value="FAIR">Fair</option>
-                    </select>
+                      <SelectTrigger id="condition" className="w-full">
+                        <SelectValue placeholder="Select condition" />
+                      </SelectTrigger>
+
+                      <SelectContent>
+                        <SelectItem value="NEW">New</SelectItem>
+                        <SelectItem value="LIKE_NEW">Like new</SelectItem>
+                        <SelectItem value="GOOD">Good</SelectItem>
+                        <SelectItem value="FAIR">Fair</SelectItem>
+                      </SelectContent>
+                    </Select>{" "}
                   </div>
 
                   <div>
@@ -965,14 +989,13 @@ export default function EditProductPage() {
                     </label>
 
                     <div className="flex gap-2">
-                      <input
+                      <Input
                         id="sizeInput"
                         value={sizeInput}
                         onChange={(event) => setSizeInput(event.target.value)}
                         onKeyDown={handleSizeKeyDown}
                         placeholder="e.g. S, M, L, XL"
                         disabled={saving}
-                        className={inputClass}
                       />
 
                       <Button
@@ -1059,6 +1082,7 @@ export default function EditProductPage() {
         <Modal
           message={modal.message}
           singleButton={modal.singleButton}
+          open={true}
           onConfirm={modal.onConfirm}
           onCancel={modal.onCancel}
         />

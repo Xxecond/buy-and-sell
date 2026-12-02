@@ -1,0 +1,302 @@
+"use client";
+
+import {
+  ShoppingCart,
+  Menu,
+  User,
+  Package,
+  Store,
+  LogOut,
+  Shield,
+  Search,
+  Heart,
+} from "lucide-react";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { useAuth } from "@/contexts/auth/authContext";
+import { useState, useEffect, useRef } from "react";
+import NotificationBell from "@/features/notification/components/NotificationBell";
+import { useWishlist } from "@/contexts/wishlist/wishlistContext";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,DropdownMenuLabel , DropdownMenuTrigger} from "../ui/dropdown-menu";
+
+interface HeaderProps {
+  onSearchClick: () => void;
+  onMenuClick: () => void;
+  cartCount?: number;
+}
+
+const navLinks = [
+  { label: "Home", href: "/" },
+  { label: "Categories", href: "/categories" },
+  { label: "New Arrivals", href: "/new-arrivals" },
+  { label: "About", href: "/about" },
+];
+
+export default function Header({
+  onSearchClick,
+  onMenuClick,
+  cartCount = 0,
+}: HeaderProps) {
+  const pathname = usePathname();
+  const { user, logout, loading } = useAuth();
+
+  const isActiveLink = (href: string) => {
+    if (href === "/") return pathname === href;
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
+  const { wishlistCount } = useWishlist();
+
+  useEffect(() => {
+    if (!showUserMenu) return;
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node;
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
+        setShowUserMenu(false);
+      }
+    };
+
+    const handleScroll = () => {
+      setShowUserMenu(false);
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown, {
+      passive: true,
+    });
+    window.addEventListener("scroll", handleScroll, true);
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+      window.removeEventListener("scroll", handleScroll, true);
+    };
+  }, [showUserMenu]);
+
+  return (
+    <header className="sticky top-0 z-50 flex items-center justify-between border-b border-gray-100 bg-white px-4 py-3 max-[320px]:px-2 lg:px-12">
+      {/* Mobile hamburger */}
+      <button
+        onClick={onMenuClick}
+        className="p-1 lg:hidden"
+        type="button"
+        aria-label="Open menu"
+      >
+        <Menu size={24} className="text-gray-700" />
+      </button>
+
+      {/* Logo */}
+      <Link
+        href="/"
+        className="flex items-center gap-2 text-lg font-semibold text-emerald-700 md:text-xl"
+      >
+        <Image
+          src="/assets/logo.JPG"
+          alt="Shoply Logo"
+          width={32}
+          height={32}
+          className="rounded-lg"
+        />
+
+        <span className="block">Shoply</span>
+      </Link>
+
+      {/* Desktop navigation */}
+      <nav className="hidden items-center gap-8 lg:flex">
+        {navLinks.map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            aria-current={isActiveLink(link.href) ? "page" : undefined}
+            className={`text-sm font-medium transition ${
+              isActiveLink(link.href)
+                ? "text-emerald-700"
+                : "text-gray-600 hover:text-emerald-700"
+            }`}
+          >
+            {link.label}
+          </Link>
+        ))}
+      </nav>
+
+      {/* Right section */}
+      <div className="flex items-center gap-3">
+        {!loading && user ? (
+          <>
+            <Link
+              href="/shop/wishlist"
+              aria-label={`Wishlist${wishlistCount > 0 ? `, ${wishlistCount} items` : ""}`}
+              className="relative inline-flex items-center"
+            >
+              <Heart
+                size={22}
+                className="text-gray-600 transition-colors hover:text-emerald-700"
+              />
+
+              {wishlistCount > 0 && (
+                <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-700 px-1 text-[10px] font-bold text-white">
+                  {wishlistCount > 99 ? "99+" : wishlistCount}
+                </span>
+              )}
+            </Link>
+            {/* Notifications */}
+            <div>
+              <NotificationBell />
+            </div>
+
+            {/* Cart - logged-in users only, large screens */}
+            <Link
+              href="/shop/cart"
+              className="relative hidden p-1 lg:block"
+              aria-label="Shopping cart"
+            >
+              <ShoppingCart
+                size={22}
+                className="text-gray-700 transition hover:text-emerald-700"
+              />
+
+              {cartCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-700 text-xs text-white">
+                  {cartCount}
+                </span>
+              )}
+            </Link>
+
+            {/* Search - logged-in users only, large screens */}
+            <button
+              onClick={onSearchClick}
+              type="button"
+              aria-label="Search products"
+              className="hidden p-1 text-gray-700 transition hover:text-emerald-700 lg:block"
+            >
+              <Search size={22} />
+            </button>
+
+            {/* Desktop user menu */}
+            <div className="relative hidden lg:block" ref={userMenuRef}>
+              <button
+                onClick={() => setShowUserMenu(!showUserMenu)}
+                className="flex items-center gap-2 rounded-xl p-2 transition hover:bg-gray-50"
+                type="button"
+                aria-expanded={showUserMenu}
+              >
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100">
+                  <span className="text-sm font-bold text-emerald-700">
+                    {user.name?.[0] || "U"}
+                  </span>
+                </div>
+
+                <span className="text-sm font-medium text-gray-700">
+                  {user.name?.split(" ")[0]}
+                </span>
+              </button>
+
+              {/* User dropdown */}
+              {(<DropdownMenu open={showUserMenu} onOpenChange={setShowUserMenu}>
+  <DropdownMenuTrigger asChild>
+    {/* Put your existing user menu trigger here */}
+    <button type="button">
+      <User size={20} />
+    </button>
+  </DropdownMenuTrigger>
+
+  <DropdownMenuContent align="end" className="w-48">
+    <DropdownMenuItem asChild>
+      <Link
+        href="/dashboard"
+        className={
+          pathname === "/dashboard" || pathname.startsWith("/dashboard/")
+            ? "bg-emerald-50 font-semibold text-emerald-700"
+            : ""
+        }
+      >
+        <User size={16} />
+        My Account
+      </Link>
+    </DropdownMenuItem>
+
+    <DropdownMenuItem asChild>
+      <Link href="/shop/orders">
+        <Package size={16} />
+        My Orders
+      </Link>
+    </DropdownMenuItem>
+
+    {user.role === "SELLER" && (
+      <>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>Seller Center</DropdownMenuLabel>
+
+        <DropdownMenuItem asChild>
+          <Link
+            href="/dashboard/seller"
+            className="text-emerald-700"
+          >
+            <Store size={16} />
+            Seller Dashboard
+          </Link>
+        </DropdownMenuItem>
+      </>
+    )}
+
+    {user.role === "ADMIN" && (
+      <>
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem asChild>
+          <Link
+            href="/dashboard/admin"
+            className="text-purple-700"
+          >
+            <Shield size={16} />
+            Admin Panel
+          </Link>
+        </DropdownMenuItem>
+      </>
+    )}
+
+    <DropdownMenuSeparator />
+
+    <DropdownMenuItem
+      onSelect={() => logout()}
+      className="text-red-600 focus:bg-red-50 focus:text-red-600"
+    >
+      <LogOut size={16} />
+      Logout
+    </DropdownMenuItem>
+  </DropdownMenuContent>
+</DropdownMenu>
+  )}
+  </div>
+          </>
+        ) : loading ? (
+          <div className="hidden h-10 w-[150px] lg:block" aria-hidden="true" />
+        ) : (
+          /* Guest actions */
+          <>
+            {/* Desktop login and signup */}
+            <div className="hidden items-center gap-2 lg:flex">
+              <Link
+                href="/auth/login"
+                className="px-3 py-2 text-sm font-medium text-gray-600 transition hover:text-emerald-700"
+              >
+                Login
+              </Link>
+
+              <Link
+                href="/auth/signup"
+                className="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800"
+              >
+                Sign Up
+              </Link>
+            </div>
+          </>
+        )}
+      </div>
+    </header>
+  );
+}

@@ -25,6 +25,14 @@ import {
 
 import HeaderCard from "@/components/cards/AdminHeroCard";
 import Modal from "@/components/ui/Modal";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function AdminReviewsPage() {
   const [reviews, setReviews] = useState<AdminReview[]>([]);
@@ -229,58 +237,59 @@ export default function AdminReviewsPage() {
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
               />
 
-              <input
+              <Input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search reviews..."
-                className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-4 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                className="pl-9"
               />
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="relative">
+              <div className="relative w-full sm:w-48">
                 <Filter
                   size={16}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-slate-400"
                 />
 
-                <select
-                  value={ratingFilter}
-                  onChange={(e) => setRatingFilter(e.target.value)}
-                  aria-label="Filter by rating"
-                  className="w-full rounded-lg pl-9 border border-slate-200 bg-white py-2 pl-9 pr-4 outline-none focus:border-emerald-500"
-                >
-                  <option value="ALL">All ratings</option>
-                  <option value="5">5 stars</option>
-                  <option value="4">4 stars</option>
-                  <option value="3">3 stars</option>
-                  <option value="2">2 stars</option>
-                  <option value="1">1 star</option>
-                </select>
+                <Select value={ratingFilter} onValueChange={setRatingFilter}>
+                  <SelectTrigger
+                    aria-label="Filter by rating"
+                    className="w-full border-slate-200 bg-white pl-9 focus:ring-emerald-500"
+                  >
+                    <SelectValue placeholder="All ratings" />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="ALL">All ratings</SelectItem>
+                    <SelectItem value="5">5 stars</SelectItem>
+                    <SelectItem value="4">4 stars</SelectItem>
+                    <SelectItem value="3">3 stars</SelectItem>
+                    <SelectItem value="2">2 stars</SelectItem>
+                    <SelectItem value="1">1 star</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
-              >
-                Clear
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void loadReviews()}
-                disabled={loading}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
-              >
-                <RefreshCw
-                  size={16}
-                  className={loading ? "animate-spin" : ""}
-                />
-                Refresh
-              </button>
             </div>
+
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+            >
+              Clear
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void loadReviews()}
+              disabled={loading}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
+            >
+              <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+              Refresh
+            </button>
           </div>
 
           <p className="mt-3 text-xs text-slate-500">
@@ -448,6 +457,7 @@ export default function AdminReviewsPage() {
         <Modal
           message={`Permanently delete review #${selectedReview.id}? This action cannot be undone.`}
           singleButton={false}
+          open={true}
           onCancel={() => setSelectedReview(null)}
           onConfirm={() => void handleDeleteReview()}
         />

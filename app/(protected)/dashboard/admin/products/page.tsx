@@ -177,14 +177,15 @@ export default function AdminProductsPage() {
         </section>
       ) : (
         /* Products */
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          <div className="flex items-center justify-between">
+        <div className="grid grid-cols-1 gap-7">
+          <div className="flex items-center  justify-between">
             <h2 className="font-bold text-slate-900">Pending Submissions</h2>
 
             <span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
               {products.length} Pending
             </span>
           </div>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 
           {products.map((product) => (
             <article
@@ -300,6 +301,7 @@ export default function AdminProductsPage() {
               </div>
             </article>
           ))}
+          </div>
         </div>
       )}
 
@@ -313,6 +315,7 @@ export default function AdminProductsPage() {
           }
           singleButton={false}
           action={true}
+          open
           onCancel={() => {
             if (!processing) setDecision(null);
           }}

@@ -313,6 +313,7 @@ export default function SellerOrdersPage() {
         <Modal
           message={modal.message}
           singleButton={modal.singleButton}
+          open={!!modal}
           onCancel={closeModal}
           onConfirm={modal.onConfirm}
         />

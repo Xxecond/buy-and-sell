@@ -324,6 +324,7 @@ export default function PaymentMethodsPage() {
         <Modal
           message="Remove this payment method?"
           singleButton={false}
+          open={!!confirmRemove}
           onConfirm={() => removeMutation.mutate(confirmRemove)}
           onCancel={() => setConfirmRemove(null)}
         />
@@ -332,7 +333,8 @@ export default function PaymentMethodsPage() {
       {modalMessage && (
         <Modal
           message={modalMessage}
-          singleButton
+          singleButton={true}
+          open={!!modalMessage}
           onConfirm={() => setModalMessage("")}
         />
       )}
