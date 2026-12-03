@@ -1,0 +1,790 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Boxes,
+  ImagePlus,
+  Palette,
+  Plus,
+  SlidersHorizontal,
+  Tag,
+  Wallet,
+  X,
+} from "lucide-react";
+
+import { Button } from "@/components/ui";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import Modal from "@/components/ui/Modal";
+import SaveChangesCard from "@/components/cards/SaveCard";
+import { useCreateProduct } from "@/features/product/hooks/useCreateProduct";
+import { useCategories } from "@/features/category/hooks/useCategories";
+import { useCategoryHierarchy } from "@/features/category/hooks/useCategoryHierarchy";
+import type { CategoryNode } from "@/features/category/types";
+import type {
+  CreateProductData,
+  ProductAgeGroup,
+  ProductCondition,
+  ProductGender,
+} from "@/features/product/types";
+import {
+  createProductSchema,
+  type CreateProductFormValues,
+} from "../schemas/schema";
+
+export function CreateProductForm() {
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const createMutation = useCreateProduct();
+
+  const { data: categories = [], isLoading: loadingCategories } =
+    useCategories();
+  const { mainCategories, getSubcategories } = useCategoryHierarchy(
+    categories as CategoryNode[],
+  );
+
+  const [colorInput, setColorInput] = useState("");
+  const [sizeInput, setSizeInput] = useState("");
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [modalMessage, setModalMessage] = useState("");
+  const [createdSuccess, setCreatedSuccess] = useState(false);
+
+  const form = useForm<CreateProductFormValues>({
+    resolver: zodResolver(createProductSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      price: "",
+      stock: "",
+      mainCategoryId: "",
+      categoryId: "",
+      gender: "",
+      ageGroup: "",
+      brand: "",
+      material: "",
+      condition: "",
+      sizes: [],
+      colors: [],
+      images: [],
+    },
+  });
+
+  const watchedMainCategoryId = form.watch("mainCategoryId");
+  const watchedImages = form.watch("images");
+  const watchedSizes = form.watch("sizes");
+  const watchedColors = form.watch("colors");
+
+  const availableSubcategories = useMemo(
+    () =>
+      watchedMainCategoryId ? getSubcategories(watchedMainCategoryId) : [],
+    [watchedMainCategoryId, getSubcategories],
+  );
+
+  useEffect(() => {
+    const urls = watchedImages.map((file) => URL.createObjectURL(file));
+    setImagePreviews(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [watchedImages]);
+
+  const loading = createMutation.isPending;
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const files = Array.from(input.files ?? []);
+    input.value = "";
+
+    if (!files.length) return;
+
+    const nextImages = [...watchedImages, ...files];
+    form.setValue("images", nextImages, { shouldValidate: true });
+  };
+
+  const removeImage = (index: number) => {
+    const nextImages = watchedImages.filter((_, i) => i !== index);
+    form.setValue("images", nextImages, { shouldValidate: true });
+  };
+
+  const addTag = (
+    value: string,
+    fieldName: "sizes" | "colors",
+    current: string[],
+    clearInput: (val: string) => void,
+  ) => {
+    const trimmed = value.trim();
+    if (!trimmed) return;
+
+    const exists = current.some(
+      (item) => item.toLowerCase() === trimmed.toLowerCase(),
+    );
+
+    if (!exists) {
+      form.setValue(fieldName, [...current, trimmed]);
+    }
+    clearInput("");
+  };
+
+  const removeTag = (
+    itemToRemove: string,
+    fieldName: "sizes" | "colors",
+    current: string[],
+  ) => {
+    form.setValue(
+      fieldName,
+      current.filter((item) => item !== itemToRemove),
+    );
+  };
+
+  const onSubmit = async (values: CreateProductFormValues) => {
+    setCreatedSuccess(false);
+
+    const payload = {
+      title: values.title,
+      description: values.description,
+      price: Number(values.price),
+      categoryId: Number(values.categoryId),
+      stock: Number(values.stock),
+      colors: values.colors,
+      sizes: values.sizes,
+      gender: (values.gender || null) as ProductGender | null,
+      ageGroup: (values.ageGroup || null) as ProductAgeGroup | null,
+      brand: values.brand || null,
+      material: values.material || null,
+      condition: (values.condition || null) as ProductCondition | null,
+    };
+
+    try {
+      await createMutation.mutateAsync({
+        product: payload as Omit<CreateProductData, "imageUrl" | "images">,
+        images: values.images,
+      });
+
+      form.reset();
+      setCreatedSuccess(true);
+      setModalMessage("Product created successfully.");
+    } catch (error) {
+      setModalMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to create product. Please try again.",
+      );
+    }
+  };
+
+  return (
+    <>
+      {modalMessage && (
+        <Modal
+          message={modalMessage}
+          singleButton={true}
+          open={true}
+          onConfirm={() => {
+            setModalMessage("");
+            if (createdSuccess) {
+              router.push("/dashboard/seller/products");
+            }
+          }}
+        />
+      )}
+
+      <Form {...form}>
+        <form ref={formRef} onSubmit={form.handleSubmit(onSubmit)}>
+          <div className="grid items-start gap-6 lg:grid-cols-[1.3fr_0.85fr]">
+            {/* Left Column */}
+            <div className="space-y-6">
+              <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                <h2 className="mb-5 text-base font-bold text-slate-900">
+                  Product Information
+                </h2>
+
+                <div className="space-y-5">
+                  <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="font-semibold text-slate-700">
+                          Product title *
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Product name"
+                            disabled={loading}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="font-semibold text-slate-700">
+                          Description *
+                        </FormLabel>
+                        <FormControl>
+                          <Textarea
+                            rows={4}
+                            placeholder="Product description"
+                            disabled={loading}
+                            className="resize-y"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                <div className="mb-5 flex items-center justify-between">
+                  <h2 className="text-base font-bold text-slate-900">
+                    Product Images *
+                  </h2>
+                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                    {watchedImages.length}/6
+                  </span>
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name="images"
+                  render={() => (
+                    <FormItem>
+                      <label
+                        className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40 ${
+                          watchedImages.length >= 6 || loading
+                            ? "cursor-not-allowed opacity-60"
+                            : "cursor-pointer"
+                        }`}
+                      >
+                        <ImagePlus
+                          size={28}
+                          className="mb-3 text-emerald-700"
+                        />
+                        <span className="text-sm font-semibold text-slate-700">
+                          Upload images
+                        </span>
+                        <span className="mt-1 text-xs text-slate-500">
+                          JPG, PNG or WebP · 5MB maximum
+                        </span>
+                        <Input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          disabled={watchedImages.length >= 6 || loading}
+                          onChange={handleImageChange}
+                          className="hidden"
+                        />
+                      </label>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {imagePreviews.length > 0 && (
+                  <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {imagePreviews.map((preview, index) => (
+                      <div
+                        key={preview}
+                        className="group relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                      >
+                        <Image
+                          src={preview}
+                          alt={`Product image ${index + 1}`}
+                          fill
+                          unoptimized
+                          sizes="(max-width: 640px) 45vw, 180px"
+                          className="object-contain p-2"
+                        />
+
+                        {index === 0 && (
+                          <span className="absolute bottom-2 left-2 rounded-md bg-emerald-700 px-2 py-1 text-[10px] font-semibold text-white">
+                            Primary
+                          </span>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => removeImage(index)}
+                          disabled={loading}
+                          aria-label={`Remove image ${index + 1}`}
+                          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm hover:text-red-600 disabled:opacity-50"
+                        >
+                          <X size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+
+            {/* Right Column */}
+            <div className="space-y-6">
+              <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                <h2 className="mb-5 text-base font-bold text-slate-900">
+                  Pricing & Inventory
+                </h2>
+
+                <div className="space-y-5">
+                  <FormField
+                    control={form.control}
+                    name="price"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2 font-semibold text-slate-700">
+                          <Wallet size={16} />
+                          Price (GH₵) *
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            placeholder="0.00"
+                            disabled={loading}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="stock"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2 font-semibold text-slate-700">
+                          <Boxes size={16} />
+                          Stock quantity *
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min="0"
+                            step="1"
+                            placeholder="0"
+                            disabled={loading}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                <h2 className="mb-5 flex items-center gap-2 text-base font-bold text-slate-900">
+                  <Tag size={18} />
+                  Product Category
+                </h2>
+
+                <div className="space-y-5">
+                  <FormField
+                    control={form.control}
+                    name="mainCategoryId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="font-semibold text-slate-700">
+                          Main category *
+                        </FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={(value) => {
+                            field.onChange(value);
+                            form.setValue("categoryId", "");
+                          }}
+                          disabled={loadingCategories || loading}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full">
+                              <SelectValue
+                                placeholder={
+                                  loadingCategories
+                                    ? "Loading..."
+                                    : "Select category"
+                                }
+                              />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {mainCategories.map((category) => (
+                              <SelectItem
+                                key={category.id}
+                                value={String(category.id)}
+                              >
+                                {category.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {watchedMainCategoryId && (
+                    <FormField
+                      control={form.control}
+                      name="categoryId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="font-semibold text-slate-700">
+                            Subcategory *
+                          </FormLabel>
+                          <Select
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            disabled={
+                              loadingCategories ||
+                              loading ||
+                              availableSubcategories.length === 0
+                            }
+                          >
+                            <FormControl>
+                              <SelectTrigger className="w-full">
+                                <SelectValue placeholder="Select subcategory" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {availableSubcategories.map((subcategory) => (
+                                <SelectItem
+                                  key={subcategory.id}
+                                  value={String(subcategory.id)}
+                                >
+                                  {subcategory.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                <h2 className="mb-5 flex items-center gap-2 text-base font-bold text-slate-900">
+                  <SlidersHorizontal size={18} />
+                  Product Attributes
+                  <span className="text-xs font-normal text-slate-400">
+                    Optional
+                  </span>
+                </h2>
+
+                <div className="space-y-5">
+                  <FormField
+                    control={form.control}
+                    name="gender"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="font-semibold text-slate-700">
+                          Gender
+                        </FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={loading}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder="Select gender" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="MEN">Men</SelectItem>
+                            <SelectItem value="WOMEN">Women</SelectItem>
+                            <SelectItem value="UNISEX">Unisex</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="ageGroup"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="font-semibold text-slate-700">
+                          Age group
+                        </FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={loading}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder="Select age group" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="ADULT">Adult</SelectItem>
+                            <SelectItem value="KIDS">Kids</SelectItem>
+                            <SelectItem value="BABY">Baby</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="brand"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="font-semibold text-slate-700">
+                          Brand
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Brand"
+                            disabled={loading}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="material"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="font-semibold text-slate-700">
+                          Material
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Material"
+                            disabled={loading}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="condition"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="font-semibold text-slate-700">
+                          Condition
+                        </FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={loading}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder="Select condition" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="NEW">New</SelectItem>
+                            <SelectItem value="LIKE_NEW">Like new</SelectItem>
+                            <SelectItem value="GOOD">Good</SelectItem>
+                            <SelectItem value="FAIR">Fair</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Sizes */}
+                  <div>
+                    <FormLabel
+                      htmlFor="sizeInput"
+                      className="mb-2 block font-semibold text-slate-700"
+                    >
+                      Available sizes
+                    </FormLabel>
+
+                    <div className="flex gap-2">
+                      <Input
+                        id="sizeInput"
+                        value={sizeInput}
+                        onChange={(event) => setSizeInput(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            addTag(
+                              sizeInput,
+                              "sizes",
+                              watchedSizes,
+                              setSizeInput,
+                            );
+                          }
+                        }}
+                        placeholder="e.g. S, M, L"
+                        disabled={loading}
+                      />
+
+                      <Button
+                        type="button"
+                        variant="special"
+                        disabled={!sizeInput.trim() || loading}
+                        onClick={() =>
+                          addTag(sizeInput, "sizes", watchedSizes, setSizeInput)
+                        }
+                        className="h-11 w-11 shrink-0 p-0"
+                      >
+                        <Plus size={18} />
+                      </Button>
+                    </div>
+
+                    {watchedSizes.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {watchedSizes.map((size) => (
+                          <span
+                            key={size}
+                            className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 py-1.5 pl-3 pr-1.5 text-xs font-semibold text-emerald-800"
+                          >
+                            {size}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                removeTag(size, "sizes", watchedSizes)
+                              }
+                              disabled={loading}
+                              aria-label={`Remove size ${size}`}
+                              className="flex h-6 w-6 items-center justify-center rounded-full hover:text-red-600"
+                            >
+                              <X size={13} />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              {/* Colors */}
+              <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                <h2 className="mb-5 flex items-center gap-2 text-base font-bold text-slate-900">
+                  <Palette size={18} />
+                  Available Colors
+                  <span className="text-xs font-normal text-slate-400">
+                    Optional
+                  </span>
+                </h2>
+
+                <div className="flex gap-2">
+                  <Input
+                    id="colorInput"
+                    value={colorInput}
+                    onChange={(event) => setColorInput(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        addTag(
+                          colorInput,
+                          "colors",
+                          watchedColors,
+                          setColorInput,
+                        );
+                      }
+                    }}
+                    placeholder="e.g. Black, White"
+                    disabled={loading}
+                  />
+
+                  <Button
+                    type="button"
+                    variant="special"
+                    disabled={!colorInput.trim() || loading}
+                    onClick={() =>
+                      addTag(colorInput, "colors", watchedColors, setColorInput)
+                    }
+                    className="h-11 w-11 shrink-0 p-0"
+                  >
+                    <Plus size={18} />
+                  </Button>
+                </div>
+
+                {watchedColors.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {watchedColors.map((color) => (
+                      <span
+                        key={color}
+                        className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 py-1.5 pl-3 pr-1.5 text-xs font-semibold text-emerald-800"
+                      >
+                        {color}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            removeTag(color, "colors", watchedColors)
+                          }
+                          disabled={loading}
+                          aria-label={`Remove ${color}`}
+                          className="flex h-6 w-6 items-center justify-center rounded-full hover:text-red-600"
+                        >
+                          <X size={13} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          </div>
+
+          <div className="mt-6">
+            <SaveChangesCard
+              title="Publish Product"
+              description="Your product will be submitted for admin approval."
+              primaryLabel="Publish Product"
+              loadingLabel="Publishing..."
+              onPrimaryAction={() => formRef.current?.requestSubmit()}
+              onCancel={() => router.back()}
+              loading={loading}
+              disabled={loadingCategories || loading}
+            />
+          </div>
+        </form>
+      </Form>
+    </>
+  );
+}

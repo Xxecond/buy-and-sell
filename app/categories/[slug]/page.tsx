@@ -10,6 +10,7 @@ import ProductCard from "@/features/product/components/ProductCard";
 import { useProductsByCategory } from "@/features/category/hooks/useProductByCategory";
 import { getImageUrl } from "@/lib/imageUrl";
 import Modal from "@/components/ui/Modal";
+import { Input } from "@/components/ui/input";
 
 type Category = {
   id: number;
@@ -260,13 +261,13 @@ export default function CategoryProductsPage() {
                       className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                     />
 
-                    <input
+                    <Input
                       type="search"
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
                       placeholder="Search products..."
                       aria-label="Search products"
-                      className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500"
+                      className="pl-9"
                     />
                   </div>
 

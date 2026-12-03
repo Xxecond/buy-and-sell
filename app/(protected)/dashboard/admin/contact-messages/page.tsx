@@ -7,6 +7,7 @@ import { Mail, MessageSquareText, Search, Clock3 } from "lucide-react";
 import HeaderCard from "@/components/cards/AdminHeroCard";
 import { getContactMessages } from "@/features/contact/services/contact";
 import { queryKeys } from "@/lib/react-query/queryKeys";
+import { Input } from "@/components/ui/input";
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleString("en-GH", {
@@ -20,7 +21,11 @@ const formatDate = (value: string) =>
 export default function AdminContactMessagesPage() {
   const [query, setQuery] = useState("");
 
-  const { data = [], isLoading, error } = useQuery({
+  const {
+    data = [],
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: queryKeys.contact.list,
     queryFn: getContactMessages,
     staleTime: 1000 * 60 * 2,
@@ -63,17 +68,21 @@ export default function AdminContactMessagesPage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Inbox</p>
-            <h2 className="mt-2 text-xl font-black text-slate-900">Customer conversations</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+              Inbox
+            </p>
+            <h2 className="mt-2 text-xl font-black text-slate-900">
+              Customer conversations
+            </h2>
           </div>
 
           <label className="relative block w-full max-w-sm">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
+            <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search name, email, subject..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm text-slate-700 outline-none transition focus:border-emerald-400 focus:bg-white"
+              className="pl-9"
             />
           </label>
         </div>
@@ -81,7 +90,10 @@ export default function AdminContactMessagesPage() {
         {isLoading ? (
           <div className="space-y-4">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-24 animate-pulse rounded-xl bg-slate-100" />
+              <div
+                key={index}
+                className="h-24 animate-pulse rounded-xl bg-slate-100"
+              />
             ))}
           </div>
         ) : (
@@ -92,11 +104,16 @@ export default function AdminContactMessagesPage() {
               </div>
             ) : (
               filteredMessages.map((message) => (
-                <article key={message.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <article
+                  key={message.id}
+                  className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
+                >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-lg font-bold text-slate-900">{message.name}</h3>
+                        <h3 className="text-lg font-bold text-slate-900">
+                          {message.name}
+                        </h3>
                         <span className="rounded-full border border-emerald-100 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700">
                           {message.status}
                         </span>
@@ -116,9 +133,15 @@ export default function AdminContactMessagesPage() {
                   </div>
 
                   <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
-                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Subject</p>
-                    <p className="mt-2 font-semibold text-slate-900">{message.subject}</p>
-                    <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-600">{message.message}</p>
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+                      Subject
+                    </p>
+                    <p className="mt-2 font-semibold text-slate-900">
+                      {message.subject}
+                    </p>
+                    <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-600">
+                      {message.message}
+                    </p>
                   </div>
                 </article>
               ))

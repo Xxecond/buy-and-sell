@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -154,7 +155,7 @@ export default function AdminOverviewPage() {
   ];
 
   return (
-    <div className="min-h-full">
+    <div className="min-h-full min-w-0">
       <HeaderCard
         icon={BarChart3}
         title="Overview"
@@ -168,16 +169,15 @@ export default function AdminOverviewPage() {
       />
 
       {/* Statistics */}
-
-      <section className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <section className="mb-8 grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {statCards.map(({ icon: Icon, label, value, color }) => (
           <div
             key={label}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
           >
             <div className="flex items-center justify-between">
               <div
-                className={`flex h-11 w-11 items-center justify-center rounded-xl ${color}`}
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${color}`}
               >
                 <Icon size={20} />
               </div>
@@ -185,27 +185,29 @@ export default function AdminOverviewPage() {
               <ArrowUpRight size={17} className="text-slate-400" />
             </div>
 
-            <p className="mt-4 text-xl font-bold text-slate-900">
+            <p className="mt-4 break-words text-xl font-bold text-slate-900">
               {statsQuery.isPending ? "..." : (value ?? "—")}
             </p>
 
-            <p className="mt-1 text-sm font-medium text-slate-500">{label}</p>
+            <p className="mt-1 text-sm font-medium text-slate-500">
+              {label}
+            </p>
           </div>
         ))}
       </section>
 
       {/* Recent Activity */}
-
-      <section className="grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
+      <section className="grid min-w-0 gap-6 xl:grid-cols-[1.3fr_0.7fr]">
         {/* Recent Orders */}
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900">Recent Orders</h2>
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold text-slate-900">
+              Recent Orders
+            </h2>
 
             <Link
               href="/dashboard/admin/orders"
-              className="flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+              className="flex shrink-0 items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
             >
               View all
               <ArrowRight size={15} />
@@ -238,7 +240,7 @@ export default function AdminOverviewPage() {
                     </p>
                   </div>
 
-                  <div className="text-right">
+                  <div className="shrink-0 text-right">
                     <p className="text-sm font-bold text-slate-900">
                       {formatCurrency(order.totalPrice)}
                     </p>
@@ -260,16 +262,15 @@ export default function AdminOverviewPage() {
         </div>
 
         {/* Seller Requests */}
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-5 flex items-center justify-between">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-5 flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-slate-900">
               Seller Requests
             </h2>
 
             <Link
               href="/dashboard/admin/seller-requests"
-              className="flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+              className="flex shrink-0 items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
             >
               View all
               <ArrowRight size={15} />
@@ -319,21 +320,22 @@ export default function AdminOverviewPage() {
       </section>
 
       {/* Quick Actions */}
+      <section className="mt-8 min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-4 text-lg font-bold text-slate-900">
+          Quick Actions
+        </h2>
 
-      <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-lg font-bold text-slate-900">Quick Actions</h2>
-
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {quickActions.map(
             ({ title, description, href, icon: Icon, color }) => (
               <Link
                 key={title}
                 href={href}
-                className="group rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-emerald-200 hover:bg-emerald-50"
+                className="group min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-emerald-200 hover:bg-emerald-50"
               >
                 <div className="flex items-center justify-between">
                   <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-lg ${color}`}
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${color}`}
                   >
                     <Icon size={18} />
                   </div>
@@ -344,9 +346,13 @@ export default function AdminOverviewPage() {
                   />
                 </div>
 
-                <p className="mt-4 text-sm font-bold text-slate-900">{title}</p>
+                <p className="mt-4 text-sm font-bold text-slate-900">
+                  {title}
+                </p>
 
-                <p className="mt-1 text-xs text-slate-500">{description}</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {description}
+                </p>
               </Link>
             ),
           )}
@@ -354,7 +360,6 @@ export default function AdminOverviewPage() {
       </section>
 
       {/* Error Modal */}
-
       {showErrorModal && error && (
         <Modal
           message={

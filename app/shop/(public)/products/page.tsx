@@ -25,6 +25,7 @@ import { useProducts } from "@/features/product/hooks/useProducts";
 import { useCategories } from "@/features/category/hooks/useCategories";
 import PageHeaderCard from "@/components/cards/HeroCard";
 import ProductRating from "@/features/review/components/ProductRating";
+import { Input } from "@/components/ui/input";
 
 type SortValue = "price_asc" | "price_desc" | "newest" | undefined;
 
@@ -271,7 +272,7 @@ export default function ProductsPage() {
                 className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
               />
 
-              <input
+              <Input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -342,13 +343,13 @@ export default function ProductsPage() {
                         ₵
                       </span>
 
-                      <input
+                      <Input
                         type="number"
                         min="0"
                         value={minPrice}
                         onChange={(e) => setMinPrice(e.target.value)}
                         placeholder="Min"
-                        className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-7 pr-3 font-medium text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50 sm:w-28"
+                        className="pl-9"
                       />
                     </div>
 
@@ -359,13 +360,13 @@ export default function ProductsPage() {
                         ₵
                       </span>
 
-                      <input
+                      <Input
                         type="number"
                         min="0"
                         value={maxPrice}
                         onChange={(e) => setMaxPrice(e.target.value)}
                         placeholder="Max"
-                        className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-7 pr-3  font-medium text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50 sm:w-28"
+                        className="pl-9"
                       />
                     </div>
                   </div>

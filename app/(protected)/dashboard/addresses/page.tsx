@@ -1,64 +1,34 @@
 "use client";
-import { useState, type FormEvent } from "react";
+
+import { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  MapPin,
-  Home,
-  BriefcaseBusiness,
-  Plus,
-  Pencil,
-  Trash2,
-  Check,
-  X,
-  Loader2,
-  ChevronRight,
   AlertCircle,
   ArrowLeft,
+  BriefcaseBusiness,
+  Check,
+  ChevronRight,
+  Home,
+  MapPin,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
 } from "lucide-react";
-import Link from "next/link";
+
 import PageHeaderCard from "@/components/cards/HeroCard";
 import Modal from "@/components/ui/Modal";
+import { Button } from "@/components/ui/button";
 import { queryKeys } from "@/lib/react-query/queryKeys";
 import {
-  getProfileAddresses,
-  createProfileAddress,
-  updateProfileAddress,
-  setDefaultProfileAddress,
   deleteProfileAddress,
+  getProfileAddresses,
+  setDefaultProfileAddress,
   type ProfileAddress,
 } from "@/features/profile/services/profile";
-import type {
-  AddressPayload,
-  AddressUpdatePayload,
-} from "@/features/auth/types";
-// ============================================================
-// TYPES
-// ============================================================
-type AddressFormState = {
-  label: string;
-  recipientName: string;
-  phone: string;
-  addressLine1: string;
-  addressLine2: string;
-  city: string;
-  region: string;
-  postalCode: string;
-  country: string;
-};
-const initialAddressForm: AddressFormState = {
-  label: "Home",
-  recipientName: "",
-  phone: "",
-  addressLine1: "",
-  addressLine2: "",
-  city: "",
-  region: "",
-  postalCode: "",
-  country: "Ghana",
-};
-// ============================================================
-// HELPERS
-// ============================================================
+import { AddressForm } from "@/features/profile/components/AddressForm";
+
 const getAddressIcon = (label: string) => {
   switch (label.toLowerCase()) {
     case "home":
@@ -70,55 +40,18 @@ const getAddressIcon = (label: string) => {
       return MapPin;
   }
 };
-// ============================================================
-// FORM INPUT
-// ============================================================
-function FormInput({
-  label,
-  value,
-  onChange,
-  placeholder,
-  type = "text",
-  required = false,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  type?: string;
-  required?: boolean;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">
-        {label}
-        {required && <span className="ml-1 text-rose-500">*</span>}
-      </span>
-      <input
-        type={type}
-        value={value}
-        required={required}
-        placeholder={placeholder}
-        onChange={(event) => onChange(event.target.value)}
-        className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50"
-      />
-    </label>
-  );
-}
-// ============================================================
-// MAIN PAGE
-// ============================================================
+
 export default function AddressesPage() {
   const queryClient = useQueryClient();
+
   const [addressModalOpen, setAddressModalOpen] = useState(false);
-  const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
-  const [addressForm, setAddressForm] =
-    useState<AddressFormState>(initialAddressForm);
+  const [editingAddress, setEditingAddress] = useState<ProfileAddress | null>(
+    null,
+  );
+  const [isFormSaving, setIsFormSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [modalMessage, setModalMessage] = useState("");
-  // ----------------------------------------------------------
-  // QUERY
-  // ----------------------------------------------------------
+
   const {
     data: addresses = [],
     isLoading: addressesLoading,
@@ -129,78 +62,31 @@ export default function AddressesPage() {
     queryFn: getProfileAddresses,
     staleTime: 1000 * 60 * 5,
   });
+
   const refreshAddresses = () =>
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.profile.addresses,
-    });
-  // ----------------------------------------------------------
-  // FORM HELPERS
-  // ----------------------------------------------------------
-  const closeAddressModal = () => {
-    setAddressModalOpen(false);
-    setEditingAddressId(null);
-    setAddressForm(initialAddressForm);
-  };
+    queryClient.invalidateQueries({ queryKey: queryKeys.profile.addresses });
+
   const openCreateAddress = () => {
-    setEditingAddressId(null);
-    setAddressForm(initialAddressForm);
+    setEditingAddress(null);
     setAddressModalOpen(true);
   };
+
   const openEditAddress = (address: ProfileAddress) => {
-    setEditingAddressId(address.id);
-    setAddressForm({
-      label: address.label || "Home",
-      recipientName: address.recipientName || "",
-      phone: address.phone || "",
-      addressLine1: address.addressLine1 || "",
-      addressLine2: address.addressLine2 || "",
-      city: address.city || "",
-      region: address.region || "",
-      postalCode: address.postalCode || "",
-      country: address.country || "Ghana",
-    });
+    setEditingAddress(address);
     setAddressModalOpen(true);
   };
-  const updateFormField = (field: keyof AddressFormState, value: string) => {
-    setAddressForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
+
+  const closeAddressModal = () => {
+    if (isFormSaving) return;
+    setAddressModalOpen(false);
+    setEditingAddress(null);
   };
-  // ----------------------------------------------------------
-  // MUTATION FEEDBACK
-  // ----------------------------------------------------------
+
   const handleMutationError = (error: Error) => {
     setConfirmDeleteId(null);
     setModalMessage(error.message || "Something went wrong. Please try again.");
   };
-  // ----------------------------------------------------------
-  // CREATE ADDRESS
-  // ----------------------------------------------------------
-  const createAddressMutation = useMutation({
-    mutationFn: createProfileAddress,
-    onSuccess: async () => {
-      closeAddressModal();
-      await refreshAddresses();
-      setModalMessage("Address added successfully.");
-    },
-    onError: handleMutationError,
-  });
-  // ----------------------------------------------------------
-  // UPDATE ADDRESS
-  // ----------------------------------------------------------
-  const updateAddressMutation = useMutation({
-    mutationFn: updateProfileAddress,
-    onSuccess: async () => {
-      closeAddressModal();
-      await refreshAddresses();
-      setModalMessage("Address updated successfully.");
-    },
-    onError: handleMutationError,
-  });
-  // ----------------------------------------------------------
-  // SET DEFAULT ADDRESS
-  // ----------------------------------------------------------
+
   const defaultAddressMutation = useMutation({
     mutationFn: setDefaultProfileAddress,
     onSuccess: async () => {
@@ -209,9 +95,7 @@ export default function AddressesPage() {
     },
     onError: handleMutationError,
   });
-  // ----------------------------------------------------------
-  // DELETE ADDRESS
-  // ----------------------------------------------------------
+
   const deleteAddressMutation = useMutation({
     mutationFn: deleteProfileAddress,
     onSuccess: async () => {
@@ -221,44 +105,12 @@ export default function AddressesPage() {
     },
     onError: handleMutationError,
   });
-  // ----------------------------------------------------------
-  // FORM SUBMISSION
-  // ----------------------------------------------------------
-  const handleAddressSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const payload: AddressPayload = {
-      label: addressForm.label.trim() || "Home",
-      recipientName: addressForm.recipientName.trim(),
-      phone: addressForm.phone.trim(),
-      addressLine1: addressForm.addressLine1.trim(),
-      addressLine2: addressForm.addressLine2.trim() || null,
-      city: addressForm.city.trim(),
-      region: addressForm.region.trim(),
-      postalCode: addressForm.postalCode.trim() || null,
-      country: addressForm.country.trim() || "Ghana",
-    };
-    if (editingAddressId !== null) {
-      const updatePayload: AddressUpdatePayload = payload;
-      updateAddressMutation.mutate({
-        addressId: editingAddressId,
-        payload: updatePayload,
-      });
-      return;
-    }
-    createAddressMutation.mutate({
-      ...payload,
-      isDefault: addresses.length === 0,
-    });
-  };
-  const isAddressSaving =
-    createAddressMutation.isPending || updateAddressMutation.isPending;
-  const isAddressActionPending =
-    isAddressSaving ||
+
+  const isActionPending =
+    isFormSaving ||
     deleteAddressMutation.isPending ||
     defaultAddressMutation.isPending;
-  // ----------------------------------------------------------
-  // PAGE
-  // ----------------------------------------------------------
+
   return (
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -269,6 +121,7 @@ export default function AddressesPage() {
           <ArrowLeft size={16} />
           Back to Dashboard
         </Link>
+
         <PageHeaderCard
           eyebrow="My Account"
           title="My Addresses"
@@ -279,17 +132,18 @@ export default function AddressesPage() {
           iconColor="text-emerald-700"
           className="mb-8 p-6 sm:p-8 lg:p-10"
         />
+
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <button
+          <Button
             type="button"
             onClick={openCreateAddress}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
+            className="bg-emerald-600 hover:bg-emerald-700"
           >
-            <Plus size={17} />
+            <Plus size={17} className="mr-2" />
             Add address
-          </button>
+          </Button>
         </div>
-        {/* ADDRESS SECTION */}
+
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="p-5 sm:p-7">
             {addressesLoading ? (
@@ -323,14 +177,14 @@ export default function AddressesPage() {
                 <h3 className="mt-5 text-lg font-bold text-slate-900">
                   No delivery addresses yet
                 </h3>
-                <button
+                <Button
                   type="button"
                   onClick={openCreateAddress}
-                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
+                  className="mt-5 bg-emerald-600 hover:bg-emerald-700"
                 >
-                  <Plus size={16} />
+                  <Plus size={16} className="mr-2" />
                   Add your first address
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="grid gap-4 md:grid-cols-2">
@@ -359,6 +213,7 @@ export default function AddressesPage() {
                             </p>
                           </div>
                         </div>
+
                         {address.isDefault && (
                           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
                             <Check size={12} />
@@ -366,6 +221,7 @@ export default function AddressesPage() {
                           </span>
                         )}
                       </div>
+
                       <div className="mt-5 space-y-1.5 text-sm text-slate-600">
                         <p>{address.addressLine1}</p>
                         {address.addressLine2 && <p>{address.addressLine2}</p>}
@@ -378,31 +234,34 @@ export default function AddressesPage() {
                           {address.phone}
                         </p>
                       </div>
+
                       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                         <div className="flex items-center gap-4">
                           <button
                             type="button"
                             onClick={() => openEditAddress(address)}
-                            disabled={isAddressActionPending}
+                            disabled={isActionPending}
                             className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 transition hover:text-emerald-700 disabled:opacity-50"
                           >
                             <Pencil size={14} />
                             Edit
                           </button>
+
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(address.id)}
-                            disabled={isAddressActionPending}
+                            disabled={isActionPending}
                             className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 transition hover:text-rose-700 disabled:opacity-50"
                           >
                             <Trash2 size={14} />
                             Delete
                           </button>
                         </div>
+
                         {!address.isDefault && (
                           <button
                             type="button"
-                            disabled={isAddressActionPending}
+                            disabled={isActionPending}
                             onClick={() =>
                               defaultAddressMutation.mutate(address.id)
                             }
@@ -420,12 +279,12 @@ export default function AddressesPage() {
             )}
           </div>
         </section>
-        {/* ADDRESS MODAL */}
+
         {addressModalOpen && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm"
             onMouseDown={(event) => {
-              if (event.target === event.currentTarget && !isAddressSaving) {
+              if (event.target === event.currentTarget) {
                 closeAddressModal();
               }
             }}
@@ -445,7 +304,7 @@ export default function AddressesPage() {
                     id="address-modal-title"
                     className="mt-1 text-xl font-black text-slate-900"
                   >
-                    {editingAddressId !== null
+                    {editingAddress
                       ? "Edit delivery address"
                       : "Add delivery address"}
                   </h2>
@@ -453,124 +312,38 @@ export default function AddressesPage() {
                     Enter the information for this delivery location.
                   </p>
                 </div>
+
                 <button
                   type="button"
                   onClick={closeAddressModal}
-                  disabled={isAddressSaving}
+                  disabled={isFormSaving}
                   aria-label="Close modal"
                   className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
                 >
                   <X size={20} />
                 </button>
               </div>
-              <form onSubmit={handleAddressSubmit} className="space-y-5">
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700">
-                    Address label
-                  </label>
-                  <select
-                    value={addressForm.label}
-                    onChange={(event) =>
-                      updateFormField("label", event.target.value)
-                    }
-                    disabled={isAddressSaving}
-                    className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50"
-                  >
-                    <option value="Home">Home</option>
-                    <option value="Office">Office</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <FormInput
-                    label="Recipient name"
-                    value={addressForm.recipientName}
-                    onChange={(value) =>
-                      updateFormField("recipientName", value)
-                    }
-                    placeholder="Full name"
-                    required
-                  />
-                  <FormInput
-                    label="Phone number"
-                    value={addressForm.phone}
-                    onChange={(value) => updateFormField("phone", value)}
-                    placeholder="024 000 0000"
-                    type="tel"
-                    required
-                  />
-                </div>
-                <FormInput
-                  label="Address line 1"
-                  value={addressForm.addressLine1}
-                  onChange={(value) => updateFormField("addressLine1", value)}
-                  placeholder="House number, street name or landmark"
-                  required
-                />
-                <FormInput
-                  label="Address line 2 (optional)"
-                  value={addressForm.addressLine2}
-                  onChange={(value) => updateFormField("addressLine2", value)}
-                  placeholder="Apartment, floor, additional directions"
-                />
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <FormInput
-                    label="City"
-                    value={addressForm.city}
-                    onChange={(value) => updateFormField("city", value)}
-                    placeholder="e.g. Accra"
-                    required
-                  />
-                  <FormInput
-                    label="Region"
-                    value={addressForm.region}
-                    onChange={(value) => updateFormField("region", value)}
-                    placeholder="e.g. Greater Accra"
-                    required
-                  />
-                </div>
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <FormInput
-                    label="Postal code (optional)"
-                    value={addressForm.postalCode}
-                    onChange={(value) => updateFormField("postalCode", value)}
-                    placeholder="Postal code"
-                  />
-                  <FormInput
-                    label="Country"
-                    value={addressForm.country}
-                    onChange={(value) => updateFormField("country", value)}
-                    placeholder="Country"
-                    required
-                  />
-                </div>
-                <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
-                  <button
-                    type="button"
-                    onClick={closeAddressModal}
-                    disabled={isAddressSaving}
-                    className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isAddressSaving}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {isAddressSaving && (
-                      <Loader2 size={16} className="animate-spin" />
-                    )}
-                    {editingAddressId !== null
-                      ? "Save changes"
-                      : "Save address"}
-                  </button>
-                </div>
-              </form>
+
+              <AddressForm
+                editingAddress={editingAddress}
+                isFirstAddress={addresses.length === 0}
+                onCancel={closeAddressModal}
+                onPendingChange={setIsFormSaving}
+                onSuccess={(message) => {
+                  setAddressModalOpen(false);
+                  setEditingAddress(null);
+                  setModalMessage(message);
+                }}
+                onError={(message) => {
+                  setAddressModalOpen(false);
+                  setEditingAddress(null);
+                  setModalMessage(message);
+                }}
+              />
             </div>
           </div>
         )}
-        {/* DELETE CONFIRMATION */}
+
         {confirmDeleteId !== null && (
           <Modal
             message="Are you sure you want to delete this address?"
@@ -580,7 +353,7 @@ export default function AddressesPage() {
             onCancel={() => setConfirmDeleteId(null)}
           />
         )}
-        {/* FEEDBACK */}
+
         {modalMessage && (
           <Modal
             message={modalMessage}

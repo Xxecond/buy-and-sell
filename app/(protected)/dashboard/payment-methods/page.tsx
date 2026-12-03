@@ -23,6 +23,10 @@ import {
   PaymentMethod,
   PaymentNetwork,
 } from "@/features/payment/services/paymentMethods";
+
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 const networks: { label: string; value: PaymentNetwork }[] = [
   { label: "MTN Mobile Money", value: "MTN" },
   { label: "Telecel Cash", value: "TELECEL" },
@@ -259,19 +263,26 @@ export default function PaymentMethodsPage() {
                 >
                   Network
                 </label>
-                <select
-                  id="network"
+                <Select
                   value={network}
-                  onChange={(e) => setNetwork(e.target.value as PaymentNetwork)}
+                  onValueChange={(value) => setNetwork(value as PaymentNetwork)}
                   disabled={addMutation.isPending}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                 >
-                  {networks.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    id="network"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                  >
+                    <SelectValue placeholder="Select network" />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    {networks.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <label
@@ -280,7 +291,7 @@ export default function PaymentMethodsPage() {
                 >
                   Phone Number
                 </label>
-                <input
+                <Input
                   id="phone"
                   type="tel"
                   value={phone}
@@ -290,7 +301,6 @@ export default function PaymentMethodsPage() {
                   }}
                   disabled={addMutation.isPending}
                   placeholder="024 123 4567"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-3 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:bg-slate-50"
                 />
                 {formError && (
                   <p className="mt-1.5 text-xs text-red-600">{formError}</p>

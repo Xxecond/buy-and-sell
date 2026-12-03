@@ -10,6 +10,7 @@ import ProductCard from "@/features/product/components/ProductCard";
 import { useProducts } from "@/features/product/hooks/useProducts";
 import type { Product } from "@/features/product/types";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type SortOption = "newest" | "price_asc" | "price_desc" | "popular";
 
@@ -127,7 +128,7 @@ export default function NewArrivalsPage() {
                     size={17}
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                   />
-  
+
                   <Input
                     type="search"
                     value={search}
@@ -141,19 +142,28 @@ export default function NewArrivalsPage() {
                 <div className="flex items-center gap-2">
                   <SlidersHorizontal size={16} className="text-slate-400" />
 
-                  <select
+                  <Select
                     value={sortBy}
-                    onChange={(event) =>
-                      setSortBy(event.target.value as SortOption)
-                    }
-                    aria-label="Sort products"
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-emerald-500"
+                    onValueChange={(value) => setSortBy(value as SortOption)}
                   >
-                    <option value="newest">Newest First</option>
-                    <option value="price_asc">Price: Low to High</option>
-                    <option value="price_desc">Price: High to Low</option>
-                    <option value="popular">Most Popular</option>
-                  </select>
+                    <SelectTrigger
+                      aria-label="Sort products"
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-emerald-500"
+                    >
+                      <SelectValue placeholder="Sort products" />
+                    </SelectTrigger>
+
+                    <SelectContent>
+                      <SelectItem value="newest">Newest First</SelectItem>
+                      <SelectItem value="price_asc">
+                        Price: Low to High
+                      </SelectItem>
+                      <SelectItem value="price_desc">
+                        Price: High to Low
+                      </SelectItem>
+                      <SelectItem value="popular">Most Popular</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 

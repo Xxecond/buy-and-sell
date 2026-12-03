@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -254,8 +255,9 @@ export default function AdminReportsPage() {
       </section>
 
       {/* Revenue and Summary */}
-      <section className="grid gap-5 xl:grid-cols-[1.4fr_0.8fr]">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+      <section className="grid min-w-0 gap-5 xl:grid-cols-[1.4fr_0.8fr]">
+        {/* Revenue overview */}
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
           <div className="mb-6">
             <h2 className="text-lg font-bold text-slate-900">
               Revenue overview
@@ -263,70 +265,79 @@ export default function AdminReportsPage() {
             <p className="text-sm text-slate-500">Last 7 days</p>
           </div>
 
-          {isLoading ? (
-            <div className="grid h-64 grid-cols-7 items-end gap-3">
-              {Array.from({ length: 7 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="h-20 animate-pulse rounded-t-lg bg-slate-100"
-                />
-              ))}
-            </div>
-          ) : dailyRevenue.length === 0 ? (
-            <div className="flex h-64 items-center justify-center text-sm text-slate-400">
-              No revenue data available.
-            </div>
-          ) : (
-            <ChartContainer config={revenueChartConfig} className="h-64 w-full">
-              <BarChart
-                accessibilityLayer
-                data={revenueChartData}
-                margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
-              >
-                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+          {/* Only the chart scrolls horizontally */}
+          <div className="w-full overflow-x-auto">
+            {isLoading ? (
+              <div className="grid h-64 min-w-[600px] grid-cols-7 items-end gap-3">
+                {Array.from({ length: 7 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="h-20 animate-pulse rounded-t-lg bg-slate-100"
+                  />
+                ))}
+              </div>
+            ) : dailyRevenue.length === 0 ? (
+              <div className="flex h-64 items-center justify-center text-sm text-slate-400">
+                No revenue data available.
+              </div>
+            ) : (
+              <div className="min-w-[600px]">
+                <ChartContainer
+                  config={revenueChartConfig}
+                  className="h-64 w-full"
+                >
+                  <BarChart
+                    accessibilityLayer
+                    data={revenueChartData}
+                    margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                  >
+                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
 
-                <XAxis
-                  dataKey="label"
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={10}
-                  fontSize={11}
-                />
+                    <XAxis
+                      dataKey="label"
+                      tickLine={false}
+                      axisLine={false}
+                      tickMargin={10}
+                      fontSize={11}
+                    />
 
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={8}
-                  fontSize={11}
-                  tickFormatter={(value) =>
-                    `₵${Number(value).toLocaleString("en-GH")}`
-                  }
-                />
-
-                <ChartTooltip
-                  cursor={false}
-                  content={
-                    <ChartTooltipContent
-                      formatter={(value, name) =>
-                        name === "revenue"
-                          ? formatCurrency(Number(value))
-                          : formatNumber(Number(value))
+                    <YAxis
+                      tickLine={false}
+                      axisLine={false}
+                      tickMargin={8}
+                      fontSize={11}
+                      tickFormatter={(value) =>
+                        `₵${Number(value).toLocaleString("en-GH")}`
                       }
                     />
-                  }
-                />
 
-                <Bar
-                  dataKey="revenue"
-                  fill="var(--color-revenue)"
-                  radius={[5, 5, 0, 0]}
-                />
-              </BarChart>
-            </ChartContainer>
-          )}
+                    <ChartTooltip
+                      cursor={false}
+                      content={
+                        <ChartTooltipContent
+                          formatter={(value, name) =>
+                            name === "revenue"
+                              ? formatCurrency(Number(value))
+                              : formatNumber(Number(value))
+                          }
+                        />
+                      }
+                    />
+
+                    <Bar
+                      dataKey="revenue"
+                      fill="var(--color-revenue)"
+                      radius={[5, 5, 0, 0]}
+                    />
+                  </BarChart>
+                </ChartContainer>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        {/* Marketplace summary */}
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
           <h2 className="text-lg font-bold text-slate-900">
             Marketplace summary
           </h2>
@@ -342,7 +353,9 @@ export default function AdminReportsPage() {
             </div>
 
             <div className="rounded-lg bg-slate-50 p-3">
-              <p className="text-xs font-medium text-slate-500">Refund rate</p>
+              <p className="text-xs font-medium text-slate-500">
+                Refund rate
+              </p>
               <p className="mt-1 text-xl font-bold text-slate-900">
                 {Number(summary?.refundRate ?? 0).toFixed(1)}%
               </p>
@@ -361,9 +374,9 @@ export default function AdminReportsPage() {
       </section>
 
       {/* Categories and Sellers */}
-      <section className="grid gap-5 xl:grid-cols-2">
+      <section className="grid min-w-0 gap-5 xl:grid-cols-2">
         {/* Sales by category */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
           <h2 className="text-lg font-bold text-slate-900">
             Sales by category
           </h2>
@@ -390,7 +403,7 @@ export default function AdminReportsPage() {
                     paddingAngle={3}
                     strokeWidth={2}
                   >
-                    {categoryChartData.map((category, index) => (
+                    {categoryChartData.map((category) => (
                       <Cell key={category.name} fill={category.fill} />
                     ))}
                   </Pie>
@@ -409,7 +422,7 @@ export default function AdminReportsPage() {
         </div>
 
         {/* Top sellers */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
           <h2 className="text-lg font-bold text-slate-900">Top sellers</h2>
 
           <div className="mt-4">

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 
 import {
@@ -159,39 +158,7 @@ function Sidebar({
           );
         })}
       </nav>
-
-      <div className="shrink-0 border-t border-slate-100 bg-slate-50/70 px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-        <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-100 text-sm font-bold text-emerald-800">
-              {user?.avatar ? (
-                <Image
-                  src={user.avatar}
-                  alt={userName}
-                  width={44}
-                  height={44}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                userInitial
-              )}
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-slate-900">
-                {userName}
-              </p>
-              <p className="text-xs text-emerald-700">Seller account</p>
-            </div>
-
-            <span
-              className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500 ring-4 ring-emerald-100"
-              aria-label="Account active"
-            />
-          </div>
-        </div>
-      </div>
-    </div>
+       </div>
   );
 }
 
