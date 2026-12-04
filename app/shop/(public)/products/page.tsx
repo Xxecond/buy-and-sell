@@ -26,6 +26,7 @@ import { useCategories } from "@/features/category/hooks/useCategories";
 import PageHeaderCard from "@/components/cards/HeroCard";
 import ProductRating from "@/features/review/components/ProductRating";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type SortValue = "price_asc" | "price_desc" | "newest" | undefined;
 
@@ -379,17 +380,19 @@ export default function ProductsPage() {
                   </p>
 
                   <div className="relative">
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value)}
-                      className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-4 pr-10 text-sm font-semibold text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50 lg:w-60"
-                    >
-                      {sortOptions.map((option) => (
-                        <option key={option.label} value={option.label}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                    <Select value={sortBy} onValueChange={setSortBy}>
+                      <SelectTrigger className="w-full rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50 lg:w-60">
+                        <SelectValue placeholder="Sort by" />
+                      </SelectTrigger>
+
+                      <SelectContent>
+                        {sortOptions.map((option) => (
+                          <SelectItem key={option.label} value={option.label}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
 
                     <ChevronDown
                       size={16}

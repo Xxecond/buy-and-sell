@@ -26,6 +26,7 @@ import {
 
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 
 const networks: { label: string; value: PaymentNetwork }[] = [
   { label: "MTN Mobile Money", value: "MTN" },
@@ -125,25 +126,25 @@ export default function PaymentMethodsPage() {
           gradient="from-emerald-50 via-white to-teal-50"
           iconBackground="bg-white/80"
           iconColor="text-emerald-700"
+          count={methods.length}
+          countLabel="item"
           className="mb-8 p-6 sm:p-8 lg:p-10"
         />
-        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <button
+        
+        {methods.length !== 0? <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <Button
             onClick={() => {
               setFormError("");
               setShowModal(true);
             }}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+            variant="special"
+            className="max-w-[10rem]"
           >
             <Plus size={17} />
             Add Method
-          </button>
-        </div>
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-            <h2 className="font-semibold text-slate-900">Saved Methods</h2>
-            <span className="text-sm text-slate-500">{methods.length}</span>
-          </div>
+          </Button>
+        </div> : null }
+        <section className="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
           {isLoading ? (
             <div className="flex justify-center py-12">
               <Loader2 size={24} className="animate-spin text-emerald-600" />
@@ -163,16 +164,17 @@ export default function PaymentMethodsPage() {
           ) : methods.length === 0 ? (
             <div className="px-5 py-12 text-center">
               <Smartphone size={32} className="mx-auto text-slate-300" />
-              <p className="mt-3 font-medium text-slate-700">
+                <p className="mt-3 text-lg font-medium text-slate-700">
                 No payment methods
               </p>
-              <button
+              <Button
                 onClick={() => setShowModal(true)}
-                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+                variant="special"
+                className="mt-5 max-w-sm"
               >
-                <Plus size={16} />
+                <Plus size={32} />
                 Add Method
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="divide-y divide-slate-100">

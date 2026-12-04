@@ -229,7 +229,6 @@ export default function Header({
                   {user.role === "SELLER" && (
                     <>
                       <DropdownMenuSeparator />
-                      <DropdownMenuLabel>Seller Center</DropdownMenuLabel>
                       <DropdownMenuItem
                         asChild
                         className={

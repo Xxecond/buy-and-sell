@@ -178,8 +178,9 @@ export default function OrdersPage() {
           description="Track your purchases and delivery progress."
           icon={<Package size={24} />}
           gradient="from-emerald-50 via-white to-teal-50"
-          iconBackground="bg-emerald-100"
+          iconBackground="bg-white/80"
           iconColor="text-emerald-700"
+          className="mb-8 p-6 sm:p-8 lg:p-10"
         />
 
         {!isLoading && !isError && orders.length > 0 && (
@@ -248,20 +249,14 @@ export default function OrdersPage() {
 
         {!isLoading && !isError && orders.length === 0 && (
           <section className="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
-            <ShoppingBag className="mx-auto h-11 w-11 text-slate-300" />
-
-            <h2 className="mt-3 text-lg font-bold text-slate-900">
+            <Package size={32} className="mx-auto h-11 w-11 text-slate-300" />
+            <p className="mt-3 text-lg font-medium text-slate-700">
               No orders yet
-            </h2>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Your purchases will appear here when you place an order.
             </p>
-
-            <Link href="/shop/products" className="mt-5 inline-block">
-              <Button variant="special">
-                Browse products
-                <ArrowRight size={16} />
+            <Link href="/shop/products">
+              <Button variant="special" className="mt-5 max-w-sm">
+                Start Shopping
+                <ArrowRight size={16} className="mr-2" />
               </Button>
             </Link>
           </section>

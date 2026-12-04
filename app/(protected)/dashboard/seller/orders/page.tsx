@@ -31,6 +31,13 @@ import {
 import { useSellerOrderActions } from "@/features/order/hooks/useSellerOrderActions";
 
 import { getImageUrl } from "@/lib/imageUrl";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type OrderFilter = "ALL" | SellerOrderItemStatus;
 
@@ -613,42 +620,55 @@ export default function SellerOrdersPage() {
                             </span>
 
                             <div className="relative w-full sm:w-auto">
-                              <select
-                                aria-label={`Update status for ${item.product.title}`}
+                              <Select
                                 value={item.status}
                                 disabled={disabled}
-                                title={
-                                  !canFulfilOrder
-                                    ? "Online payment must be confirmed first."
-                                    : undefined
-                                }
-                                onChange={(event) =>
+                                onValueChange={(value) =>
                                   void handleStatusChange(
                                     item.id,
                                     itemStatus,
-                                    event.target.value as SellerOrderItemStatus,
+                                    value as SellerOrderItemStatus,
                                     order.paymentMethod,
                                     order.paymentStatus,
                                   )
                                 }
-                                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 pr-9 text-xs font-semibold text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 sm:w-auto"
                               >
-                                <option value={item.status}>
-                                  {isUpdating
-                                    ? "Updating..."
-                                    : !canFulfilOrder
-                                      ? "Awaiting payment"
-                                      : transitions.length === 0
-                                        ? statusLabels[itemStatus]
-                                        : "Update status"}
-                                </option>
+                                <SelectTrigger
+                                  aria-label={`Update status for ${item.product.title}`}
+                                  title={
+                                    !canFulfilOrder
+                                      ? "Online payment must be confirmed first."
+                                      : undefined
+                                  }
+                                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 sm:w-auto"
+                                >
+                                  <SelectValue
+                                    placeholder={
+                                      isUpdating
+                                        ? "Updating..."
+                                        : !canFulfilOrder
+                                          ? "Awaiting payment"
+                                          : transitions.length === 0
+                                            ? statusLabels[itemStatus]
+                                            : "Update status"
+                                    }
+                                  />
+                                </SelectTrigger>
 
-                                {transitions.map((status) => (
-                                  <option key={status} value={status}>
-                                    {statusLabels[status]}
-                                  </option>
-                                ))}
-                              </select>
+                                <SelectContent>
+                                  {transitions.length === 0 ? (
+                                    <SelectItem value={item.status}>
+                                      {statusLabels[itemStatus]}
+                                    </SelectItem>
+                                  ) : (
+                                    transitions.map((status) => (
+                                      <SelectItem key={status} value={status}>
+                                        {statusLabels[status]}
+                                      </SelectItem>
+                                    ))
+                                  )}
+                                </SelectContent>
+                              </Select>
 
                               {isUpdating ? (
                                 <RefreshCw

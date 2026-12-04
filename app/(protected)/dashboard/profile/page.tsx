@@ -267,7 +267,7 @@ export default function ProfilePage() {
                   )}
                 </div>
 
-                <h2 className="mt-4 text-xl font-black text-slate-900">
+                <h2 className="mt-3 font-medium text-slate-700">
                   {profile.name}
                 </h2>
 
@@ -306,7 +306,7 @@ export default function ProfilePage() {
                   type="button"
                   disabled={isAvatarUpdating}
                   onClick={() => avatarInputRef.current?.click()}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700"
+                  variant="special"
                 >
                   {avatarMutation.isPending ? (
                     <Loader2 size={17} className="mr-2 animate-spin" />
@@ -361,7 +361,7 @@ export default function ProfilePage() {
                 <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
                   Account Details
                 </p>
-                <h2 className="mt-1 text-xl font-black text-slate-900 sm:text-2xl">
+                <h2 className="mt-3 font-semibold text-slate-700">
                   Personal Information
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">

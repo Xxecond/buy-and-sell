@@ -137,14 +137,15 @@ export default function AddressesPage() {
           <Button
             type="button"
             onClick={openCreateAddress}
-            className="bg-emerald-600 hover:bg-emerald-700"
+            variant="special"
+            className="max-w-[10rem]"
           >
             <Plus size={17} className="mr-2" />
             Add address
           </Button>
         </div>
 
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <section className="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
           <div className="p-5 sm:p-7">
             {addressesLoading ? (
               <div className="grid gap-4 md:grid-cols-2">
@@ -170,20 +171,21 @@ export default function AddressesPage() {
                 </button>
               </div>
             ) : addresses.length === 0 ? (
-              <div className="rounded-2xl border-2 border-dashed border-slate-200 px-5 py-14 text-center">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50">
-                  <MapPin size={28} className="text-emerald-700" />
-                </div>
-                <h3 className="mt-5 text-lg font-bold text-slate-900">
+              <div>
+                  <MapPin
+                    size={32}
+                    className="mx-auto h-11 w-11 text-slate-300" />
+                <p className="mt-3 text-lg font-medium text-slate-700">
                   No delivery addresses yet
-                </h3>
+                </p>
                 <Button
                   type="button"
+                  variant="special"
                   onClick={openCreateAddress}
-                  className="mt-5 bg-emerald-600 hover:bg-emerald-700"
+                  className="mt-5 max-w-sm"
                 >
                   <Plus size={16} className="mr-2" />
-                  Add your first address
+                  Add Address
                 </Button>
               </div>
             ) : (

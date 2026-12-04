@@ -11,6 +11,13 @@ import { useProductsByCategory } from "@/features/category/hooks/useProductByCat
 import { getImageUrl } from "@/lib/imageUrl";
 import Modal from "@/components/ui/Modal";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type Category = {
   id: number;
@@ -271,19 +278,28 @@ export default function CategoryProductsPage() {
                     />
                   </div>
 
-                  <select
+                  <Select
                     value={sort}
-                    onChange={(event) =>
-                      setSort(event.target.value as SortOption)
-                    }
-                    aria-label="Sort products"
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-emerald-500"
+                    onValueChange={(value) => setSort(value as SortOption)}
                   >
-                    <option value="newest">Newest</option>
-                    <option value="oldest">Oldest</option>
-                    <option value="price_asc">Price: Low to High</option>
-                    <option value="price_desc">Price: High to Low</option>
-                  </select>
+                    <SelectTrigger
+                      aria-label="Sort products"
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-emerald-500"
+                    >
+                      <SelectValue placeholder="Sort products" />
+                    </SelectTrigger>
+
+                    <SelectContent>
+                      <SelectItem value="newest">Newest</SelectItem>
+                      <SelectItem value="oldest">Oldest</SelectItem>
+                      <SelectItem value="price_asc">
+                        Price: Low to High
+                      </SelectItem>
+                      <SelectItem value="price_desc">
+                        Price: High to Low
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
