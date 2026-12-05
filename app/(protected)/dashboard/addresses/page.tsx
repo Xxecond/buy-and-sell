@@ -134,15 +134,17 @@ export default function AddressesPage() {
         />
 
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <Button
-            type="button"
-            onClick={openCreateAddress}
-            variant="special"
-            className="max-w-[10rem]"
-          >
-            <Plus size={17} className="mr-2" />
-            Add address
-          </Button>
+          {addresses.length !== 0 ? (
+            <Button
+              type="button"
+              onClick={openCreateAddress}
+              variant="special"
+              className="max-w-[10rem]"
+            >
+              <Plus size={17} className="mr-2" />
+              Add address
+            </Button>
+          ) : null}
         </div>
 
         <section className="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
@@ -172,9 +174,10 @@ export default function AddressesPage() {
               </div>
             ) : addresses.length === 0 ? (
               <div>
-                  <MapPin
-                    size={32}
-                    className="mx-auto h-11 w-11 text-slate-300" />
+                <MapPin
+                  size={32}
+                  className="mx-auto h-11 w-11 text-slate-300"
+                />
                 <p className="mt-3 text-lg font-medium text-slate-700">
                   No delivery addresses yet
                 </p>

@@ -97,7 +97,7 @@ export function ProfileDetailsForm({
                 </FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="Enter your full name"
+                    placeholder="Andrews Ampadu"
                     disabled={mutation.isPending}
                     {...field}
                   />
@@ -119,7 +119,7 @@ export function ProfileDetailsForm({
                   <Input
                     type="tel"
                     inputMode="tel"
-                    placeholder="024 000 0000"
+                    placeholder="053 1467 213"
                     disabled={mutation.isPending}
                     {...field}
                   />

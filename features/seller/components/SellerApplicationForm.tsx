@@ -350,7 +350,7 @@ export function SellerApplicationForm({
                           type="tel"
                           inputMode="tel"
                           autoComplete="tel"
-                          placeholder="024 123 4567"
+                          placeholder="053 146 7213"
                           className={fieldControlClass}
                           {...field}
                         />

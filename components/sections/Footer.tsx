@@ -66,19 +66,19 @@ export default function Footer() {
             <h3 className="mb-4 text-sm font-bold text-white">Customer Care</h3>
 
             <div className="space-y-3 text-sm">
-              <Link href="/shipping" className="block hover:text-white">
+              <Link href="#" className="block hover:text-white">
                 Shipping Information
               </Link>
 
-              <Link href="/returns" className="block hover:text-white">
+              <Link href="#" className="block hover:text-white">
                 Returns
               </Link>
 
-              <Link href="/privacy" className="block hover:text-white">
+              <Link href="#" className="block hover:text-white">
                 Privacy Policy
               </Link>
 
-              <Link href="/terms" className="block hover:text-white">
+              <Link href="#" className="block hover:text-white">
                 Terms & Conditions
               </Link>
             </div>

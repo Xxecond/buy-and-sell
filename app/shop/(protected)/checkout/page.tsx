@@ -403,23 +403,16 @@ export default function CheckoutPage() {
             <ShoppingBag className="h-9 w-9 text-emerald-700" />
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          <p className="mt-3 text-lg font-medium text-slate-700">
             Your cart is empty
-          </h1>
-
-          <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-500">
-            Add some products to your cart before proceeding to checkout.
           </p>
 
-          <Button
-            asChild
-            className="mt-8 h-12 rounded-xl bg-emerald-700 px-6 font-semibold text-white hover:bg-emerald-800"
-          >
-            <Link href="/shop/products">
-              Explore products
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-          </Button>
+          <Link href="/shop/products">
+            <Button asChild variant="special" className="mt-5 max-w-sm">
+              Start Shopping
+              <ArrowRight size={16} className="mr-2" />
+            </Button>
+          </Link>
         </div>
       </main>
     );
@@ -471,16 +464,7 @@ export default function CheckoutPage() {
           iconBackground="bg-emerald-100"
           iconColor="text-emerald-700"
           className="rounded-3xl p-6 sm:p-8 lg:p-10"
-        >
-          <div className="rounded-2xl bg-white/80 px-5 py-3 shadow-sm backdrop-blur-sm">
-            <p className="mt-0.5 text-xl font-black text-slate-900">
-              {cartCount}{" "}
-              <span className="text-sm font-semibold text-slate-500">
-                {cartCount === 1 ? "item" : "items"}
-              </span>
-            </p>
-          </div>
-        </PageHeaderCard>
+        />
 
         <Form {...form}>
           <form onSubmit={handleSubmit(onSubmit)}>

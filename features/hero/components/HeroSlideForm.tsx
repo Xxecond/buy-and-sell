@@ -756,7 +756,9 @@ export function HeroSlideForm({
             <Button
               type="submit"
               disabled={saving}
-              className="bg-emerald-600 hover:bg-emerald-700"
+              variant="special"
+              className="flex-3"
+              
             >
               {saving ? (
                 <RefreshCw size={16} className="mr-2 animate-spin" />
@@ -775,6 +777,7 @@ export function HeroSlideForm({
               variant="outline"
               onClick={onCancelEdit}
               disabled={saving}
+              className="flex-1"
             >
               <X size={15} className="mr-1.5" />
               {editingSlide ? "Cancel Editing" : "Reset"}

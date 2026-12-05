@@ -135,21 +135,6 @@ export default function HeroSectionAdminPage() {
               {slides.length} {slides.length === 1 ? "slide" : "slides"}
             </p>
           </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void refetch()}
-            disabled={isFetching}
-            className="shrink-0"
-          >
-            <RefreshCw
-              size={14}
-              className={`mr-1.5 ${isFetching ? "animate-spin" : ""}`}
-            />
-            Refresh
-          </Button>
         </div>
 
         {queryError && (

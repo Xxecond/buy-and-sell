@@ -191,7 +191,7 @@ export function AddressForm({
                 </FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="Full name"
+                    placeholder="Andrews Ampadu"
                     disabled={isSaving}
                     {...field}
                   />
@@ -213,7 +213,7 @@ export function AddressForm({
                   <Input
                     type="tel"
                     inputMode="tel"
-                    placeholder="024 000 0000"
+                    placeholder="053 1467 213"
                     disabled={isSaving}
                     {...field}
                   />

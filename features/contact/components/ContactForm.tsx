@@ -108,7 +108,7 @@ export function ContactForm() {
                   <FormControl>
                     <Input
                       autoComplete="name"
-                      placeholder="Your full name"
+                      placeholder="Andrews Ampadu"
                       {...field}
                     />
                   </FormControl>
@@ -127,7 +127,7 @@ export function ContactForm() {
                     <Input
                       type="email"
                       autoComplete="email"
-                      placeholder="you@example.com"
+                      placeholder="andrewsampadu9@gmail.com"
                       {...field}
                     />
                   </FormControl>
