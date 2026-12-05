@@ -398,11 +398,8 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <main className="min-h-screen bg-slate-50 px-4 py-16 sm:px-6">
-        <div className="mx-auto max-w-xl rounded-3xl border border-slate-100 bg-white px-6 py-14 text-center shadow-sm sm:px-10">
-          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50">
-            <ShoppingBag className="h-9 w-9 text-emerald-700" />
-          </div>
-
+        <div  className="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
+            <ShoppingBag size={32} className="mx-auto h-11 w-11 text-slate-300"/>
           <p className="mt-3 text-lg font-medium text-slate-700">
             Your cart is empty
           </p>
@@ -465,7 +462,6 @@ export default function CheckoutPage() {
           iconColor="text-emerald-700"
           className="rounded-3xl p-6 sm:p-8 lg:p-10"
         />
-
         <Form {...form}>
           <form onSubmit={handleSubmit(onSubmit)}>
             <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">

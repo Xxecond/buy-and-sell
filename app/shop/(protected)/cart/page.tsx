@@ -154,24 +154,22 @@ export default function CartPage() {
             iconBackground="bg-emerald-50"
             iconColor="text-emerald-700"
           />
-          <div className="flex min-h-[35vh] items-center justify-center">
-            <div className="w-full max-w-md rounded-3xl border border-slate-100 bg-white px-6 py-12 text-center shadow-sm sm:px-10">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-emerald-50">
-                <ShoppingBag size={36} className="text-emerald-700" />
-              </div>
-
-              <h2 className="mt-6 text-2xl font-black tracking-tight text-slate-900">
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
+              <ShoppingBag
+                size={32}
+                className="mx-auto h-11 w-11 text-slate-300"
+              />
+              <p className="mt-3 text-lg font-medium text-slate-700">
                 Your cart is empty
-              </h2>
-              <Link href="/shop/products" className="mt-7 block">
-                <Button variant="special" size="lg" className="w-full">
+              </p>
+              <Link href="/shop/products">
+                <Button variant="special" className="w-full mt-5 max-w-sm">
                   Start Shopping
-                  <ArrowRight size={17} className="ml-2" />
+                  <ArrowRight size={16} className="ml-2" />
                 </Button>
               </Link>
             </div>
           </div>
-        </div>
       </main>
     );
   }

@@ -26,7 +26,13 @@ import { useCategories } from "@/features/category/hooks/useCategories";
 import PageHeaderCard from "@/components/cards/HeroCard";
 import ProductRating from "@/features/review/components/ProductRating";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type SortValue = "price_asc" | "price_desc" | "newest" | undefined;
 
@@ -90,29 +96,22 @@ export default function ProductsPage() {
     children?: Array<{ id: number; name: string; parentId?: number | null }>;
   }>;
 
-  const visibleCategoryNames = useMemo(() => {
-    const allNames = new Set<string>(["All"]);
+  const categoryOptions = useMemo(() => {
+    const seen = new Map<string, number | string>([["All", "all"]]);
 
     normalizedCategories.forEach((category) => {
-      allNames.add(category.name);
-      (category.children ?? []).forEach((child) => allNames.add(child.name));
+      if (!seen.has(category.name)) {
+        seen.set(category.name, category.id);
+      }
+      (category.children ?? []).forEach((child) => {
+        if (!seen.has(child.name)) {
+          seen.set(child.name, child.id);
+        }
+      });
     });
 
-    return Array.from(allNames);
+    return Array.from(seen.entries()).map(([name, id]) => ({ id, name }));
   }, [normalizedCategories]);
-
-  const categoryOptions = useMemo(
-    () =>
-      visibleCategoryNames.map((name) => ({
-        id:
-          name === "All"
-            ? 0
-            : (normalizedCategories.find((category) => category.name === name)
-                ?.id ?? 0),
-        name,
-      })),
-    [normalizedCategories, visibleCategoryNames],
-  );
 
   const categoryMatchers = useMemo(() => {
     const map = new Map<string, Set<string>>();
@@ -129,7 +128,7 @@ export default function ProductsPage() {
   const activeCategoryFilter =
     selectedCategory === "All" ? undefined : selectedCategory;
 
-  const filteredProducts = useMemo(() => {
+  const renderProducts = useMemo(() => {
     if (!products) return [];
     if (!activeCategoryFilter) return products;
 
@@ -141,9 +140,6 @@ export default function ProductsPage() {
       return relatedNames.has(productCategoryName);
     });
   }, [activeCategoryFilter, categoryMatchers, products]);
-
-  const renderProducts =
-    filteredProducts.length > 0 ? filteredProducts : products;
 
   const error = productsError
     ? "We couldn't load the products. Please try again."
@@ -166,7 +162,7 @@ export default function ProductsPage() {
       setTimeout(() => {
         setAddedProduct(null);
       }, 1500);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Failed to add product to cart:", error);
     }
   };
@@ -232,18 +228,9 @@ export default function ProductsPage() {
           iconBackground="bg-emerald-100"
           iconColor="text-emerald-700"
           className="mb-7 rounded-3xl p-6 sm:mb-8 sm:p-8 lg:p-10"
-        >
-          {!loading && (
-            <div className="shrink-0 rounded-2xl bg-white/80 px-5 py-3 shadow-sm backdrop-blur-sm">
-              <p className="mt-0.5 text-xl font-black text-slate-900">
-                {products.length}{" "}
-                <span className="text-sm font-semibold text-slate-500">
-                  {products.length === 1 ? "product" : "products"}
-                </span>
-              </p>
-            </div>
-          )}
-        </PageHeaderCard>
+          count={renderProducts.length}
+          countLabel="product"
+        />
 
         {/* Filters */}
         <section className="mb-8 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
@@ -313,8 +300,8 @@ export default function ProductsPage() {
                       const isSelected = selectedCategory === category.name;
 
                       return (
-                        <button
-                          key={category.id}
+                        <Button
+                          key={`${category.id}-${category.name}`}
                           type="button"
                           onClick={() => setSelectedCategory(category.name)}
                           className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition ${
@@ -324,7 +311,7 @@ export default function ProductsPage() {
                           }`}
                         >
                           {category.name}
-                        </button>
+                        </Button>
                       );
                     })
                   )}
@@ -381,7 +368,7 @@ export default function ProductsPage() {
 
                   <div className="relative">
                     <Select value={sortBy} onValueChange={setSortBy}>
-                      <SelectTrigger className="w-full rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50 lg:w-60">
+                      <SelectTrigger >
                         <SelectValue placeholder="Sort by" />
                       </SelectTrigger>
 
@@ -443,16 +430,11 @@ export default function ProductsPage() {
         ) : renderProducts.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center shadow-sm sm:py-20">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-slate-50">
-              <Package className="h-9 w-9 text-slate-300" />
+             <Package size={32} className="mx-auto h-11 w-11 text-slate-300" />
             </div>
-
-            <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
-              No matches
-            </p>
-
-            <h2 className="mt-2 text-xl font-black text-slate-900">
+            <p className="mt-3 text-lg font-medium text-slate-700">
               No products found
-            </h2>
+            </p>
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
               We couldn&apos;t find products matching your current search or
@@ -463,7 +445,7 @@ export default function ProductsPage() {
               type="button"
               variant="special"
               onClick={clearFilters}
-              className="mt-6 max-w-s"
+              className="mt-7 max-w-sm"
             >
               Clear Filters
             </Button>
