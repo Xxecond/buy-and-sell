@@ -1,11 +1,6 @@
 "use client";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+
+import { createContext, useCallback, useContext, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getCart,
@@ -18,6 +13,8 @@ import {
 } from "@/features/cart/services/cart";
 import { useAuth } from "@/contexts/auth/authContext";
 import { queryKeys } from "@/lib/react-query/queryKeys";
+
+const EMPTY_ITEMS: CartItem[] = [];
 
 type CartContextType = {
   cart: Cart | null;
@@ -38,7 +35,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
 
   const {
-    data: cart,
+    data,
     isLoading: loading,
     refetch,
   } = useQuery({
@@ -49,10 +46,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     gcTime: 1000 * 60 * 5,
   });
 
+  const cart = user ? (data ?? null) : null;
+  const items = cart?.items ?? EMPTY_ITEMS;
+
+  const cartCount = useMemo(
+    () => items.reduce((total, item) => total + item.quantity, 0),
+    [items],
+  );
+
+  const invalidateCart = useCallback(async () => {
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.cart.all,
+      exact: true,
+    });
+  }, [queryClient]);
+
   const refreshCart = useCallback(async () => {
-    if (authLoading) {
-      return;
-    }
+    if (authLoading) return;
 
     if (!user) {
       queryClient.setQueryData(queryKeys.cart.all, null);
@@ -62,73 +72,62 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     await refetch();
   }, [authLoading, queryClient, refetch, user]);
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      queryClient.setQueryData(queryKeys.cart.all, null);
-    }
-  }, [authLoading, queryClient, user]);
-
-  // =========================
-  // ADD ITEM
-  // =========================
   const addItem = useCallback(
     async (productId: number, quantity = 1) => {
       await addToCart(productId, quantity);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.cart.all, exact: true });
+      await invalidateCart();
     },
-    [queryClient],
+    [invalidateCart],
   );
 
-  // =========================
-  // UPDATE ITEM
-  // =========================
   const updateItem = useCallback(
     async (itemId: number, quantity: number) => {
       await updateCartItem(itemId, quantity);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.cart.all, exact: true });
+      await invalidateCart();
     },
-    [queryClient],
+    [invalidateCart],
   );
 
-  // =========================
-  // REMOVE ITEM
-  // =========================
   const removeItem = useCallback(
     async (itemId: number) => {
       await removeFromCart(itemId);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.cart.all, exact: true });
+      await invalidateCart();
     },
-    [queryClient],
+    [invalidateCart],
   );
 
-  // =========================
-  // CLEAR CART
-  // =========================
   const clear = useCallback(async () => {
     await clearCart();
-    await queryClient.invalidateQueries({ queryKey: queryKeys.cart.all, exact: true });
-  }, [queryClient]);
+    await invalidateCart();
+  }, [invalidateCart]);
 
-  const items = cart?.items ?? [];
-  const cartCount = items.reduce((total, item) => total + item.quantity, 0);
-
-  return (
-    <CartContext.Provider
-      value={{
-        cart: cart ?? null,
-        items,
-        cartCount,
-        loading: authLoading || loading,
-        addItem,
-        updateItem,
-        removeItem,
-        clear,
-        refreshCart,
-      }}
-    >
-      {children}
-    </CartContext.Provider>
+  const value = useMemo(
+    () => ({
+      cart,
+      items,
+      cartCount,
+      loading: authLoading || loading,
+      addItem,
+      updateItem,
+      removeItem,
+      clear,
+      refreshCart,
+    }),
+    [
+      cart,
+      items,
+      cartCount,
+      authLoading,
+      loading,
+      addItem,
+      updateItem,
+      removeItem,
+      clear,
+      refreshCart,
+    ],
   );
+
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
 export const useCart = () => {

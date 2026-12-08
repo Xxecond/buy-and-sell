@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   Truck,
   Package,
-  ShoppingCart,
   ChevronRight,
 } from "lucide-react";
 
@@ -21,38 +20,58 @@ import { useCart } from "@/contexts/cart/cartContext";
 import { Button } from "@/components/ui/button";
 import PageHeaderCard from "@/components/cards/HeroCard";
 
+const FREE_SHIPPING_THRESHOLD = 200;
+const SHIPPING_FEE = 20;
+
+const formatPrice = (price: number) =>
+  `GH₵ ${price.toLocaleString("en-GH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
 export default function CartPage() {
   const { items, loading, updateItem, removeItem, clear } = useCart();
 
   const [actionLoading, setActionLoading] = useState<number | null>(null);
   const [clearing, setClearing] = useState(false);
 
-  // PRICE CALCULATIONS
-  const subtotal = items.reduce(
-    (total, item) => total + Number(item.product.price) * item.quantity,
-    0,
-  );
+  const {
+    subtotal,
+    shipping,
+    total,
+    cartCount,
+    hasUnavailableItems,
+    remainingForFreeShipping,
+    shippingProgress,
+  } = useMemo(() => {
+    const nextSubtotal = items.reduce(
+      (sum, item) => sum + Number(item.product.price) * item.quantity,
+      0,
+    );
+    const nextShipping =
+      nextSubtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
+    const nextTotal = nextSubtotal + nextShipping;
+    const nextCount = items.reduce((count, item) => count + item.quantity, 0);
+    const unavailable = items.some(
+      (item) => !item.product.available || item.product.stock <= 0,
+    );
+    const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - nextSubtotal);
+    const progress = Math.min(
+      (nextSubtotal / FREE_SHIPPING_THRESHOLD) * 100,
+      100,
+    );
 
-  const shipping = subtotal >= 200 ? 0 : 20;
-  const total = subtotal + shipping;
+    return {
+      subtotal: nextSubtotal,
+      shipping: nextShipping,
+      total: nextTotal,
+      cartCount: nextCount,
+      hasUnavailableItems: unavailable,
+      remainingForFreeShipping: remaining,
+      shippingProgress: progress,
+    };
+  }, [items]);
 
-  const cartCount = items.reduce((count, item) => count + item.quantity, 0);
-
-  const hasUnavailableItems = items.some(
-    (item) => !item.product.available || item.product.stock <= 0,
-  );
-
-  const remainingForFreeShipping = Math.max(0, 200 - subtotal);
-
-  const shippingProgress = Math.min((subtotal / 200) * 100, 100);
-
-  const formatPrice = (price: number) =>
-    `GH₵ ${price.toLocaleString("en-GH", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
-
-  // UPDATE QUANTITY
   const handleUpdateQuantity = async (itemId: number, quantity: number) => {
     if (quantity < 1) return;
 
@@ -66,7 +85,6 @@ export default function CartPage() {
     }
   };
 
-  // REMOVE ITEM
   const handleRemove = async (itemId: number) => {
     try {
       setActionLoading(itemId);
@@ -78,7 +96,6 @@ export default function CartPage() {
     }
   };
 
-  // CLEAR CART
   const handleClear = async () => {
     try {
       setClearing(true);
@@ -90,15 +107,12 @@ export default function CartPage() {
     }
   };
 
-  // LOADING STATE
   if (loading && items.length === 0) {
     return (
       <main className="min-h-screen bg-slate-50 pb-16">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="mb-8 h-5 w-40 animate-pulse rounded bg-slate-200" />
-
           <div className="mb-8 h-40 animate-pulse rounded-3xl bg-slate-200" />
-
           <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
             <div className="space-y-5">
               {[1, 2, 3].map((item) => (
@@ -107,7 +121,6 @@ export default function CartPage() {
                   className="flex gap-4 rounded-3xl border border-slate-100 bg-white p-5"
                 >
                   <div className="h-24 w-24 shrink-0 animate-pulse rounded-2xl bg-slate-100" />
-
                   <div className="flex-1 space-y-3 pt-2">
                     <div className="h-4 w-40 max-w-full animate-pulse rounded bg-slate-100" />
                     <div className="h-4 w-24 animate-pulse rounded bg-slate-100" />
@@ -116,7 +129,6 @@ export default function CartPage() {
                 </div>
               ))}
             </div>
-
             <div className="h-96 animate-pulse rounded-3xl bg-slate-200" />
           </div>
         </div>
@@ -124,10 +136,9 @@ export default function CartPage() {
     );
   }
 
-  // EMPTY CART
   if (items.length === 0) {
     return (
-      <main className="min-h-[75vh] bg-slate-50 px-4 py-10 sm:px-6">
+      <main className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6">
         <div className="mx-auto max-w-7xl">
           <nav
             aria-label="Breadcrumb"
@@ -139,9 +150,7 @@ export default function CartPage() {
             >
               Shop
             </Link>
-
             <ChevronRight className="h-4 w-4 text-slate-300" />
-
             <span className="font-semibold text-emerald-700">Cart</span>
           </nav>
 
@@ -154,31 +163,30 @@ export default function CartPage() {
             iconBackground="bg-emerald-50"
             iconColor="text-emerald-700"
           />
-            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
-              <ShoppingBag
-                size={32}
-                className="mx-auto h-11 w-11 text-slate-300"
-              />
-              <p className="mt-3 text-lg font-medium text-slate-700">
-                Your cart is empty
-              </p>
-              <Link href="/shop/products">
-                <Button variant="special" className="w-full mt-5 max-w-sm">
-                  Start Shopping
-                  <ArrowRight size={16} className="ml-2" />
-                </Button>
-              </Link>
-            </div>
+
+          <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
+            <ShoppingBag
+              size={32}
+              className="mx-auto h-11 w-11 text-slate-300"
+            />
+            <p className="mt-3 text-lg font-medium text-slate-700">
+              Your cart is empty
+            </p>
+            <Link href="/shop/products">
+              <Button variant="special" className="mt-5 w-full max-w-sm">
+                Start Shopping
+                <ArrowRight size={16} className="ml-2" />
+              </Button>
+            </Link>
           </div>
+        </div>
       </main>
     );
   }
 
-  // CART PAGE
   return (
     <main className="min-h-screen bg-slate-50 pb-16">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* BREADCRUMB */}
         <nav
           aria-label="Breadcrumb"
           className="mb-8 flex flex-wrap items-center gap-2 text-sm"
@@ -189,13 +197,10 @@ export default function CartPage() {
           >
             Shop
           </Link>
-
           <ChevronRight className="h-4 w-4 text-slate-300" />
-
           <span className="font-semibold text-emerald-700">Cart</span>
         </nav>
 
-        {/* PAGE HEADER — CHECKOUT STRUCTURE, CART COLORS */}
         <PageHeaderCard
           eyebrow="Your Shopping Bag"
           title="Shopping Cart"
@@ -208,9 +213,7 @@ export default function CartPage() {
           iconColor="text-emerald-700"
         />
 
-        {/* MAIN LAYOUT */}
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
-          {/* LEFT COLUMN — CART ITEMS */}
           <div className="space-y-6">
             <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
               <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -218,7 +221,6 @@ export default function CartPage() {
                   <h2 className="text-lg font-bold text-slate-900 sm:text-xl">
                     Cart items
                   </h2>
-
                   <p className="mt-1 text-sm leading-5 text-slate-500">
                     Check your selection before placing your order.
                   </p>
@@ -226,7 +228,7 @@ export default function CartPage() {
 
                 <button
                   type="button"
-                  onClick={handleClear}
+                  onClick={() => void handleClear()}
                   disabled={clearing || actionLoading !== null}
                   className="self-start rounded-lg px-3 py-2 text-sm font-semibold text-red-500 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50 sm:self-center"
                 >
@@ -241,7 +243,6 @@ export default function CartPage() {
                   const isLoading = actionLoading === item.id;
                   const isUnavailable = !product.available;
                   const isOutOfStock = product.stock <= 0;
-
                   const reachedStockLimit =
                     product.stock > 0 && item.quantity >= product.stock;
 
@@ -251,7 +252,6 @@ export default function CartPage() {
                       className="py-5 first:pt-0 last:pb-0"
                     >
                       <div className="flex gap-4 sm:gap-5">
-                        {/* PRODUCT IMAGE */}
                         <Link
                           href={`/products/${product.id}`}
                           className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-slate-100 sm:h-28 sm:w-28"
@@ -265,7 +265,6 @@ export default function CartPage() {
                           />
                         </Link>
 
-                        {/* PRODUCT DETAILS */}
                         <div className="flex min-w-0 flex-1 flex-col">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
@@ -298,7 +297,6 @@ export default function CartPage() {
                           </div>
 
                           <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-4">
-                            {/* QUANTITY */}
                             <div>
                               <p className="mb-2 text-xs font-medium text-slate-500">
                                 Quantity
@@ -348,7 +346,6 @@ export default function CartPage() {
                               </div>
                             </div>
 
-                            {/* ITEM TOTAL */}
                             <div className="text-right">
                               <p className="text-xs text-slate-500">
                                 Item total
@@ -360,7 +357,6 @@ export default function CartPage() {
                             </div>
                           </div>
 
-                          {/* STOCK AND AVAILABILITY */}
                           {isUnavailable && (
                             <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
                               This product is currently unavailable.
@@ -387,18 +383,11 @@ export default function CartPage() {
                 })}
               </div>
 
-              {/* CONTINUE SHOPPING */}
-
               <Link
                 href="/shop/products"
-                className="inline-flex  w-full mt-4 items-center gap-2 rounded-xl text-sm font-semibold text-emerald-700 transition hover:text-emerald-800"
+                className="mt-4 inline-flex w-full items-center gap-2 rounded-xl text-sm font-semibold text-emerald-700 transition hover:text-emerald-800"
               >
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="w-full"
-                  disabled={hasUnavailableItems}
-                >
+                <Button variant="outline" size="lg" className="w-full">
                   <ArrowRight className="h-4 w-4 rotate-180" />
                   Continue shopping
                 </Button>
@@ -406,7 +395,6 @@ export default function CartPage() {
             </section>
           </div>
 
-          {/* RIGHT COLUMN — ORDER SUMMARY */}
           <aside className="space-y-6 lg:sticky lg:top-6">
             <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm">
               <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
@@ -472,7 +460,6 @@ export default function CartPage() {
                 </div>
               </div>
 
-              {/* FREE SHIPPING PROGRESS */}
               <div className="mx-5 mb-5 rounded-2xl bg-emerald-50 p-4 sm:mx-6">
                 {shipping === 0 ? (
                   <div className="flex items-start gap-3">
@@ -512,34 +499,32 @@ export default function CartPage() {
                     </div>
 
                     <p className="mt-2 text-xs text-emerald-800/80">
-                      Free delivery on orders of GH₵ 200 or more.
+                      Free delivery on orders of GH₵ {FREE_SHIPPING_THRESHOLD}{" "}
+                      or more.
                     </p>
                   </>
                 )}
               </div>
 
-              {/* CHECKOUT BUTTON */}
               <div className="px-5 pb-6 sm:px-6">
-                <Link
-                  href="/shop/checkout"
-                  className="block"
-                  aria-disabled={hasUnavailableItems}
-                  onClick={(event) => {
-                    if (hasUnavailableItems) {
-                      event.preventDefault();
-                    }
-                  }}
-                >
+                {hasUnavailableItems ? (
                   <Button
                     variant="special"
                     size="lg"
                     className="w-full"
-                    disabled={hasUnavailableItems}
+                    disabled
                   >
                     Proceed to checkout
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
-                </Link>
+                ) : (
+                  <Link href="/shop/checkout" className="block">
+                    <Button variant="special" size="lg" className="w-full">
+                      Proceed to checkout
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </Link>
+                )}
 
                 {hasUnavailableItems && (
                   <p className="mt-3 text-center text-xs leading-5 text-red-500">
@@ -558,7 +543,6 @@ export default function CartPage() {
               </div>
             </section>
 
-            {/* DELIVERY REASSURANCE */}
             <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
               <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50">
@@ -571,8 +555,9 @@ export default function CartPage() {
                   </h3>
 
                   <p className="mt-1 text-xs leading-5 text-slate-500">
-                    Enjoy free delivery when your subtotal reaches GH₵ 200.
-                    Double-check your cart before proceeding to checkout.
+                    Enjoy free delivery when your subtotal reaches GH₵{" "}
+                    {FREE_SHIPPING_THRESHOLD}. Double-check your cart before
+                    proceeding to checkout.
                   </p>
                 </div>
               </div>

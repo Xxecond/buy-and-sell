@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -36,9 +37,11 @@ import {
 } from "@/components/ui/select";
 import Modal from "@/components/ui/Modal";
 import SaveChangesCard from "@/components/cards/SaveCard";
+
 import { useCreateProduct } from "@/features/product/hooks/useCreateProduct";
 import { useCategories } from "@/features/category/hooks/useCategories";
 import { useCategoryHierarchy } from "@/features/category/hooks/useCategoryHierarchy";
+
 import type { CategoryNode } from "@/features/category/types";
 import type {
   CreateProductData,
@@ -46,10 +49,13 @@ import type {
   ProductCondition,
   ProductGender,
 } from "@/features/product/types";
+
 import {
   createProductSchema,
   type CreateProductFormValues,
 } from "../schemas/schema";
+
+import { centerProductImage } from "@/lib/centerProductImage";
 
 export function CreateProductForm() {
   const router = useRouter();
@@ -58,6 +64,7 @@ export function CreateProductForm() {
 
   const { data: categories = [], isLoading: loadingCategories } =
     useCategories();
+
   const { mainCategories, getSubcategories } = useCategoryHierarchy(
     categories as CategoryNode[],
   );
@@ -67,6 +74,10 @@ export function CreateProductForm() {
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [modalMessage, setModalMessage] = useState("");
   const [createdSuccess, setCreatedSuccess] = useState(false);
+
+  // AI image processing states
+  const [isProcessingImages, setIsProcessingImages] = useState(false);
+  const [imageProcessingMessage, setImageProcessingMessage] = useState("");
 
   const form = useForm<CreateProductFormValues>({
     resolver: zodResolver(createProductSchema),
@@ -95,32 +106,105 @@ export function CreateProductForm() {
 
   const availableSubcategories = useMemo(
     () =>
-      watchedMainCategoryId ? getSubcategories(watchedMainCategoryId) : [],
+      watchedMainCategoryId
+        ? getSubcategories(watchedMainCategoryId)
+        : [],
     [watchedMainCategoryId, getSubcategories],
   );
 
+  // Generate image previews
   useEffect(() => {
-    const urls = watchedImages.map((file) => URL.createObjectURL(file));
+    const urls = watchedImages.map((file) =>
+      URL.createObjectURL(file),
+    );
+
     setImagePreviews(urls);
-    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
   }, [watchedImages]);
 
   const loading = createMutation.isPending;
 
-  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  // AI-powered image upload and centering
+  const handleImageChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const input = event.target;
     const files = Array.from(input.files ?? []);
+
     input.value = "";
 
     if (!files.length) return;
 
-    const nextImages = [...watchedImages, ...files];
-    form.setValue("images", nextImages, { shouldValidate: true });
+    const currentImages = form.getValues("images");
+    const remainingSlots = 6 - currentImages.length;
+
+    if (remainingSlots <= 0) return;
+
+    const selectedFiles = files.slice(0, remainingSlots);
+
+    setIsProcessingImages(true);
+    setImageProcessingMessage(
+      "AI is analyzing and centering your images...",
+    );
+
+    const processedFiles: File[] = [];
+    let detectedCount = 0;
+
+    try {
+      for (const file of selectedFiles) {
+        try {
+          const result = await centerProductImage(file);
+
+          processedFiles.push(result.file);
+
+          if (result.detected) {
+            detectedCount++;
+          }
+        } catch (error) {
+          console.error("Image processing failed:", error);
+
+          // Keep the original image if AI processing fails.
+          processedFiles.push(file);
+        }
+      }
+
+      const latestImages = form.getValues("images");
+
+      form.setValue(
+        "images",
+        [...latestImages, ...processedFiles],
+        {
+          shouldValidate: true,
+          shouldDirty: true,
+        },
+      );
+
+      setImageProcessingMessage(
+        `${detectedCount} of ${processedFiles.length} images successfully centered. Images without detected objects were kept unchanged.`,
+      );
+    } catch (error) {
+      console.error("Image upload processing failed:", error);
+
+      setImageProcessingMessage(
+        "Unable to process the selected images. Please try again.",
+      );
+    } finally {
+      setIsProcessingImages(false);
+    }
   };
 
   const removeImage = (index: number) => {
-    const nextImages = watchedImages.filter((_, i) => i !== index);
-    form.setValue("images", nextImages, { shouldValidate: true });
+    const nextImages = watchedImages.filter(
+      (_, i) => i !== index,
+    );
+
+    form.setValue("images", nextImages, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
   };
 
   const addTag = (
@@ -130,6 +214,7 @@ export function CreateProductForm() {
     clearInput: (val: string) => void,
   ) => {
     const trimmed = value.trim();
+
     if (!trimmed) return;
 
     const exists = current.some(
@@ -139,6 +224,7 @@ export function CreateProductForm() {
     if (!exists) {
       form.setValue(fieldName, [...current, trimmed]);
     }
+
     clearInput("");
   };
 
@@ -178,6 +264,7 @@ export function CreateProductForm() {
       });
 
       form.reset();
+      setImageProcessingMessage("");
       setCreatedSuccess(true);
       setModalMessage("Product created successfully.");
     } catch (error) {
@@ -198,6 +285,7 @@ export function CreateProductForm() {
           open={true}
           onConfirm={() => {
             setModalMessage("");
+
             if (createdSuccess) {
               router.push("/dashboard/seller/products");
             }
@@ -206,10 +294,14 @@ export function CreateProductForm() {
       )}
 
       <Form {...form}>
-        <form ref={formRef} onSubmit={form.handleSubmit(onSubmit)}>
+        <form
+          ref={formRef}
+          onSubmit={form.handleSubmit(onSubmit)}
+        >
           <div className="grid items-start gap-6 lg:grid-cols-[1.3fr_0.85fr]">
             {/* Left Column */}
             <div className="space-y-6">
+              {/* Product Information */}
               <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
                 <h2 className="mb-5 text-base font-bold text-slate-900">
                   Product Information
@@ -224,6 +316,7 @@ export function CreateProductForm() {
                         <FormLabel className="font-semibold text-slate-700">
                           Product title *
                         </FormLabel>
+
                         <FormControl>
                           <Input
                             placeholder="Product name"
@@ -231,6 +324,7 @@ export function CreateProductForm() {
                             {...field}
                           />
                         </FormControl>
+
                         <FormMessage />
                       </FormItem>
                     )}
@@ -244,6 +338,7 @@ export function CreateProductForm() {
                         <FormLabel className="font-semibold text-slate-700">
                           Description *
                         </FormLabel>
+
                         <FormControl>
                           <Textarea
                             rows={4}
@@ -253,6 +348,7 @@ export function CreateProductForm() {
                             {...field}
                           />
                         </FormControl>
+
                         <FormMessage />
                       </FormItem>
                     )}
@@ -260,11 +356,13 @@ export function CreateProductForm() {
                 </div>
               </section>
 
+              {/* Product Images */}
               <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
                 <div className="mb-5 flex items-center justify-between">
                   <h2 className="text-base font-bold text-slate-900">
                     Product Images *
                   </h2>
+
                   <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
                     {watchedImages.length}/6
                   </span>
@@ -277,7 +375,9 @@ export function CreateProductForm() {
                     <FormItem>
                       <label
                         className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40 ${
-                          watchedImages.length >= 6 || loading
+                          watchedImages.length >= 6 ||
+                          loading ||
+                          isProcessingImages
                             ? "cursor-not-allowed opacity-60"
                             : "cursor-pointer"
                         }`}
@@ -286,26 +386,50 @@ export function CreateProductForm() {
                           size={28}
                           className="mb-3 text-emerald-700"
                         />
+
                         <span className="text-sm font-semibold text-slate-700">
-                          Upload images
+                          {isProcessingImages
+                            ? "Processing images..."
+                            : "Upload images"}
                         </span>
+
                         <span className="mt-1 text-xs text-slate-500">
                           JPG, PNG or WebP · 5MB maximum
                         </span>
+
                         <Input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
                           multiple
-                          disabled={watchedImages.length >= 6 || loading}
+                          disabled={
+                            watchedImages.length >= 6 ||
+                            loading ||
+                            isProcessingImages
+                          }
                           onChange={handleImageChange}
                           className="hidden"
                         />
                       </label>
+
                       <FormMessage />
                     </FormItem>
                   )}
                 />
 
+                {/* AI Processing Status */}
+                {imageProcessingMessage && (
+                  <p
+                    className={`mt-3 text-xs ${
+                      isProcessingImages
+                        ? "font-medium text-emerald-700"
+                        : "text-slate-500"
+                    }`}
+                  >
+                    {imageProcessingMessage}
+                  </p>
+                )}
+
+                {/* Image Previews */}
                 {imagePreviews.length > 0 && (
                   <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {imagePreviews.map((preview, index) => (
@@ -331,7 +455,7 @@ export function CreateProductForm() {
                         <button
                           type="button"
                           onClick={() => removeImage(index)}
-                          disabled={loading}
+                          disabled={loading || isProcessingImages}
                           aria-label={`Remove image ${index + 1}`}
                           className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm hover:text-red-600 disabled:opacity-50"
                         >
@@ -346,6 +470,7 @@ export function CreateProductForm() {
 
             {/* Right Column */}
             <div className="space-y-6">
+              {/* Pricing & Inventory */}
               <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
                 <h2 className="mb-5 text-base font-bold text-slate-900">
                   Pricing & Inventory
@@ -361,6 +486,7 @@ export function CreateProductForm() {
                           <Wallet size={16} />
                           Price (GH₵) *
                         </FormLabel>
+
                         <FormControl>
                           <Input
                             type="number"
@@ -371,6 +497,7 @@ export function CreateProductForm() {
                             {...field}
                           />
                         </FormControl>
+
                         <FormMessage />
                       </FormItem>
                     )}
@@ -385,6 +512,7 @@ export function CreateProductForm() {
                           <Boxes size={16} />
                           Stock quantity *
                         </FormLabel>
+
                         <FormControl>
                           <Input
                             type="number"
@@ -395,6 +523,7 @@ export function CreateProductForm() {
                             {...field}
                           />
                         </FormControl>
+
                         <FormMessage />
                       </FormItem>
                     )}
@@ -402,6 +531,7 @@ export function CreateProductForm() {
                 </div>
               </section>
 
+              {/* Product Category */}
               <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
                 <h2 className="mb-5 flex items-center gap-2 text-base font-bold text-slate-900">
                   <Tag size={18} />
@@ -417,6 +547,7 @@ export function CreateProductForm() {
                         <FormLabel className="font-semibold text-slate-700">
                           Main category *
                         </FormLabel>
+
                         <Select
                           value={field.value}
                           onValueChange={(value) => {
@@ -436,6 +567,7 @@ export function CreateProductForm() {
                               />
                             </SelectTrigger>
                           </FormControl>
+
                           <SelectContent>
                             {mainCategories.map((category) => (
                               <SelectItem
@@ -447,6 +579,7 @@ export function CreateProductForm() {
                             ))}
                           </SelectContent>
                         </Select>
+
                         <FormMessage />
                       </FormItem>
                     )}
@@ -461,6 +594,7 @@ export function CreateProductForm() {
                           <FormLabel className="font-semibold text-slate-700">
                             Subcategory *
                           </FormLabel>
+
                           <Select
                             value={field.value}
                             onValueChange={field.onChange}
@@ -475,6 +609,7 @@ export function CreateProductForm() {
                                 <SelectValue placeholder="Select subcategory" />
                               </SelectTrigger>
                             </FormControl>
+
                             <SelectContent>
                               {availableSubcategories.map((subcategory) => (
                                 <SelectItem
@@ -486,6 +621,7 @@ export function CreateProductForm() {
                               ))}
                             </SelectContent>
                           </Select>
+
                           <FormMessage />
                         </FormItem>
                       )}
@@ -494,10 +630,12 @@ export function CreateProductForm() {
                 </div>
               </section>
 
+              {/* Product Attributes */}
               <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
                 <h2 className="mb-5 flex items-center gap-2 text-base font-bold text-slate-900">
                   <SlidersHorizontal size={18} />
                   Product Attributes
+
                   <span className="text-xs font-normal text-slate-400">
                     Optional
                   </span>
@@ -512,6 +650,7 @@ export function CreateProductForm() {
                         <FormLabel className="font-semibold text-slate-700">
                           Gender
                         </FormLabel>
+
                         <Select
                           value={field.value}
                           onValueChange={field.onChange}
@@ -522,12 +661,14 @@ export function CreateProductForm() {
                               <SelectValue placeholder="Select gender" />
                             </SelectTrigger>
                           </FormControl>
+
                           <SelectContent>
                             <SelectItem value="MEN">Men</SelectItem>
                             <SelectItem value="WOMEN">Women</SelectItem>
                             <SelectItem value="UNISEX">Unisex</SelectItem>
                           </SelectContent>
                         </Select>
+
                         <FormMessage />
                       </FormItem>
                     )}
@@ -541,6 +682,7 @@ export function CreateProductForm() {
                         <FormLabel className="font-semibold text-slate-700">
                           Age group
                         </FormLabel>
+
                         <Select
                           value={field.value}
                           onValueChange={field.onChange}
@@ -551,12 +693,14 @@ export function CreateProductForm() {
                               <SelectValue placeholder="Select age group" />
                             </SelectTrigger>
                           </FormControl>
+
                           <SelectContent>
                             <SelectItem value="ADULT">Adult</SelectItem>
                             <SelectItem value="KIDS">Kids</SelectItem>
                             <SelectItem value="BABY">Baby</SelectItem>
                           </SelectContent>
                         </Select>
+
                         <FormMessage />
                       </FormItem>
                     )}
@@ -570,6 +714,7 @@ export function CreateProductForm() {
                         <FormLabel className="font-semibold text-slate-700">
                           Brand
                         </FormLabel>
+
                         <FormControl>
                           <Input
                             placeholder="Brand"
@@ -577,6 +722,7 @@ export function CreateProductForm() {
                             {...field}
                           />
                         </FormControl>
+
                         <FormMessage />
                       </FormItem>
                     )}
@@ -590,6 +736,7 @@ export function CreateProductForm() {
                         <FormLabel className="font-semibold text-slate-700">
                           Material
                         </FormLabel>
+
                         <FormControl>
                           <Input
                             placeholder="Material"
@@ -597,6 +744,7 @@ export function CreateProductForm() {
                             {...field}
                           />
                         </FormControl>
+
                         <FormMessage />
                       </FormItem>
                     )}
@@ -610,6 +758,7 @@ export function CreateProductForm() {
                         <FormLabel className="font-semibold text-slate-700">
                           Condition
                         </FormLabel>
+
                         <Select
                           value={field.value}
                           onValueChange={field.onChange}
@@ -620,6 +769,7 @@ export function CreateProductForm() {
                               <SelectValue placeholder="Select condition" />
                             </SelectTrigger>
                           </FormControl>
+
                           <SelectContent>
                             <SelectItem value="NEW">New</SelectItem>
                             <SelectItem value="LIKE_NEW">Like new</SelectItem>
@@ -627,6 +777,7 @@ export function CreateProductForm() {
                             <SelectItem value="FAIR">Fair</SelectItem>
                           </SelectContent>
                         </Select>
+
                         <FormMessage />
                       </FormItem>
                     )}
@@ -645,10 +796,13 @@ export function CreateProductForm() {
                       <Input
                         id="sizeInput"
                         value={sizeInput}
-                        onChange={(event) => setSizeInput(event.target.value)}
+                        onChange={(event) =>
+                          setSizeInput(event.target.value)
+                        }
                         onKeyDown={(event) => {
                           if (event.key === "Enter") {
                             event.preventDefault();
+
                             addTag(
                               sizeInput,
                               "sizes",
@@ -666,7 +820,12 @@ export function CreateProductForm() {
                         variant="special"
                         disabled={!sizeInput.trim() || loading}
                         onClick={() =>
-                          addTag(sizeInput, "sizes", watchedSizes, setSizeInput)
+                          addTag(
+                            sizeInput,
+                            "sizes",
+                            watchedSizes,
+                            setSizeInput,
+                          )
                         }
                         className="h-11 w-11 shrink-0 p-0"
                       >
@@ -682,10 +841,15 @@ export function CreateProductForm() {
                             className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 py-1.5 pl-3 pr-1.5 text-xs font-semibold text-emerald-800"
                           >
                             {size}
+
                             <button
                               type="button"
                               onClick={() =>
-                                removeTag(size, "sizes", watchedSizes)
+                                removeTag(
+                                  size,
+                                  "sizes",
+                                  watchedSizes,
+                                )
                               }
                               disabled={loading}
                               aria-label={`Remove size ${size}`}
@@ -706,6 +870,7 @@ export function CreateProductForm() {
                 <h2 className="mb-5 flex items-center gap-2 text-base font-bold text-slate-900">
                   <Palette size={18} />
                   Available Colors
+
                   <span className="text-xs font-normal text-slate-400">
                     Optional
                   </span>
@@ -715,10 +880,13 @@ export function CreateProductForm() {
                   <Input
                     id="colorInput"
                     value={colorInput}
-                    onChange={(event) => setColorInput(event.target.value)}
+                    onChange={(event) =>
+                      setColorInput(event.target.value)
+                    }
                     onKeyDown={(event) => {
                       if (event.key === "Enter") {
                         event.preventDefault();
+
                         addTag(
                           colorInput,
                           "colors",
@@ -736,7 +904,12 @@ export function CreateProductForm() {
                     variant="special"
                     disabled={!colorInput.trim() || loading}
                     onClick={() =>
-                      addTag(colorInput, "colors", watchedColors, setColorInput)
+                      addTag(
+                        colorInput,
+                        "colors",
+                        watchedColors,
+                        setColorInput,
+                      )
                     }
                     className="h-11 w-11 shrink-0 p-0"
                   >
@@ -752,10 +925,15 @@ export function CreateProductForm() {
                         className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 py-1.5 pl-3 pr-1.5 text-xs font-semibold text-emerald-800"
                       >
                         {color}
+
                         <button
                           type="button"
                           onClick={() =>
-                            removeTag(color, "colors", watchedColors)
+                            removeTag(
+                              color,
+                              "colors",
+                              watchedColors,
+                            )
                           }
                           disabled={loading}
                           aria-label={`Remove ${color}`}
@@ -771,16 +949,23 @@ export function CreateProductForm() {
             </div>
           </div>
 
+          {/* Publish Product */}
           <div className="mt-6">
             <SaveChangesCard
               title="Publish Product"
               description="Your product will be submitted for admin approval."
               primaryLabel="Publish Product"
               loadingLabel="Publishing..."
-              onPrimaryAction={() => formRef.current?.requestSubmit()}
+              onPrimaryAction={() =>
+                formRef.current?.requestSubmit()
+              }
               onCancel={() => router.back()}
-              loading={loading}
-              disabled={loadingCategories || loading}
+              loading={loading || isProcessingImages}
+              disabled={
+                loadingCategories ||
+                loading ||
+                isProcessingImages
+              }
             />
           </div>
         </form>

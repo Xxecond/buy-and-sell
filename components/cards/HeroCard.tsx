@@ -59,6 +59,7 @@ export default function HeroCard({
                 {description}
               </p>
             )}
+            
           </div>
         </div>
         {/* Count or custom content */}
