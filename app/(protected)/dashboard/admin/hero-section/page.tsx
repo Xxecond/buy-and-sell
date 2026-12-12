@@ -101,7 +101,7 @@ export default function HeroSectionAdminPage() {
   };
 
   return (
-    <div className="min-h-full min-w-0 space-y-5">
+    <div className="min-h-full min-w-0 overflow-x-hidden w-full space-y-5">
       <HeaderCard
         icon={LayoutDashboard}
         title="Homepage Hero Slides"

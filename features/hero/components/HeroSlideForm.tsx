@@ -383,21 +383,7 @@ export function HeroSlideForm({
             )}
           </div>
         </div>
-
-        {editingSlide && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onCancelEdit}
-            disabled={saving}
-          >
-            <X size={14} className="mr-1" />
-            Cancel
-          </Button>
-        )}
       </div>
-
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {/* Images */}

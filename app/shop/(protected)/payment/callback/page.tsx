@@ -9,7 +9,7 @@ import {
   ShoppingBag,
   XCircle,
 } from "lucide-react";
-import { verifyMockPayment } from "@/features/payment/services/payment";
+import { verifyPayment } from "@/features/payment/services/payment";
 import { useCart } from "@/contexts/cart/cartContext";
 import { useNotifications } from "@/contexts/notification/notificationContext";
 type PaymentStatus = "loading" | "success" | "failed";
@@ -71,7 +71,7 @@ function verifyWithTimeout(reference: string): Promise<VerificationOutcome> {
           "Payment verification took too long. Please check your orders before trying again.",
       });
     }, VERIFICATION_TIMEOUT_MS);
-    verifyMockPayment(reference)
+    verifyPayment(reference)
       .then((result) => {
         if (settled) {
           return;

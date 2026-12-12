@@ -39,7 +39,7 @@ import {
   type ProfileAddress,
 } from "@/features/profile/services/profile";
 
-import { initializeMockPayment } from "@/features/payment/services/payment";
+import { initializePayment } from "@/features/payment/services/payment";
 import { createOrder } from "@/features/order/services/order";
 import {
   checkoutSchema,
@@ -81,28 +81,28 @@ const paymentOptions: {
   {
     value: "MOBILE_MONEY",
     label: "Mobile Money",
-    description: "Available for testing using mock payments.",
+    description: "Pay securely using MTN MoMo, Telecel Cash or AT Money.",
     icon: Wallet,
     disabled: false,
   },
   {
     value: "CARD",
     label: "Debit or Credit Card",
-    description: "Coming soon. Card payments are not available yet.",
+    description: "Pay securely with your Visa or Mastercard.",
     icon: CreditCard,
-    disabled: true,
+    disabled: false,
   },
   {
     value: "BANK_TRANSFER",
     label: "Bank Transfer",
-    description: "Coming soon. Bank transfer is not available yet.",
+    description: "Transfer payment directly from your bank account.",
     icon: Building2,
-    disabled: true,
+    disabled: false,
   },
   {
     value: "CASH_ON_DELIVERY",
     label: "Cash On Delivery",
-    description: "Pay when your order is delivered.",
+    description: "Pay in cash when your order is delivered.",
     icon: Wallet,
     disabled: false,
   },
@@ -291,17 +291,6 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (
-      values.paymentMethod !== "MOBILE_MONEY" &&
-      values.paymentMethod !== "CASH_ON_DELIVERY"
-    ) {
-      setError("paymentMethod", {
-        message:
-          "Only Mobile Money and Cash on Delivery are available at the moment.",
-      });
-      return;
-    }
-
     setProcessing(true);
 
     try {
@@ -341,7 +330,7 @@ export default function CheckoutPage() {
         return;
       }
 
-      const payment = await initializeMockPayment(order.id);
+      const payment = await initializePayment(order.id);
 
       if (!payment.authorizationUrl) {
         throw new Error("Payment authorization URL was not returned.");
@@ -398,8 +387,8 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <main className="min-h-screen bg-slate-50 px-4 py-16 sm:px-6">
-        <div  className="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
-            <ShoppingBag size={32} className="mx-auto h-11 w-11 text-slate-300"/>
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
+          <ShoppingBag size={32} className="mx-auto h-11 w-11 text-slate-300" />
           <p className="mt-3 text-lg font-medium text-slate-700">
             Your cart is empty
           </p>
@@ -963,9 +952,10 @@ export default function CheckoutPage() {
                     )}
                   />
 
-                  <p className="mt-4 text-xs leading-5 text-amber-700">
-                    Mock payments are for development and testing only. No real
-                    money is transferred.
+                  <p className="mt-4 text-xs leading-5 text-slate-600">
+                    Online payments are securely processed through Paystack.
+                    Your payment will be confirmed once the transaction is
+                    successful.
                   </p>
                 </section>
 

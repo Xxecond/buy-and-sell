@@ -1,4 +1,3 @@
-
 import "@tensorflow/tfjs";
 import * as cocoSsd from "@tensorflow-models/coco-ssd";
 
@@ -31,10 +30,7 @@ function imageFromFile(file: File): Promise<HTMLImageElement> {
   });
 }
 
-function canvasToBlob(
-  canvas: HTMLCanvasElement,
-  type: string,
-): Promise<Blob> {
+function canvasToBlob(canvas: HTMLCanvasElement, type: string): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
@@ -108,15 +104,9 @@ export async function centerProductImage(file: File): Promise<{
   const sourceLeft = Math.max(0, cropLeft);
   const sourceTop = Math.max(0, cropTop);
 
-  const sourceRight = Math.min(
-    image.naturalWidth,
-    cropLeft + cropSize,
-  );
+  const sourceRight = Math.min(image.naturalWidth, cropLeft + cropSize);
 
-  const sourceBottom = Math.min(
-    image.naturalHeight,
-    cropTop + cropSize,
-  );
+  const sourceBottom = Math.min(image.naturalHeight, cropTop + cropSize);
 
   const sourceWidth = sourceRight - sourceLeft;
   const sourceHeight = sourceBottom - sourceTop;

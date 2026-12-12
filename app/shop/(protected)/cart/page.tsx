@@ -207,7 +207,7 @@ export default function CartPage() {
           description="Review your items, check your quantities, and get everything ready for checkout."
           icon={<ShoppingBag size={32} />}
           count={cartCount}
-          countLabel="items"
+          countLabel="item"
           gradient="from-emerald-50 via-white to-teal-50"
           iconBackground="bg-emerald-50"
           iconColor="text-emerald-700"
