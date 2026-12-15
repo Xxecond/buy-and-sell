@@ -1,3 +1,4 @@
+
 import api from "@/lib/api";
 
 import type {
@@ -133,6 +134,7 @@ export const rejectProductRevision = async (revisionId: number) => {
 
 type UploadedProductImage = {
   url: string;
+  processedUrl: string | null;
   publicId: string | null;
 };
 
@@ -153,15 +155,27 @@ const normalizeUploadedImages = (response: unknown): UploadedProductImage[] => {
   return uploadedImages
     .map((image) => {
       if (typeof image === "string") {
-        return { url: image, publicId: null };
+        return {
+          url: image,
+          processedUrl: null,
+          publicId: null,
+        };
       }
 
       const item = image as Record<string, unknown>;
 
       return {
         url: String(
-          item.url ?? item.secure_url ?? item.secureUrl ?? item.imageUrl ?? "",
+          item.url ??
+            item.secure_url ??
+            item.secureUrl ??
+            item.imageUrl ??
+            "",
         ),
+        processedUrl:
+          typeof item.processedUrl === "string"
+            ? item.processedUrl
+            : null,
         publicId: String(item.publicId ?? item.public_id ?? "") || null,
       };
     })

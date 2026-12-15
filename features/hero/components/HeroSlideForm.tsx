@@ -39,10 +39,7 @@ import type {
   HeroSlide,
   HeroSlidePayload,
 } from "@/features/hero/services/hero";
-import {
-  heroSlideSchema,
-  type HeroSlideFormValues,
-} from "../schemas/schema";
+import { heroSlideSchema, type HeroSlideFormValues } from "../schemas/schema";
 
 const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(
   /\/api\/?$/,
@@ -296,10 +293,23 @@ export function HeroSlideForm({
       "hasExistingImage",
       Boolean(
         (remainingBg && !remainingBg.startsWith("blob:")) ||
-          (remainingFg && !remainingFg.startsWith("blob:")),
+        (remainingFg && !remainingFg.startsWith("blob:")),
       ),
       { shouldValidate: true },
     );
+  };
+
+  const handleSecondaryAction = () => {
+    if (editingSlide) {
+      onCancelEdit();
+      return;
+    }
+
+    setBackgroundPreview("");
+    setForegroundPreview("");
+    form.reset(DEFAULT_VALUES);
+    if (backgroundInputRef.current) backgroundInputRef.current.value = "";
+    if (foregroundInputRef.current) foregroundInputRef.current.value = "";
   };
 
   const onSubmit = async (values: HeroSlideFormValues) => {
@@ -347,6 +357,12 @@ export function HeroSlideForm({
     right: "text-right",
   }[watched.textAlignment];
 
+  const previewItemsAlignment = {
+    left: "items-start",
+    center: "items-center",
+    right: "items-end",
+  }[watched.textAlignment];
+
   const previewHorizontalPosition = {
     left: "justify-start",
     center: "justify-center",
@@ -384,6 +400,7 @@ export function HeroSlideForm({
           </div>
         </div>
       </div>
+
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {/* Images */}
@@ -702,19 +719,19 @@ export function HeroSlideForm({
                 className={`absolute inset-0 z-10 flex p-5 sm:p-10 ${previewHorizontalPosition} ${previewVerticalPosition}`}
               >
                 <div
-                  className={`flex w-full max-w-[75%] flex-col sm:max-w-[60%] ${contentSpacingClasses[watched.contentSpacing]} ${previewAlignment}`}
+                  className={`flex w-full max-w-[75%] flex-col sm:max-w-[60%] ${previewItemsAlignment} ${contentSpacingClasses[watched.contentSpacing]} ${previewAlignment}`}
                   style={{ color: watched.textColor }}
                 >
                   {watched.heading && (
                     <h2
-                      className={`break-words font-extrabold leading-[1.1] tracking-tight ${headingSizeClasses[watched.headingSize]}`}
+                      className={`w-full break-words font-extrabold leading-[1.1] tracking-tight ${headingSizeClasses[watched.headingSize]}`}
                     >
                       {watched.heading}
                     </h2>
                   )}
 
                   {watched.description && (
-                    <p className="max-w-full text-xs leading-relaxed sm:text-sm sm:leading-6">
+                    <p className="w-full text-xs leading-relaxed sm:text-sm sm:leading-6">
                       {watched.description}
                     </p>
                   )}
@@ -728,7 +745,7 @@ export function HeroSlideForm({
                   {!watched.heading &&
                     !watched.description &&
                     !watched.buttonText && (
-                      <p className="text-sm opacity-70">
+                      <p className="w-full text-sm opacity-70">
                         Your hero content will appear here.
                       </p>
                     )}
@@ -744,7 +761,6 @@ export function HeroSlideForm({
               disabled={saving}
               variant="special"
               className="flex-3"
-              
             >
               {saving ? (
                 <RefreshCw size={16} className="mr-2 animate-spin" />
@@ -761,7 +777,7 @@ export function HeroSlideForm({
             <Button
               type="button"
               variant="outline"
-              onClick={onCancelEdit}
+              onClick={handleSecondaryAction}
               disabled={saving}
               className="flex-1"
             >

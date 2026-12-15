@@ -1,6 +1,7 @@
 export type ProductImage = {
   id: number;
   url: string;
+  processedUrl?: string | null;
   publicId?: string | null;
   sortOrder: number;
   isPrimary: boolean;
@@ -80,6 +81,7 @@ export type CreateProductData = {
   categoryId: number;
   images?: {
     url: string;
+    processedUrl?: string | null;
     publicId?: string | null;
   }[];
   imageUrl: string;

@@ -99,8 +99,8 @@ export default function HeroSlider() {
   const isExternalLink = /^https?:\/\//i.test(buttonLink);
   const textContent = (
     <div
-      className={`relative z-20 max-w-[60%] sm:w-[70%] lg:w-[85%] ${
-        hasForeground ? "max-w-[75%] sm:max-w-[55%]" : "max-w-3xl"
+      className={`relative z-20 max-w-[60%] sm:w-[79%] lg:w-[85%] ${
+        hasForeground ? "max-w-[75%] sm:max-w-[55%]" : "max-w-[90%]"
       } ${contentSpacing} ${alignment}`}
       style={{ color: slide.textColor || "#ffffff" }}
     >

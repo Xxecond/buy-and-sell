@@ -28,7 +28,9 @@ import { useWishlist } from "@/contexts/wishlist/wishlistContext";
 
 import { getProductsByCategory } from "@/features/product/services/prod";
 import { useProduct } from "@/features/product/hooks/useProduct";
-import { Product } from "@/features/product/types";
+import { Product , ProductImage } from "@/features/product/types";
+
+
 
 import ReviewSection from "@/features/review/services/component/ReviewSection";
 import { useProductReviews } from "@/features/review/hooks/useProductReviews";
@@ -226,22 +228,26 @@ export default function ProductDetailPage() {
 
   const isOutOfStock = !product.available || stock <= 0;
 
-  const productImages =
-    product.images && product.images.length > 0
-      ? product.images
-      : product.imageUrl
-        ? [
-            {
-              id: 0,
-              url: product.imageUrl,
-              publicId: null,
-              sortOrder: 0,
-              isPrimary: true,
-            },
-          ]
-        : [];
-
-  const currentImage = productImages[selectedImage]?.url || product.imageUrl;
+  const productImages: ProductImage[] =
+  product.images && product.images.length > 0
+    ? product.images
+    : product.imageUrl
+      ? [
+          {
+            id: 0,
+            url: product.imageUrl,
+            processedUrl: null,
+            publicId: null,
+            sortOrder: 0,
+            isPrimary: true,
+          },
+        ]
+      : [];
+      
+  const currentImage =
+    productImages[selectedImage]?.processedUrl ||
+    productImages[selectedImage]?.url ||
+    product.imageUrl;
 
   const currentImageUrl = getImageUrl(currentImage);
 
@@ -275,8 +281,12 @@ export default function ProductDetailPage() {
 
             {productImages.length > 1 && (
               <div className="mt-4 grid w-full max-w-xl grid-cols-4 gap-3">
-                {productImages.map(
-                  (image: { id: number; url: string }, index: number) => (
+                {productImages.map((image, index) => {
+                  const thumbnailUrl = getImageUrl(
+                    image.processedUrl || image.url,
+                  );
+
+                  return (
                     <button
                       key={image.id || index}
                       type="button"
@@ -288,14 +298,14 @@ export default function ProductDetailPage() {
                       }`}
                     >
                       <Image
-                        src={getImageUrl(image.url)}
+                        src={thumbnailUrl}
                         alt={`${product.title} view ${index + 1}`}
                         fill
                         className="object-cover"
                       />
                     </button>
-                  ),
-                )}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -328,7 +338,7 @@ export default function ProductDetailPage() {
 
             <div className="mt-6 flex items-baseline gap-3">
               <span className="text-3xl font-black text-slate-900">
-                ₵{Number(product.price).toLocaleString("en-GH")}
+                GH₵ {Number(product.price).toLocaleString("en-GH")}
               </span>
             </div>
 
@@ -541,36 +551,48 @@ export default function ProductDetailPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {relatedProducts.map((relatedProduct: Product) => (
-                <article
-                  key={relatedProduct.id}
-                  className="group overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-                >
-                  <Link
-                    href={`/shop/product/${relatedProduct.id}`}
-                    className="block"
+              {relatedProducts.map((relatedProduct: Product) => {
+                const primaryImage = relatedProduct.images?.find(
+                  (image: ProductImage) => image.isPrimary,
+                );
+
+                const relatedImage =
+                  primaryImage?.processedUrl ||
+                  primaryImage?.url ||
+                  relatedProduct.imageUrl;
+
+                return (
+                  <article
+                    key={relatedProduct.id}
+                    className="group overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
                   >
-                    <div className="relative aspect-square overflow-hidden bg-slate-100">
-                      <Image
-                        src={getImageUrl(relatedProduct.imageUrl)}
-                        alt={relatedProduct.title}
-                        fill
-                        className="object-cover transition duration-500 group-hover:scale-105"
-                      />
-                    </div>
+                    <Link
+                      href={`/shop/product/${relatedProduct.id}`}
+                      className="block"
+                    >
+                      <div className="relative aspect-square overflow-hidden bg-slate-100">
+                        <Image
+                          src={getImageUrl(relatedImage)}
+                          alt={relatedProduct.title}
+                          fill
+                          className="object-cover transition duration-500 group-hover:scale-105"
+                        />
+                      </div>
 
-                    <div className="space-y-3 p-4">
-                      <h3 className="line-clamp-2 text-base font-bold text-slate-900">
-                        {relatedProduct.title}
-                      </h3>
+                      <div className="space-y-3 p-4">
+                        <h3 className="line-clamp-2 text-base font-bold text-slate-900">
+                          {relatedProduct.title}
+                        </h3>
 
-                      <p className="text-lg font-black text-slate-900">
-                        ₵{Number(relatedProduct.price).toLocaleString("en-GH")}
-                      </p>
-                    </div>
-                  </Link>
-                </article>
-              ))}
+                        <p className="text-lg font-black text-slate-900">
+                          GH₵{" "}
+                          {Number(relatedProduct.price).toLocaleString("en-GH")}
+                        </p>
+                      </div>
+                    </Link>
+                  </article>
+                );
+              })}
             </div>
           </section>
         )}
