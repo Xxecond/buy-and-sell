@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -60,6 +61,7 @@ import { centerProductImage } from "@/lib/centerProductImage";
 type GeneratedProductFields = {
   title?: string;
   description?: string;
+  category?: string;
   brand?: string | null;
   material?: string | null;
   condition?: ProductCondition | null;
@@ -71,13 +73,16 @@ type GeneratedProductFields = {
 
 function mergeUniqueTags(existing: string[], incoming?: string[]): string[] {
   if (!Array.isArray(incoming) || incoming.length === 0) return existing;
+
   const seen = new Set(existing.map((item) => item.toLowerCase()));
   const next = [...existing];
 
   for (const raw of incoming) {
     const trimmed = String(raw || "").trim();
     if (!trimmed) continue;
+
     const key = trimmed.toLowerCase();
+
     if (!seen.has(key)) {
       seen.add(key);
       next.push(trimmed);
@@ -85,6 +90,15 @@ function mergeUniqueTags(existing: string[], incoming?: string[]): string[] {
   }
 
   return next;
+}
+
+// Matches AI category names with actual database category names.
+function normalizeCategoryName(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ");
 }
 
 export function CreateProductForm() {
@@ -150,22 +164,37 @@ export function CreateProductForm() {
 
   const selectedCategoryName = useMemo(() => {
     const targetId = watchedCategoryId || watchedMainCategoryId;
+
     if (!targetId) return "";
+
     const match = (categories as CategoryNode[]).find(
       (cat) => String(cat.id) === String(targetId),
     );
+
     return match?.name ?? "";
   }, [categories, watchedCategoryId, watchedMainCategoryId]);
 
   useEffect(() => {
     const urls = watchedImages.map((file) => URL.createObjectURL(file));
+
     setImagePreviews(urls);
+
     return () => {
       urls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [watchedImages]);
 
   const loading = createMutation.isPending;
+
+  // Find the actual database category using the AI category name.
+  const findMainCategory = (aiCategory: string) => {
+    const normalizedAI = normalizeCategoryName(aiCategory);
+
+    return mainCategories.find(
+      (category) =>
+        normalizeCategoryName(category.name) === normalizedAI,
+    );
+  };
 
   const handleGenerateCopy = async () => {
     setAiError("");
@@ -181,76 +210,141 @@ export function CreateProductForm() {
     setIsGeneratingCopy(true);
 
     try {
-      const apiBase = process.env.NEXT_PUBLIC_API_URL || "";
+      const apiBase = (process.env.NEXT_PUBLIC_API_URL || "").replace(
+        /\/+$/,
+        "",
+      );
+
+      if (!apiBase) {
+        throw new Error("Backend API URL is not configured.");
+      }
+
       const token =
         typeof window !== "undefined"
-          ? localStorage.getItem("token") || localStorage.getItem("accessToken")
+          ? localStorage.getItem("token") ||
+            localStorage.getItem("accessToken")
           : null;
 
-      const res = await fetch(`${apiBase}/api/products/generate-description`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      const res = await fetch(
+        `${apiBase}/api/products/generate-description`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            name: seedName,
+            category: selectedCategoryName || undefined,
+            price: values.price || undefined,
+            brand: values.brand || undefined,
+            material: values.material || undefined,
+            condition: values.condition || undefined,
+            gender: values.gender || undefined,
+            ageGroup: values.ageGroup || undefined,
+            sizes: values.sizes,
+            colors: values.colors,
+            features: aiNotes.trim() || undefined,
+          }),
         },
-        body: JSON.stringify({
-          name: seedName,
-          category: selectedCategoryName || undefined,
-          price: values.price || undefined,
-          brand: values.brand || undefined,
-          material: values.material || undefined,
-          condition: values.condition || undefined,
-          gender: values.gender || undefined,
-          ageGroup: values.ageGroup || undefined,
-          sizes: values.sizes,
-          colors: values.colors,
-          features: aiNotes.trim() || undefined,
-        }),
-      });
+      );
 
-      const data = (await res.json()) as GeneratedProductFields & {
-        message?: string;
-      };
+      const responseText = await res.text();
+
+      let data: GeneratedProductFields & { message?: string };
+
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        throw new Error(
+          `Server returned an invalid response (${res.status}).`,
+        );
+      }
 
       if (!res.ok) {
-        throw new Error(data.message || "Failed to generate product details.");
+        throw new Error(
+          data.message || "Failed to generate product details.",
+        );
       }
 
-      const opts = { shouldValidate: true, shouldDirty: true };
+      const opts = {
+        shouldValidate: true,
+        shouldDirty: true,
+      };
 
+      // Update product title and description.
       if (data.title) {
-        form.setValue("title", data.title, opts);
+        const shortTitle = data.title.trim().split(/\s+/).slice(0, 4).join(" ");
+        form.setValue("title", shortTitle, opts);
       }
+
       if (data.description) {
         form.setValue("description", data.description, opts);
       }
+
+      // Automatically select the AI-generated main category.
+      if (data.category) {
+        const matchedCategory = findMainCategory(data.category);
+
+        if (matchedCategory) {
+          const newMainCategoryId = String(matchedCategory.id);
+
+          if (newMainCategoryId !== values.mainCategoryId) {
+            form.setValue("mainCategoryId", newMainCategoryId, opts);
+
+            // Reset subcategory because it belongs to the previous category.
+            form.setValue("categoryId", "", opts);
+          }
+        } else {
+          console.warn(
+            "AI category does not match an available main category:",
+            data.category,
+          );
+
+          setAiError(
+            `Product details generated, but category "${data.category}" could not be matched. Please select it manually.`,
+          );
+        }
+      }
+
+      // Populate attributes without overwriting existing user input.
       if (!values.brand?.trim() && data.brand) {
         form.setValue("brand", data.brand, opts);
       }
+
       if (!values.material?.trim() && data.material) {
         form.setValue("material", data.material, opts);
       }
+
       if (!values.condition && data.condition) {
         form.setValue("condition", data.condition, opts);
       }
+
       if (!values.gender && data.gender) {
         form.setValue("gender", data.gender, opts);
       }
+
       if (!values.ageGroup && data.ageGroup) {
         form.setValue("ageGroup", data.ageGroup, opts);
       }
 
+      // Merge AI-generated sizes with existing sizes.
       const mergedSizes = mergeUniqueTags(values.sizes, data.sizes);
+
       if (mergedSizes.length !== values.sizes.length) {
         form.setValue("sizes", mergedSizes, opts);
       }
 
+      // Merge AI-generated colors with existing colors.
       const mergedColors = mergeUniqueTags(values.colors, data.colors);
+
       if (mergedColors.length !== values.colors.length) {
         form.setValue("colors", mergedColors, opts);
       }
     } catch (error) {
+      console.error("Product AI generation failed:", error);
+
       setAiError(
         error instanceof Error
           ? error.message
@@ -266,14 +360,18 @@ export function CreateProductForm() {
   ) => {
     const input = event.target;
     const files = Array.from(input.files ?? []);
+
     input.value = "";
+
     if (!files.length) return;
 
     const currentImages = form.getValues("images");
     const remainingSlots = 6 - currentImages.length;
+
     if (remainingSlots <= 0) return;
 
     const selectedFiles = files.slice(0, remainingSlots);
+
     setIsProcessingImages(true);
     setImageProcessingMessage("AI is analyzing and centering your images...");
 
@@ -284,7 +382,9 @@ export function CreateProductForm() {
       for (const file of selectedFiles) {
         try {
           const result = await centerProductImage(file);
+
           processedFiles.push(result.file);
+
           if (result.detected) detectedCount++;
         } catch (error) {
           console.error("Image processing failed:", error);
@@ -293,6 +393,7 @@ export function CreateProductForm() {
       }
 
       const latestImages = form.getValues("images");
+
       form.setValue("images", [...latestImages, ...processedFiles], {
         shouldValidate: true,
         shouldDirty: true,
@@ -303,6 +404,7 @@ export function CreateProductForm() {
       );
     } catch (error) {
       console.error("Image upload processing failed:", error);
+
       setImageProcessingMessage(
         "Unable to process the selected images. Please try again.",
       );
@@ -313,6 +415,7 @@ export function CreateProductForm() {
 
   const removeImage = (index: number) => {
     const nextImages = watchedImages.filter((_, i) => i !== index);
+
     form.setValue("images", nextImages, {
       shouldValidate: true,
       shouldDirty: true,
@@ -326,14 +429,17 @@ export function CreateProductForm() {
     clearInput: (val: string) => void,
   ) => {
     const trimmed = value.trim();
+
     if (!trimmed) return;
 
     const exists = current.some(
       (item) => item.toLowerCase() === trimmed.toLowerCase(),
     );
+
     if (!exists) {
       form.setValue(fieldName, [...current, trimmed]);
     }
+
     clearInput("");
   };
 
@@ -396,6 +502,7 @@ export function CreateProductForm() {
           open={true}
           onConfirm={() => {
             setModalMessage("");
+
             if (createdSuccess) {
               router.push("/dashboard/seller/products");
             }
@@ -449,7 +556,9 @@ export function CreateProductForm() {
                     />
 
                     {aiError && (
-                      <p className="mt-1.5 text-xs text-red-600">{aiError}</p>
+                      <p className="mt-1.5 text-xs text-red-600">
+                        {aiError}
+                      </p>
                     )}
                   </div>
 
@@ -912,13 +1021,13 @@ export function CreateProductForm() {
                           }
                         }}
                         placeholder="e.g. S, M, L"
-                        disabled={loading}
+                        disabled={loading || isGeneratingCopy}
                       />
 
                       <Button
                         type="button"
                         variant="special"
-                        disabled={!sizeInput.trim() || loading}
+                        disabled={!sizeInput.trim() || loading || isGeneratingCopy}
                         onClick={() =>
                           addTag(sizeInput, "sizes", watchedSizes, setSizeInput)
                         }
@@ -941,7 +1050,7 @@ export function CreateProductForm() {
                               onClick={() =>
                                 removeTag(size, "sizes", watchedSizes)
                               }
-                              disabled={loading}
+                              disabled={loading || isGeneratingCopy}
                               aria-label={`Remove size ${size}`}
                               className="flex h-6 w-6 items-center justify-center rounded-full hover:text-red-600"
                             >
@@ -982,13 +1091,13 @@ export function CreateProductForm() {
                       }
                     }}
                     placeholder="e.g. Black, White"
-                    disabled={loading}
+                    disabled={loading || isGeneratingCopy}
                   />
 
                   <Button
                     type="button"
                     variant="special"
-                    disabled={!colorInput.trim() || loading}
+                    disabled={!colorInput.trim() || loading || isGeneratingCopy}
                     onClick={() =>
                       addTag(colorInput, "colors", watchedColors, setColorInput)
                     }
@@ -1011,7 +1120,7 @@ export function CreateProductForm() {
                           onClick={() =>
                             removeTag(color, "colors", watchedColors)
                           }
-                          disabled={loading}
+                          disabled={loading || isGeneratingCopy}
                           aria-label={`Remove ${color}`}
                           className="flex h-6 w-6 items-center justify-center rounded-full hover:text-red-600"
                         >
