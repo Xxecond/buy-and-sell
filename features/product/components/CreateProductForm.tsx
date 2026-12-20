@@ -239,24 +239,6 @@ export function CreateProductForm() {
   colors: values.colors,
   features: aiNotes.trim() || undefined,
 });
-      const responseText = await res.text();
-
-      let data: GeneratedProductFields & { message?: string };
-
-      try {
-        data = JSON.parse(responseText);
-      } catch {
-        throw new Error(
-          `Server returned an invalid response (${res.status}).`,
-        );
-      }
-
-      if (!res.ok) {
-        throw new Error(
-          data.message || "Failed to generate product details.",
-        );
-      }
-
       const opts = {
         shouldValidate: true,
         shouldDirty: true,
