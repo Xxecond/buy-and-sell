@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import api from "@/lib/api"
 import {
   Boxes,
   ImagePlus,
@@ -225,31 +226,19 @@ export function CreateProductForm() {
             localStorage.getItem("accessToken")
           : null;
 
-      const res = await fetch(
-        `${apiBase}/api/products/generate-description`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({
-            name: seedName,
-            category: selectedCategoryName || undefined,
-            price: values.price || undefined,
-            brand: values.brand || undefined,
-            material: values.material || undefined,
-            condition: values.condition || undefined,
-            gender: values.gender || undefined,
-            ageGroup: values.ageGroup || undefined,
-            sizes: values.sizes,
-            colors: values.colors,
-            features: aiNotes.trim() || undefined,
-          }),
-        },
-      );
-
+      const { data } = await api.post("/api/products/generate-description", {
+  name: seedName,
+  category: selectedCategoryName || undefined,
+  price: values.price || undefined,
+  brand: values.brand || undefined,
+  material: values.material || undefined,
+  condition: values.condition || undefined,
+  gender: values.gender || undefined,
+  ageGroup: values.ageGroup || undefined,
+  sizes: values.sizes,
+  colors: values.colors,
+  features: aiNotes.trim() || undefined,
+});
       const responseText = await res.text();
 
       let data: GeneratedProductFields & { message?: string };
