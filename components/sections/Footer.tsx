@@ -62,7 +62,7 @@ export default function Footer() {
             </div>
           </div>
 
-          <div>
+          {/*<div>
             <h3 className="mb-4 text-sm font-bold text-white">Customer Care</h3>
 
             <div className="space-y-3 text-sm">
@@ -83,13 +83,14 @@ export default function Footer() {
               </Link>
             </div>
           </div>
+          */}
 
           <div>
             <h3 className="mb-4 text-sm font-bold text-white">Contact</h3>
 
             <div className="space-y-3 text-sm">
               <p>📞 +233 531 467 213</p>
-              <p>✉️ support@shoply.com</p>
+              <p>✉️ andrewsampadu9@gmail.com</p>
               <p>📍 Accra, Ghana</p>
             </div>
           </div>

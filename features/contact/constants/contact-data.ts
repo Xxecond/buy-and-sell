@@ -36,9 +36,9 @@ export const CONTACT_INFO: ContactItem[] = [
   {
     icon: Mail,
     title: "Email Us",
-    value: "support@shoply.com",
+    value: "andrewsampadu9@gmail.com",
     description: "Send us an email anytime.",
-    href: "mailto:support@shoply.com",
+    href: "mailto:andrewsampadu9@gmail.com",
   },
   {
     icon: Phone,

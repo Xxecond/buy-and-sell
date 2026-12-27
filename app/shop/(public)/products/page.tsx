@@ -222,7 +222,7 @@ export default function ProductsPage() {
         <PageHeaderCard
           eyebrow="Shop with confidence"
           title="Discover Products"
-          description="Explore clothing, shoes, watches, fashion and more from sellers across the marketplace."
+          description="Browse clothing, shoes, watches and more."
           icon={<Sparkles size={27} />}
           gradient="from-emerald-50 via-white to-teal-50"
           iconBackground="bg-emerald-100"
